@@ -3,7 +3,7 @@
 ## 分类
 
 **有原型**：先跑参照闸门，再跑自洽/对账。
-- 第 6 步自检：`python pattern/step6.py`（在 `shiyan-shuling/`）｜最近结果：26/26 PASS；领条 8 边 / 共边 2×30 / 端头 2×30 / 自交 0 / 面积 7023.330613（2026-11-11）
+- 第 6 步自检：`python pattern/step6.py`（在 `shiyan-shuling/`）｜最近结果：27/27 PASS；领条 8 边 / 共边 2×30 / 端头 2×30 / 自交 0 / 面积 13665.328 mm²；6 片缝份自检全过（2026-11-29）
 - 模板自检：`python pattern/save_template.py`（在 `shiyan-shuling/`）｜最近结果：11/11 PASS（2026-11-11）
 
 ## 跑什么
@@ -51,7 +51,7 @@ PY
 | 缝线对账 | 接缝表 | WARN | 未声明 seam_ledger：只能报长度，无法等长核对（含收褶明示量） |
 | 结构自洽 | 应有裁片 | PASS | 缺：无 |
 | 派生对账 | 父版型 | WARN | 未声明父版型（裁法级新根）：跳过对账，改走自洽 + 人审签收 |
-| 参照闸门 | 第 6 步自检 | PASS | 命令：python pattern/step6.py（shiyan-shuling/）｜最近结果：26/26 PASS；领条 8 边 / 共边 2×30 / 端头 2×30 / 自交 0 / 面积 7023.330613（2026-11-11） |
+| 参照闸门 | 第 6 步自检 | PASS | 命令：python pattern/step6.py（shiyan-shuling/）｜最近结果：27/27 PASS；领条 8 边 / 共边 2×30 / 端头 2×30 / 自交 0 / 面积 13665.328 mm²；6 片缝份自检全过（2026-11-29） |
 | 参照闸门 | 模板自检 | PASS | 命令：python pattern/save_template.py（shiyan-shuling/）｜最近结果：11/11 PASS（2026-11-11） |
 
 > 原始：`<ws>/hanfu-studio/out/batch/shiyanshuling/case_—_本案_合体/gates.json`
