@@ -170,14 +170,6 @@ class Studio(tk.Tk):
         edit_bar3 = tk.Frame(left, bg=PANEL)
         edit_bar3.pack(side="bottom", fill="x", padx=8, pady=(0, 10))
         _btn(edit_bar3, "导出排料", self.export_layout).pack(side="left", padx=(0, 6))
-        tk.Label(edit_bar3, text="缝份", font=FONT_S, bg=PANEL, fg=MUTE).pack(side="left")
-        self.seam_var = tk.StringVar(value="净版")
-        self.seam_box = ttk.Combobox(edit_bar3, textvariable=self.seam_var, state="readonly",
-                                     values=["净版", "5 mm", "10 mm", "15 mm"], width=7,
-                                     font=FONT_S, style="Studio.TCombobox")
-        self.seam_box.pack(side="left", padx=(3, 0))
-        self.seam_box.bind("<<ComboboxSelected>>",
-                           lambda e: A.log("ui.seam", mm=self.seam_mm()))
 
         edit_bar2 = tk.Frame(left, bg=PANEL)
         edit_bar2.pack(side="bottom", fill="x", padx=8, pady=(0, 3))
@@ -1829,17 +1821,13 @@ class Studio(tk.Tk):
         A.log("ui.library.deleted", id=cid)
 
     # ── 排料工程：保存 / 打开 / 出可裁 DXF
-    def seam_mm(self):
-        m = re.search(r"(\d+(?:\.\d+)?)", self.seam_var.get() if hasattr(self, "seam_var") else "")
-        return float(m.group(1)) if m else 0.0
-
     def _layout_dir(self):
         return A.studio_out_dir("layouts")
 
     def _layout_context(self):
         return dict(pid=self.spec["id"], size=self.size, sex=self.sex,
                     profile=self.profile, ease=self.ease,
-                    overrides=dict(self.overrides), seam=self.seam_mm())
+                    overrides=dict(self.overrides))
 
     def save_layout(self):
         if not self.spec or not self.view.doc:
@@ -1915,13 +1903,6 @@ class Studio(tk.Tk):
                         var.set(float(self.overrides[key]))
                     except (TypeError, ValueError):
                         pass
-            seam = float(ctx.get("seam") or 0)
-            label = "净版" if seam <= 0 else ("%g mm" % seam)
-            vals = list(self.seam_box["values"])
-            if label not in vals:
-                vals.append(label)
-                self.seam_box["values"] = vals
-            self.seam_var.set(label)
             self._pending_layout = dict(pid=pid, size=self.size, sex=self.sex,
                                         layout=state.get("layout") or {})
         finally:
@@ -1939,18 +1920,18 @@ class Studio(tk.Tk):
         if not self._pieces:
             self.status.configure(text="还没有裁片几何（先等预览出图）")
             return
-        A.log("ui.layoutdxf", pid=self.spec["id"], size=self.size, seam=self.seam_mm())
+        A.log("ui.layoutdxf", pid=self.spec["id"], size=self.size)
         self.status.configure(text="生成排料 DXF…")
         threading.Thread(target=self._do_export_layout,
                          args=(self.spec["id"], self.size, self.sex, dict(self.overrides),
                                self.profile, self.ease, list(self._pieces),
-                               self.view.layout_state(), self._canvas, self.seam_mm()),
+                               self.view.layout_state(), self._canvas),
                          daemon=True).start()
 
-    def _do_export_layout(self, pid, size, sex, over, prof, ease, pieces, layout, canvas, seam):
+    def _do_export_layout(self, pid, size, sex, over, prof, ease, pieces, layout, canvas):
         try:
             r = A.export_layout_dxf(pid, size, sex, pieces=pieces, layout=layout,
-                                    canvas=canvas, profile=prof, ease=ease, seam=seam)
+                                    canvas=canvas, profile=prof, ease=ease)
             self.after(0, lambda r=r: self._layout_exported(r))
         except Exception as e:
             A.log_exc("ui.error", e, pid=pid, size=size, stage="layout_dxf")
@@ -1961,7 +1942,7 @@ class Studio(tk.Tk):
         self._last_dir = r["dir"]
         self.status.configure(text="排料 DXF 完成：%d 片 ｜ %s%s"
                               % (r["n"], os.path.basename(r["dxf"]),
-                                 "（含缝份）" if r.get("seam") else "（净版）"))
+                                 "（含缝份）" if r.get("cut") else "（净版）"))
         try:
             os.startfile(r["dir"])
         except Exception:
@@ -2162,11 +2143,11 @@ class Studio(tk.Tk):
         state = self.view.layout_state()
         threading.Thread(target=self._do_export,
                          args=(pid, size, sex, over, layout, self.spec["cut"],
-                               list(self._pieces), state, self._canvas, self.seam_mm()),
+                               list(self._pieces), state, self._canvas),
                          daemon=True).start()
 
     def _do_export(self, pid, size, sex, over, layout="", cut="", pieces=None,
-                   layout_state=None, canvas=None, seam=0.0):
+                   layout_state=None, canvas=None):
         try:
             r = A.export(pid, size, sex, over, profile=self.profile, ease=self.ease)
             if layout:
@@ -2185,7 +2166,7 @@ class Studio(tk.Tk):
                 try:
                     lr = A.export_layout_dxf(pid, size, sex, pieces=pieces, layout=layout_state,
                                              canvas=canvas, outdir=r["dir"],
-                                             profile=self.profile, ease=self.ease, seam=seam)
+                                             profile=self.profile, ease=self.ease)
                     r["files"].extend(lr["files"])
                     r["layout_dxf"] = lr["dxf"]
                 except Exception as e:

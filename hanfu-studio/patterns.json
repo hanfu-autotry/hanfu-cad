@@ -4,6 +4,7 @@
  "patterns": [
   {
    "id": "banbi",
+   "seam_ledger": [],
    "label": "对穿交半臂",
    "cut": "默认",
    "project": "hanfu-cad",
@@ -159,6 +160,7 @@
   },
   {
    "id": "jiexiu",
+   "seam_ledger": [],
    "label": "对穿交接袖",
    "cut": "默认",
    "project": "hanfu-jiexiu",
@@ -324,6 +326,7 @@
   },
   {
    "id": "shenyi",
+   "seam_ledger": [],
    "label": "深衣",
    "cut": "古制",
    "project": "hanfu-shenyi",
@@ -386,6 +389,12 @@
    ],
    "extras": [
     {
+     "id": "pieces_dxf",
+     "label": "分片 DXF（每片 CUT 毛样 + NET 净样）",
+     "script": "pattern/export_dxf.py",
+     "note": "吃 pieces_post 生成的 pieces.json：上衣/裳/领片（V4B 另加续衽×2），CUT 层毛样、NET 层净样条带；无参时自动找产物目录里的 *.pieces.json"
+    },
+    {
      "id": "whole_dxf",
      "label": "整衣 DXF（方案B：一条连续外轮廓+标注）",
      "script": "pattern/export_dxf_whole.py",
@@ -444,6 +453,7 @@
   },
   {
    "id": "shenyiv3",
+   "seam_ledger": [],
    "label": "深衣·窄袖（V3）",
    "cut": "古制",
    "project": "hanfu-shenyi",
@@ -564,6 +574,7 @@
   },
   {
    "id": "shenyiv4",
+   "seam_ledger": [],
    "label": "试验-矩领",
    "cut": "古制",
    "project": "hanfu-shenyi",
@@ -664,6 +675,12 @@
    ],
    "extras": [
     {
+     "id": "pieces_dxf",
+     "label": "分片 DXF（每片 CUT 毛样 + NET 净样）",
+     "script": "pattern/export_dxf.py",
+     "note": "吃 pieces_post 生成的 pieces.json：上衣/裳/领片（V4B 另加续衽×2），CUT 层毛样、NET 层净样条带；无参时自动找产物目录里的 *.pieces.json"
+    },
+    {
      "id": "whole_dxf",
      "label": "整衣 DXF（方案B：一条连续外轮廓+标注）",
      "script": "pattern/export_dxf_whole.py",
@@ -727,6 +744,7 @@
   },
   {
    "id": "zhiling",
+   "seam_ledger": [],
    "label": "原始直领交襟衣",
    "cut": "古制",
    "project": "hanfu-shenyi",
@@ -830,6 +848,7 @@
   },
   {
    "id": "zhilingv1b",
+   "seam_ledger": [],
    "label": "原始直领交襟衣 V1B（双长）",
    "cut": "古制",
    "project": "hanfu-shenyi",
@@ -935,6 +954,7 @@
   },
   {
    "id": "minggaojiaoling",
+   "seam_ledger": [],
    "label": "明制高交领（高交领·默认）",
    "cut": "默认",
    "project": "ming-gaojiaoling",
@@ -1074,6 +1094,7 @@
   },
   {
    "id": "tangyuanling",
+   "seam_ledger": [],
    "label": "唐圆领（默认·本案）",
    "cut": "默认",
    "project": "tang-yuanling",
@@ -1157,6 +1178,7 @@
   },
   {
    "id": "zhilingduijin",
+   "seam_ledger": [],
    "label": "直领对襟（默认·本案）",
    "cut": "默认",
    "project": "hanfu-zhidui",
@@ -1224,6 +1246,7 @@
   },
   {
    "id": "shiyanshuling",
+   "seam_ledger": [],
    "label": "试验竖领浅交襟（竖领·默认）",
    "cut": "默认",
    "project": "shiyan-shuling",

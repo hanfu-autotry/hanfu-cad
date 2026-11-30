@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""手工排料 → CAD DXF（裁片轮廓 / 布纹 / 刀口 / 片名，可选缝份）
+"""手工排料 → CAD DXF（毛样轮廓 / 净样 / 布纹 / 刀口 / 片名）
 
-用法（由 hanfu-studio 调用，需 ezdxf；缝份需 shapely）：
+用法（由 hanfu-studio 调用，需 ezdxf）：
     python layout_dxf.py 手工排料.pieces.json 手工排料.dxf
 
 输入 JSON 的裁片与各项目 pattern/export_dxf.py 同一口径：
@@ -23,7 +23,7 @@ except Exception as _e:
     sys.exit(2)
 
 CUT, GRAIN, NOTCH, TEXT, DIM, NET = (
-    "CUT_裁剪", "GRAIN_布纹", "NOTCH_刀口", "TEXT_文字", "DIM_标注", "NET_净样")
+    "CUT_毛样", "GRAIN_布纹", "NOTCH_刀口", "TEXT_文字", "DIM_标注", "NET_净样")
 
 
 def sample(cmds, n=40):
@@ -58,28 +58,6 @@ def sample(cmds, n=40):
     return pts
 
 
-def offset_closed(cad, amount):
-    """闭合多边形向外偏移（缝份）。失败时返回原样并打印警告。"""
-    if amount <= 0:
-        return cad
-    try:
-        from shapely.geometry import Polygon
-    except ImportError:
-        print("!! 缝份需要 shapely：请用带 shapely 的解释器，或把缝份改为净版", file=sys.stderr)
-        sys.exit(3)
-    poly = Polygon(cad)
-    if not poly.is_valid:
-        poly = poly.buffer(0)
-    if poly.is_empty:
-        return cad
-    buf = poly.buffer(amount, join_style=2, mitre_limit=5.0)
-    if buf.is_empty:
-        return cad
-    if buf.geom_type == "MultiPolygon":
-        buf = max(buf.geoms, key=lambda g: g.area)
-    return list(buf.exterior.coords)
-
-
 def main():
     if len(sys.argv) < 3:
         print("用法：python layout_dxf.py <pieces.json> <out.dxf>", file=sys.stderr)
@@ -94,8 +72,8 @@ def main():
     if not W or not H:
         W = max(p["box"][2] for p in pieces) + 200
         H = max(p["box"][3] for p in pieces) + 200
-    seam = float(d.get("seam_allowance") or 0)
     title = d.get("title") or "手工排料"
+    has_cut = any(p.get("cmds_cut") for p in pieces)
 
     doc = ezdxf.new("R2010", setup=True)
     doc.units = ezdxf.units.MM
@@ -108,16 +86,20 @@ def main():
     y_min = None
 
     for p in pieces:
-        pts = sample(p["cmds"])
-        if not pts:
-            continue
         ox, oy = float(p.get("ox", 0)), float(p.get("oy", 0))
-        cad = [(x + ox, H + y - oy) for (x, y) in pts]
-        cut = offset_closed(cad, seam)
-        msp.add_lwpolyline(cut, close=True, dxfattribs={"layer": CUT})
-        if seam > 0:
-            msp.add_lwpolyline(cad, close=True, dxfattribs={"layer": NET})
-        y_min = min(min(y for _, y in cut), y_min) if y_min is not None else min(y for _, y in cut)
+        cut_pts = []
+        for cmds, layer, ltype in ((p.get("cmds_cut") or p["cmds"], CUT, "CONTINUOUS"),
+                                   (p["cmds"], NET, "DASHED")):
+            pts = sample(cmds)
+            if not pts:
+                continue
+            cad = [(x + ox, H + y - oy) for (x, y) in pts]
+            msp.add_lwpolyline(cad, close=True, dxfattribs={"layer": layer, "linetype": ltype})
+            if layer == CUT:
+                cut_pts = cad
+        if not cut_pts:
+            continue
+        y_min = min(min(y for _, y in cut_pts), y_min) if y_min is not None else min(y for _, y in cut_pts)
 
         box = p.get("box")
         if not box:
@@ -164,7 +146,7 @@ def main():
     for k in range(11):
         hh = 26 if k % 5 == 0 else 14
         msp.add_line((40 + k * 100, y0), (40 + k * 100, y0 + hh), dxfattribs={"layer": DIM})
-    mode = ("含缝份 %.0fmm（净样另见 %s 层）" % (seam, NET)) if seam > 0 else "净版（未含缝份）"
+    mode = ("含缝份（接布10/自由边20；净样见 %s 层）" % NET) if has_cut else "净版（该版型未接缝份）"
     msp.add_text("%s ｜ %s ｜ 单位 mm ｜ 手工排料" % (title, mode),
                  height=35, dxfattribs={"layer": TEXT, "style": "CN"}
                  ).set_placement((40, y0 - 70))
@@ -172,7 +154,7 @@ def main():
                  ).set_placement((40, y0 + 44))
 
     doc.saveas(dst)
-    print(json.dumps(dict(ok=True, pieces=len(pieces), seam=seam, out=dst), ensure_ascii=False))
+    print(json.dumps(dict(ok=True, pieces=len(pieces), cut=has_cut, out=dst), ensure_ascii=False))
     return 0
 
 

@@ -1280,7 +1280,7 @@ def generate_batch(pid, sex=None, all_sizes=False, outdir=None):
 
 
 def export_layout_dxf(pid, size, sex="女", pieces=None, layout=None, canvas=None,
-                      outdir=None, profile=None, ease=None, seam=0.0):
+                      outdir=None, profile=None, ease=None):
     """把「手工排料」写成真正可裁的 DXF：移动、新建、复制的裁片都进图。
 
     输入是子程序产出的 pieces.json（源几何）+ 界面布局（位移/新增），
@@ -1331,7 +1331,7 @@ def export_layout_dxf(pid, size, sex="女", pieces=None, layout=None, canvas=Non
     os.makedirs(outdir, exist_ok=True)
     jf = os.path.join(outdir, "手工排料_%s.pieces.json" % tag)
     df = os.path.join(outdir, "手工排料_%s.dxf" % tag)
-    data = dict(canvas=canvas, pieces=out_pieces, seam_allowance=float(seam or 0),
+    data = dict(canvas=canvas, pieces=out_pieces,
                 title="%s · %s · %s" % (spec["label"], size,
                                         ("加载 %s" % profile) if profile else ""))
     with open(jf, "w", encoding="utf-8") as fh:
@@ -1345,9 +1345,10 @@ def export_layout_dxf(pid, size, sex="女", pieces=None, layout=None, canvas=Non
         log("layoutdxf.fail", pid=pid, size=size, rc=r.returncode,
             stderr=(r.stderr or "")[-700:])
         raise RuntimeError("排料 DXF 失败：%s" % ((r.stderr or r.stdout or "")[-500:]))
-    log("layoutdxf.ok", pid=pid, size=size, seam=seam, pieces=len(out_pieces),
+    cut = all(bool(p.get("cmds_cut")) for p in out_pieces)
+    log("layoutdxf.ok", pid=pid, size=size, cut=cut, pieces=len(out_pieces),
         ms=int((time.time() - t0) * 1000), file=df)
-    return dict(dir=outdir, dxf=df, pieces_json=jf, n=len(out_pieces), seam=seam,
+    return dict(dir=outdir, dxf=df, pieces_json=jf, n=len(out_pieces), cut=cut,
                 files=[os.path.basename(jf), os.path.basename(df)])
 
 
@@ -1483,8 +1484,31 @@ def run_extra(pid, extra_id, size=None, overrides=None):
         for k, v in (overrides or {}).items():
             params[k] = float(v)
         env["HANFU_PARAMS"] = json.dumps(params, ensure_ascii=False)
-        env["HANFU_OUT"] = studio_out_dir("extras", "%s_%s" % (pid, str(size).replace("/", "-")))
-        os.makedirs(env["HANFU_OUT"], exist_ok=True)
+        out_dir = studio_out_dir("extras", "%s_%s" % (pid, str(size).replace("/", "-")))
+        os.makedirs(out_dir, exist_ok=True)
+        # 前置：分片 DXF 这类附加产物吃 pieces_post 写出的 pieces.json，
+        # 而 extras 是单独调用、不会先跑 build —— 这里补一次，口径与 build_svg 一致。
+        base = os.path.join(out_dir, "sheet.svg")
+        env["HANFU_OUT"] = base
+        rb = _run([PY, os.path.join(proj, spec["script"])], cwd=os.path.dirname(script),
+                  env=env, capture_output=True, text=True, encoding="utf-8",
+                  errors="replace", timeout=300)
+        if rb.returncode != 0:
+            log("extra.pre.fail", pid=pid, extra=extra_id, rc=rb.returncode,
+                stderr=(rb.stderr or "")[-600:])
+            raise RuntimeError("前置 build 失败：%s" % (rb.stderr or rb.stdout)[-500:])
+        post = spec.get("pieces_post")
+        if post:
+            pj = base.rsplit(".", 1)[0] + ".pieces.json"
+            ps = os.path.join(proj, post)
+            rp = _run([PY, ps, pj], cwd=os.path.dirname(ps), env=env,
+                      capture_output=True, text=True, encoding="utf-8",
+                      errors="replace", timeout=120)
+            if rp.returncode != 0:
+                log("extra.pieces_post.fail", pid=pid, extra=extra_id, rc=rp.returncode,
+                    stderr=(rp.stderr or "")[-600:])
+                raise RuntimeError("pieces_post 失败：%s" % (rp.stderr or rp.stdout)[-500:])
+        env["HANFU_OUT"] = out_dir
     r = _run([PY, script], cwd=os.path.dirname(script), env=env,
                        capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=300)
@@ -1500,6 +1524,8 @@ def run_extra(pid, extra_id, size=None, overrides=None):
                 j = json.loads(line)
                 if j.get("png"):
                     files.append(j["png"])
+                if j.get("dxf"):
+                    files.append(j["dxf"])
             except Exception:
                 pass
     log("extra.ok", pid=pid, extra=extra_id, size=size, files=len(files),
