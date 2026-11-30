@@ -34,7 +34,7 @@ def build(q, out):
         q, grid, os.path.join(out, STEM + ".svg"),
         "直领对襟 · 裁片图 · 本案",
         "底＝hanfu-cad 对穿交半臂的后片（只读）　｜　领襟口径＝通裁·原始直领交襟衣 V1"
-        "　｜　净版 mm",
+        "　｜　含缝份（接布 10／自由边 20）　mm",
         [
             "开领宽 %.0f：前片内边＝弦 P→Q（P 领口点 (%.0f, %.0f)，Q 下摆∩中缝 (0,0)），前襟 %.1f"
             % (q["NECK_W"], NECK_P[0], NECK_P[1], FL),

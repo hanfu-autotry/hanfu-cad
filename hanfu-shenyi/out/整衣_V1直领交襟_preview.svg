@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="2534" height="1207" viewBox="0 0 4088 1948">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<polyline points="250 1768 2250 1768 2250 520 250 520" stroke="#111111" stroke-width="6.54" fill="none" stroke-linejoin="round"/>
+<polyline points="250 1788 2250 1788 2250 500 250 500" stroke="#111111" stroke-width="6.54" fill="none" stroke-linejoin="round"/>
 <polyline points="2550 1768 3968.21 1768 3968.21 1738 2550 1738" stroke="#111111" stroke-width="6.54" fill="none" stroke-linejoin="round"/>
 <line x1="750.0" y1="1768.0" x2="750.0" y2="520.0" stroke="#1a4d8f" stroke-width="3.52" fill="none" stroke-dasharray="26 10"/>
 <line x1="1250.0" y1="1144.0" x2="1250.0" y2="520.0" stroke="#1a4d8f" stroke-width="3.52" fill="none" stroke-dasharray="26 10"/>
@@ -30,7 +30,8 @@
 <text x="60" y="218" font-size="27" fill="#444444">前中开口 160：颈侧点 ±80 斜向汇聚到下摆中点（两襟独立可滑）；交襟＝系出来的，几何里没有'交'</text>
 <text x="60" y="262" font-size="27" fill="#444444">领条压边可见 30（中间露出后片 100）；领条另裁 1418 × 30，直条绕颈后</text>
 <text x="60" y="306" font-size="27" fill="#444444">袖底缝：幅缝 ±500 到袖口 ±1000（与镜像缝合，沿外幅整条）；幅缝 ±500＝拼幅缝</text>
-<text x="60" y="350" font-size="27" fill="#444444">净版未含缝份 ｜ 单位 mm ｜ 本件无裳（上衣下裳另接）</text>
+<text x="60" y="350" font-size="27" fill="#444444">缝份：宽度向内让（4 幅锁死）/ 长度向外加（可接长）｜ 幅缝各 10（60）｜ 袖口 20（40）⇒ 通袖 1900；毛样长度方向统一外放 20（下摆 20／袖底缝 10，差的 10 缝合时剪掉）⇒ 衣长 624</text>
+<text x="60" y="394" font-size="27" fill="#444444">净样见 NET_净样 层（4 幅条带 + 领条）；单位 mm；本件无裳（上衣下裳另接）</text>
 <text x="2550" y="1724" font-size="28">领条 ×1（另裁）</text>
 </g>
 <text x="60" y="1918" font-size="24" fill="#8a8a8a">预览：CUT 黑 / 拼缝·袖底 蓝虚 / 折线·压边 橙点划 / 剪开 红 / 领条 绿 / 布纹 灰</text>

@@ -11,7 +11,7 @@ except ImportError:
     print("需要 ezdxf")
     sys.exit(2)
 
-CUT, GRAIN, NOTCH, TEXT = "CUT_轮廓", "GRAIN_布纹", "NOTCH_刀口", "TEXT_文字"
+CUT, NET, GRAIN, NOTCH, TEXT = "CUT_毛样", "NET_净样", "GRAIN_布纹", "NOTCH_刀口", "TEXT_文字"
 
 
 def sample(cmds, n=48):
@@ -44,6 +44,7 @@ def main(src, dst):
     doc = ezdxf.new("R2010", setup=True)
     doc.header["$INSUNITS"] = 4          # mm
     doc.layers.add(CUT, color=7)
+    doc.layers.add(NET, color=5, linetype="DASHED")
     doc.layers.add(GRAIN, color=3)
     doc.layers.add(NOTCH, color=1)
     doc.layers.add(TEXT, color=5)
@@ -51,10 +52,12 @@ def main(src, dst):
 
     for p in d["pieces"]:
         ox, oy = p["ox"], p["oy"]
-        pts = [(x + ox, oy - y) for x, y in sample(p["cmds"])]
-        if pts and math.dist(pts[0], pts[-1]) > 1e-6:
-            pts.append(pts[0])
-        msp.add_lwpolyline(pts, close=True, dxfattribs={"layer": CUT})
+        for cmds, layer, ltype in ((p.get("cmds_cut") or p["cmds"], CUT, "CONTINUOUS"),
+                                   (p["cmds"], NET, "DASHED")):
+            pts = [(x + ox, oy - y) for x, y in sample(cmds)]
+            if pts and math.dist(pts[0], pts[-1]) > 1e-6:
+                pts.append(pts[0])
+            msp.add_lwpolyline(pts, close=True, dxfattribs={"layer": layer, "linetype": ltype})
         x0, y0, x1, y1 = p["box"]
         msp.add_text("%s ×%d" % (p["name"], p["qty"]),
                      dxfattribs={"layer": TEXT, "height": 40}).set_placement((x0 + 10, y0 + 20))

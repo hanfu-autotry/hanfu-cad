@@ -27,6 +27,7 @@ SLIT = NECK_W / 2.0                 # 前中开口半宽
 COLLAR_W = P["COLLAR_W"]
 
 S = FAB_W * N / 2.0            # 布片半宽 1000
+HEM_SA, SEAM_SA, END_SA = 20.0, 10.0, 20.0   # 缝份：下摆 20、幅缝 10、两端外缘 20、对折 0
 H = L * 2                      # 布片总高
 F = L                          # 对折线＝肩线
 SLIT_W = SLIT * 2
@@ -48,7 +49,9 @@ os.makedirs(OUTDIR, exist_ok=True)
 # ── 几何（布片坐标：x 右正、y 上正、原点＝布片下边中点）────────────────
 # 前中开领＝斜线（与画图 build.py / 裁片一致）：颈侧点 (±SLIT, F) → 下摆中点 (0, 0)。
 # 布片轮廓保持完整矩形，开领斜线只走 cutline 图层；不再挖 x=±SLIT 的垂线矩形口。
-outline = [(-S, 0), (S, 0), (S, H), (-S, H)]
+# 毛样（裁剪线）＝**规整矩形**，每条边一条直线：宽度方向是布边（幅缝/袖口由 NET 体现），
+#   长度方向统一按外缘 20 外放（下摆 20、袖底缝 10，差的 10 缝合时剪掉；不做折线台阶）
+outline = [(-S, -HEM_SA), (S, -HEM_SA), (S, H + HEM_SA), (-S, H + HEM_SA)]
 seams = []
 for k in range(1, N):
     x = -S + FAB_W * k
@@ -81,7 +84,8 @@ ANN = [
         round(LFLD), round(SLIT_W - LFLD * 2), round(COLLAR_L), round(COLLAR_W)),
     "袖底缝：幅缝 ±%d 到袖口 ±%d（与镜像缝合，沿外幅整条）；幅缝 ±%d＝拼幅缝" % (
         round(FAB_W), round(S), round(FAB_W)),
-    "净版未含缝份 ｜ 单位 mm ｜ 本件无裳（上衣下裳另接）",
+    "缝份：宽度向内让（4 幅锁死）/ 长度向外加（可接长）｜ 幅缝各 10（60）｜ 袖口 20（40）⇒ 通袖 1900；毛样长度方向统一外放 20（下摆 20／袖底缝 10，差的 10 缝合时剪掉）⇒ 衣长 624",
+    "净样见 NET_净样 层（4 幅条带 + 领条）；单位 mm；本件无裳（上衣下裳另接）",
 ]
 
 
@@ -92,15 +96,27 @@ def write_dxf():
     doc.units = ezdxf.units.MM
     doc.header["$INSUNITS"] = 4
     doc.header["$MEASUREMENT"] = 1
-    for nm, c in (("CUT_轮廓", 7), ("SEAM_拼缝", 5), ("FOLD_折线", 30), ("CUTLINE_剪开", 1),
-                  ("BAND_领条", 3), ("GRAIN_布纹", 8), ("TEXT_文字", 7), ("DIM_标注", 4)):
-        doc.layers.add(nm, color=c)
+    for nm, c in (("CUT_轮廓", 7), ("NET_净样", 5), ("SEAM_拼缝", 5), ("FOLD_折线", 30),
+                  ("CUTLINE_剪开", 1), ("BAND_领条", 3), ("GRAIN_布纹", 8),
+                  ("TEXT_文字", 7), ("DIM_标注", 4)):
+        doc.layers.add(nm, color=c, linetype="DASHED" if nm == "NET_净样" else "CONTINUOUS")
     doc.styles.add("CN", font="simsun.ttc")
     msp = doc.modelspace()
     OX, OY = 200.0, 200.0
     C = lambda p: (p[0] + OX, p[1] + OY)
     msp.add_lwpolyline([C(p) for p in outline], close=True, dxfattribs={"layer": "CUT_轮廓"})
     msp.add_lwpolyline([C(p) for p in collar], close=True, dxfattribs={"layer": "CUT_轮廓"})
+    # 净样（成衣边）：4 幅各一条 —— 幅缝各让 10、下摆 20、布边 0
+    for k in range(N):
+        x0 = -S + FAB_W * k + (END_SA if k == 0 else SEAM_SA)
+        x1 = -S + FAB_W * (k + 1) - (END_SA if k == N - 1 else SEAM_SA)
+        msp.add_lwpolyline([C((x0, 0)), C((x1, 0)), C((x1, H)), C((x0, H))],
+                           close=True, dxfattribs={"layer": "NET_净样"})
+    # 领条净样（端头各让 10）
+    cx0, cy0 = collar[0]
+    msp.add_lwpolyline([C((cx0 + 10, cy0)), C((collar[1][0] - 10, cy0)),
+                        C((collar[1][0] - 10, cy0 + COLLAR_W)), C((cx0 + 10, cy0 + COLLAR_W))],
+                       close=True, dxfattribs={"layer": "NET_净样"})
     for a, b in seams + sleeve:
         msp.add_line(C(a), C(b), dxfattribs={"layer": "SEAM_拼缝"})
     for a, b in fold + band:

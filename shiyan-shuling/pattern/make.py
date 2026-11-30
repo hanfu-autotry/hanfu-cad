@@ -65,12 +65,16 @@ def main():
              AREA=round(band["area_total"], 3)),
         pieces, stem + ".svg",
         "试验竖领浅交襟 · 裁片图 · %s" % a.size,
-        "底＝厂商基准半臂 L770（只读）　｜　净版　mm　｜　领条＝一条带状：三段沿共边 P₁A / P₁′A′ 相接，两端分开、首尾不接",
-        ["前片 ×2（右 / 左·镜像）：cmds 与模板逐项相同，几何未改",
-         "后片半 ×2（右 / 左·镜像）：模板「后片半」原样 + 关于 x=0 镜像",
+        "底＝厂商基准半臂 L770（只读）　｜　含缝份（接布 10／自由边 20）　mm　｜　领条＝一条带状：三段沿共边 P₁A / P₁′A′ 相接，两端分开、首尾不接",
+        ["前片 ×2（右 / 左·镜像）：顶边末端换成领口弧（弧即裁片边），其余边与模板逐项相同",
+         "领口：圆心角 60° 弧 P₁→P₂，R＝弦长 %.1f、弧长 %.1f；P₁ 由后领口半宽 %.0f 反推，"
+         "领条后段 %.0f＝后片后领口 %.0f"
+         % (geo.ARC_R, geo.ARC_LENGTH,
+            geo.BACK_NECK_HALF, band["edges"][1]["length"], 2 * geo.BACK_NECK_HALF),
+         "后片半 ×2（右 / 左·镜像）：模板「后片半」原样 + 关于 x=0 镜像；肩颈点打对位刀口",
          "领条 ×1：一条带状 —— 段①前片左襟 / 段②后片 / 段③前片右襟，沿共边相接；两端 P₂B / P₂′B′ 分开不接",
          "门襟缘边 ×2：沿门襟边 V→H 内偏 30mm 等宽带，宽＝后领条宽；左右镜像同形（通用构件）",
-         "共边 2×30mm、端头 2×30mm；面积＝三段和 %.3f mm²；自交 0" % band["area_total"]])
+         "共边 2×30mm、端头 2×30mm；面积＝三段和 %.3f mm²；自交 0；实线毛样／蓝虚线净样" % band["area_total"]])
 
     print(json.dumps(dict(size=a.size, sex=a.sex, svg=info["svg"], pieces_json=info["side"],
                           canvas=info["size"], pieces=info["pieces"]),

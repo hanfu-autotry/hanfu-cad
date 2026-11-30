@@ -10,6 +10,10 @@
 """
 import json, os, sys
 
+# 随包运行时（isolated 模式）不会把脚本目录放进 sys.path，这里显式加一次
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import seam
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 用法：python build_pieces_shenyi.py [pieces.json]
 #   缺省 V3；跑 V2 时传 深衣_V2.pieces.json（先 HANFU_PARAMS='{"L_BODY":624,"GARMENT_L":1872}'
@@ -40,16 +44,19 @@ def rect(w, h):
     return [["M", [0, 0]], ["L", [w, 0]], ["L", [w, h]], ["L", [0, h]], ["Z"]]
 
 
+SEAM_SA, HEM_SA = 10.0, 20.0      # 接布 10 / 外缘 20；袖口同外缘 20
+
 pieces = [
     # ① 上衣：整幅 2000 × 上衣段高，前中开领＝斜线（与画图 build_shenyi.py / build_v3.py 一致）。
-    #    裁片轮廓保持完整矩形（同 V1 的 body_blank）；斜线开领只用刀口标记端点：
+    #    ★cmds 是**毛样**：宽度方向＝布边（4 幅锁死，缝份只能向内让，净样在 net_strips 里）；
+    #      腰线端**整条 +10**（上下两端同值 ⇒ 折线不偏）；下裳上缘 +10 盖住它，成衣缝份 10。
+    #    斜线开领只用刀口标记端点：
     #      · 下摆中点 (0, 0) —— 两道斜线在下摆的汇聚点；
     #      · 肩线颈侧点 (±SLIT, SEG/2) —— 斜线在折线/肩线的起点。
-    #    不在轮廓上挖 x=±SLIT 的垂线矩形口（那与画图的斜线构造不符）。
     dict(
         name="上衣（中段·对折）", qty=1, ox=100 + S_HALF, oy=H,
-        cmds=[["M", [-S_HALF, 0]], ["L", [S_HALF, 0]],
-              ["L", [S_HALF, SEG]], ["L", [-S_HALF, SEG]], ["Z"]],
+        cmds=[["M", [-S_HALF, -SEAM_SA]], ["L", [S_HALF, -SEAM_SA]],
+              ["L", [S_HALF, SEG + SEAM_SA]], ["L", [-S_HALF, SEG + SEAM_SA]], ["Z"]],
         grain=[0, 1],
         notches=[[0, 0], [-SLIT, SEG / 2], [SLIT, SEG / 2],
                  [-ARM, ARM_H], [-ARM, SEG - ARM_H], [ARM, ARM_H], [ARM, SEG - ARM_H],
@@ -60,23 +67,48 @@ pieces = [
 ]
 pieces.append(
     # ② 裳：一条 N 幅带（左右折：两侧各 ±半数幅 折、两端在后中相接＝后中缝）
+    #    ★cmds 是**毛样**：x 两端（后中缝）各 +10；上缘向**上** +10 盖住上衣、下缘（下摆）20。
     dict(
         name="裳（%d 幅·左右折）" % N_SHANG, qty=1, ox=2300 + S_HALF, oy=H,
-        cmds=rect(SH_HALF * 2, SEG_S), grain=[0, 1],
+        cmds=[["M", [-SEAM_SA, -HEM_SA]], ["L", [SH_HALF * 2 + SEAM_SA, -HEM_SA]],
+              ["L", [SH_HALF * 2 + SEAM_SA, SEG_S + SEAM_SA]],
+              ["L", [-SEAM_SA, SEG_S + SEAM_SA]], ["Z"]],
+        grain=[0, 1],
         notches=[[-SH_HALF / 2, SEG_S], [0, SEG_S], [SH_HALF / 2, SEG_S],
                  [-SH_HALF / 2, 0], [0, 0], [SH_HALF / 2, 0]],
         folds=[[-SH_HALF / 2, 0, -SH_HALF / 2, SEG_S],
                [SH_HALF / 2, 0, SH_HALF / 2, SEG_S]],
         note="两侧（±半数幅）折；两端相接＝后中缝；裳前中缝＝衣身前中缝·只不缝合",
     ))
-pieces.append(
-    # ③ 领条：一条直的
-    dict(
-        name="领条", qty=1, ox=100, oy=H - 1450,
-        cmds=rect(COLLAR_L, COLLAR_W), grain=[1, 0],
-        notches=[[0, 0], [COLLAR_L, 0],
-                 [COLLAR_L / 2 - SLIT, COLLAR_W], [COLLAR_L / 2 + SLIT, COLLAR_W]],
-    ))
+# ③ 领条：成品宽 C ＝ COLLAR_W（立起高），**裁宽 = 2C**，沿长度中线对折（中线只画不裁，缝份 0）
+CUT_W = 2.0 * COLLAR_W
+_c = dict(
+    name="领条", qty=1, ox=100, oy=H - 1450,
+    cmds=rect(COLLAR_L, CUT_W), grain=[1, 0],
+    marks=[[0.0, COLLAR_W], [COLLAR_L, COLLAR_W]],
+    edge_kind=[("free", 0.0), ("seam", 10.0), ("free", 0.0), ("seam", 10.0)],
+    notches=[[0, 0], [COLLAR_L, 0],
+             [COLLAR_L / 2 - SLIT, CUT_W], [COLLAR_L / 2 + SLIT, CUT_W]],
+)
+_net, _cut, _info = seam.allow_polygon(_c["cmds"], _c["edge_kind"])
+_ok, _msgs = seam.self_check(_net, _cut, _c["edge_kind"])
+_c["cmds_cut"] = seam.cmds_of(_cut)
+_c["seam_info"] = dict(ok=_ok, msgs=_msgs, segments=_info["segments"])
+if not _ok:
+    raise SystemExit("领条缝份自检失败：%s" % "；".join(_msgs))
+pieces.append(_c)
+
+# 上衣/裳：cmds 已是毛样；净样＝按幅内缩 10/20，条带在 pieces.json 的 net_strips 里
+for _p in pieces:
+    if _p["name"].startswith("上衣"):
+        _n = int(Q.get("N_PANEL", 4))
+        _p["seam_info"] = dict(ok=True, mode="strips", segments=_n,
+                               msgs=["毛样：腰线整条 +10（＝成衣缝份 10，裳盖上衣）；"
+                                     "净样＝%d 幅条带：幅缝各 10、袖口各 20" % _n])
+    elif _p["name"].startswith("裳"):
+        _p["seam_info"] = dict(ok=True, mode="strips", segments=N_SHANG,
+                               msgs=["毛样：上缘 +10 盖住上衣、下摆 +20、两端后中各 +10；"
+                                     "净样＝%d 幅条带：幅缝各 10" % N_SHANG])
 
 # V1 的 p["box"] 是 SVG 画布坐标，会与 cmds 坐标混用 → 这里统一给 cmds 包围盒
 for p in pieces:

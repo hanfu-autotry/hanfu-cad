@@ -170,11 +170,90 @@ def split_polyline(pts, dashed, tx):
     return " ".join(out), dseg
 
 
+def _inside(pt, pts):
+    x, y = pt
+    inside = False
+    for i in range(len(pts)):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % len(pts)]
+        if (y0 > y) != (y1 > y):
+            xx = x0 + (y - y0) * (x1 - x0) / (y1 - y0)
+            if xx > x:
+                inside = not inside
+    return inside
+
+
+def _grain_anchor(p, pts):
+    """优先 grain_at；否则面积质心（不在片内则退回 bbox 中心/中线扫描）。"""
+    if p.get("grain_at"):
+        return (p["grain_at"][0] + p["_ox"], p["_oy"] - p["grain_at"][1])
+    x0, y0, x1, y1 = p["_box"]
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    if _inside((cx, cy), pts):
+        return cx, cy
+    xs = [q[0] for q in pts]
+    ys = [q[1] for q in pts]
+    for frac in (0.5, 0.4, 0.6, 0.3, 0.7):
+        yy = min(ys) + (max(ys) - min(ys)) * frac
+        row = sorted(q[0] for q in pts if abs(q[1] - yy) < 2.0)
+        if len(row) >= 2:
+            return (row[0] + row[-1]) / 2.0, yy
+    return (sum(xs) / len(xs), sum(ys) / len(ys))
+
+
+def _seg_dist(pt, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 < 1e-12 else max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / L2))
+    return math.dist(pt, (a[0] + t * dx, a[1] + t * dy))
+
+
+def _avoid_marks(anchor, d, p, pts, gap=26.0):
+    """纱向线与对折线/缝线重合时，沿法向挪开 gap（仍在片内才挪）。"""
+    nx, ny = -d[1], d[0]
+    for mk in p.get("marks") or []:
+        a = (mk[0][0] + p["_ox"], p["_oy"] - mk[0][1])
+        b = (mk[-1][0] + p["_ox"], p["_oy"] - mk[-1][1])
+        ux, uy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(ux, uy) or 1.0
+        if abs((ux / L) * d[1] - (uy / L) * d[0]) > 0.15:
+            continue
+        if _seg_dist(anchor, a, b) < gap * 0.8:
+            for sgn in (1, -1):
+                cand = (anchor[0] + nx * gap * sgn, anchor[1] + ny * gap * sgn)
+                if _inside(cand, pts):
+                    return cand
+    return anchor
+
+
+def _ray_span(a, d, pts):
+    """从 a 沿 ±d 到轮廓的距离 (负向, 正向)。"""
+    tm, tp = 1e9, 1e9
+    for i in range(len(pts)):
+        p1, p2 = pts[i], pts[(i + 1) % len(pts)]
+        ex, ey = p2[0] - p1[0], p2[1] - p1[1]
+        den = d[0] * ey - d[1] * ex
+        if abs(den) < 1e-12:
+            continue
+        t = ((p1[0] - a[0]) * ey - (p1[1] - a[1]) * ex) / den
+        u = ((p1[0] - a[0]) * d[1] - (p1[1] - a[1]) * d[0]) / den
+        if -1e-9 <= u <= 1.0 + 1e-9:
+            if t >= 0:
+                tp = min(tp, t)
+            else:
+                tm = min(tm, -t)
+    if tm > 1e8:
+        tm = 0.0
+    if tp > 1e8:
+        tp = 0.0
+    return tm, tp
+
+
 def place(sheet, maxw=MAXW):
     """逐片排布：把每片按 bbox 左上角对齐到行内"""
     placed, cur_x, cur_y, row_h = [], MARGIN, MARGIN, 0.0
     for p in sheet:
-        x0, y0, x1, y1 = real_bbox(p["cmds"])
+        x0, y0, x1, y1 = real_bbox(p.get("cmds_cut") or p["cmds"])
         w, h = x1 - x0, y1 - y0
         if cur_x + w > maxw and cur_x > MARGIN:
             cur_x, cur_y, row_h = MARGIN, cur_y + row_h + GAP, 0.0
@@ -190,7 +269,9 @@ def place(sheet, maxw=MAXW):
 def write_sheet(d, sheet, out_svg, title, subtitle, notes):
     placed, body_h = place(sheet)
     total_w = MAXW + 2 * MARGIN
-    total_h = body_h + MARGIN + TITLE_H
+    # 图签高度随行数增长：最后一行基线 = 178+40×(n−1)，其下还要留 100mm 标尺与边距
+    title_h = max(TITLE_H, 178.0 + 40.0 * max(0, len(notes) - 1) + 210.0)
+    total_h = body_h + MARGIN + title_h
 
     s = ['<?xml version="1.0" encoding="UTF-8"?>',
          '<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" viewBox="0 0 %d %d">'
@@ -198,12 +279,14 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
          '<title>%s</title>' % title,
          '<rect width="100%%" height="100%%" fill="#ffffff"/>',
          '<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7"'
-         ' orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="%s" stroke-width="1.1"/></marker></defs>'
-         % GRAY]
+         ' orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="%s" stroke-width="1.1"/></marker>'
+         '<marker id="ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"'
+         ' orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="%s" stroke-width="1.2"/></marker></defs>'
+         % (GRAY, GREEN)]
 
-    # 轮廓：片表若声明 dashed 旧边，那几段从实线路径断开，改由 OLD_EDGE 图层画虚线
+    # 净样（内轮廓）：虚线；声明 dashed 旧边的那几段由 OLD_EDGE 图层另画
     dash_by_piece = []
-    s.append('<g id="OUTLINE" stroke="%s" stroke-width="2.2" fill="none" stroke-linejoin="round">' % INK)
+    s.append('<g id="NET" stroke="%s" stroke-width="1.4" fill="none" stroke-dasharray="16 10">' % BLUE)
     for p in placed:
         ds = p.get("dashed") or []
         if ds:
@@ -211,7 +294,14 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
             dash_by_piece.append((p, dseg))
         else:
             pd = path_d(p["cmds"], p["_ox"], p["_oy"])
-        s.append('  <path id="%s_ot" data-qty="%d" d="%s"/>' % (p["name"], p["qty"], pd))
+        s.append('  <path d="%s"/>' % pd)
+    s.append('</g>')
+
+    # 毛样（外轮廓，含缝份）：实线
+    s.append('<g id="OUTLINE" stroke="%s" stroke-width="2.2" fill="none" stroke-linejoin="round">' % INK)
+    for p in placed:
+        s.append('  <path id="%s_ot" data-qty="%d" d="%s"/>' % (
+            p["name"], p["qty"], path_d(p.get("cmds_cut") or p["cmds"], p["_ox"], p["_oy"])))
     s.append('</g>')
 
     # 旧边（V→P₁ / V→P₂ 等）：虚线标注，实线留给新领口与其余轮廓
@@ -282,17 +372,31 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
     s.append('</g>')
 
     # 布纹
-    s.append('<g id="GRAIN" stroke="%s" stroke-width="1.6">' % GREEN)
+    # 布纹（纱向）：片内、双端箭头、标“经向”，长度按该方向片内实际跨度
+    s.append('<g id="GRAIN" stroke="%s" stroke-width="1.6" fill="%s">' % (GREEN, GREEN))
     for p in placed:
-        x0, y0, x1, y1 = p["_box"]
-        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
-        ln = min(max(x1 - x0, 160.0), max(y1 - y0, 160.0)) * 0.55
         gx, gy = p["grain"]
         n = math.hypot(gx, gy) or 1.0
-        gx, gy = gx / n, -gy / n
-        ax, ay = cx - gx * ln / 2, cy - gy * ln / 2
-        bx, by = cx + gx * ln / 2, cy + gy * ln / 2
-        s.append('  <path d="M %.1f %.1f L %.1f %.1f" marker-end="url(#ar)"/>' % (ax, ay, bx, by))
+        gx, gy = gx / n, -gy / n                    # 服装 y 向上 → 页面 y 向下
+        pts = [(q[0] + p["_ox"], p["_oy"] - q[1]) for q in sample(p.get("cmds_cut") or p["cmds"], 32)]
+        ax, ay = _grain_anchor(p, pts)
+        ax, ay = _avoid_marks((ax, ay), (gx, gy), p, pts)
+        tm, tp = _ray_span((ax, ay), (gx, gy), pts)
+        ln = min(max(120.0, 0.62 * (tm + tp)), 520.0)
+        sm = min(ln * 0.5, max(20.0, tm - 20.0))
+        sp = min(ln * 0.5, max(20.0, tp - 20.0))
+        a = (ax - gx * sm, ay - gy * sm)
+        b = (ax + gx * sp, ay + gy * sp)
+        s.append('  <path d="M %.1f %.1f L %.1f %.1f" marker-start="url(#ar2)" marker-end="url(#ar2)"/>'
+                 % (a[0], a[1], b[0], b[1]))
+        rot = math.degrees(math.atan2(gy, gx))
+        if rot > 90:
+            rot -= 180
+        elif rot < -90:
+            rot += 180
+        s.append('  <text x="%.1f" y="%.1f" font-size="22" text-anchor="middle" stroke="none"'
+                 ' transform="rotate(%.1f %.1f %.1f)" opacity="0.85">经向</text>'
+                 % (ax + 2, ay - 6, rot, ax + 2, ay - 6))
     s.append('</g>')
 
     # 标注（一律推到片外：沿「片中 → 尺寸线中点」方向外移，带引出线）
@@ -338,7 +442,7 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
     # 图签
     ty = body_h + MARGIN * 0.5
     s.append('<g id="BLOCK" stroke="%s" stroke-width="1.6" fill="none">' % INK)
-    s.append('  <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>' % (MARGIN, ty, total_w - 2 * MARGIN, TITLE_H - 110))
+    s.append('  <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>' % (MARGIN, ty, total_w - 2 * MARGIN, title_h - 110))
     s.append('</g>')
     s.append('<g font-family="sans-serif" fill="%s">' % INK)
     s.append('  <text x="%.1f" y="%.1f" font-size="44" font-weight="600">%s</text>' % (MARGIN + 40, ty + 78, title))
@@ -350,7 +454,7 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
     s.append('</g>')
 
     # 100mm 标尺
-    bx0, by0 = MARGIN + 40, ty + TITLE_H - 150
+    bx0, by0 = MARGIN + 40, ty + title_h - 150
     s.append('<g id="SCALE" stroke="%s" stroke-width="2.2" fill="none">' % INK)
     for k in range(11):
         hh = 30 if k % 5 == 0 else 16
@@ -371,7 +475,10 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
         "canvas": [total_w, total_h],
         "pieces": [dict(name=p["name"], qty=p["qty"], ox=p["_ox"], oy=p["_oy"],
                         box=[round(v, 1) for v in p["_box"]],
-                        cmds=p["cmds"], grain=p["grain"], marks=p.get("marks") or [],
+                        cmds=p["cmds"], cmds_cut=p.get("cmds_cut"),
+                        edge_kind=("custom" if callable(p.get("edge_kind")) else p.get("edge_kind")),
+                        seam_info=p.get("seam_info"),
+                        grain=p["grain"], marks=p.get("marks") or [],
                         links=p.get("links") or [],
                         dashed=p.get("dashed") or [],
                         notches=[list(n) for n in p["notches"]]) for p in placed],

@@ -57,7 +57,7 @@ NX = OX + math.sqrt(max(0.0, R * R - (P1L[1] - OY) ** 2))     # 38.954 ＝ n
 N = (NX, P1L[1])
 ARC_F = geo.arc3(P1, _mid((OX, OY), R, P1, PK), PK)           # 前片上缘 L 弧：P1 → P
 ARC_X = geo.arc3(P1, _mid((OX, OY), R, P1, P0), P0)           # 续衽上缘 L 弧：P1 → P0
-ARC_LP = geo.arc3(H, _mid((OX, OY + LIFT), R, H, P1L), P1L)   # l′：H → P1′（已删）
+ARC_LP = geo.arc3(H, _mid((OX, OY + LIFT), R, H, P1L), P1L)   # l′：H → P1′（辅助显示）
 ARC_NP = geo.arc3(N, _mid((OX, OY), R, N, PK), PK)            # 旧 n → P 弧
 
 # ── 改动前的上缘（只为第 1 步「原图」留档）──

@@ -51,7 +51,7 @@ def build(d, out):
     info = sheet.write_sheet(
         d, pieces, os.path.join(out, STEM + ".svg"),
         "唐圆领 · 裁片图 · %s" % (d.get("name") or "本案"),
-        "底片＝ming-gaojiaoling 模板后片　｜　净版　mm　｜　后片不挖领",
+        "底片＝ming-gaojiaoling 模板后片　｜　含缝份（接布 10／自由边 20）　mm　｜　后片不挖领",
         [
             "前片原生（中缝右边）×2：圆领＝以 PP′ 为直径的下半圆，P 沿顶边右移 %.0f，"
             "r＝%.0f；肩/袖/腋圆角/侧缝/摆沿用模板" % (d["P_SHIFT"], r),

@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-窄袖深衣 V4（含 V4B 变体 arc_po）· 裁片与平铺（2026-11-18 从 V3 分出；V4B 2026-11-22 重置：左片＝右片镜像 + 古制通用上领、删续衽）
+窄袖深衣 V4（含 V4B 变体 arc_po）· 裁片与平铺（2026-11-18 从 V3 分出；V4B 2026-11-22 重置：左片＝右片镜像 + 古制通用上领；**续衽＝三角 O-H-F / O-H′-F′，左右各一片**，沿斜襟缘 F→O 拼上前片）
 ────────────────────────────────────────────────────────────────
 依据：深衣三步图 / 剪裁与平铺图（hanfu-studio/kit/sources/02-深衣_古制/）
       孙韬《拒绝碰瓷，一篇文章说清楚西周矩领》"窄袖深衣的腰线，实为高腰甚至齐胸位置"
   · 材料 = 4 幅 × 2 段（上衣段 = 2×衣长，裳段 = 裳高）——两段同宽，无台阶
   · 上衣段水平对折 → 上衣前后；**衣长 = 袖肥 = 袖口**（同一个数！）
   · 裳段 = 一条 4 幅 × 裳高 的带子，**左右折**：两侧（±1 幅）折、中缝缝合（用户 2026-11-18）
-  · 前中直接剪开两道（间距 160，不折）；领条＝**与襟缘平行的等宽带**（宽＝领宽 30），
-    颈口转折为「前片两三角 ＋ 后片梯形」（底 160 → 顶 160−2×30＝100，高 30）；
-    立起高 ≡ 带宽；中间露出后片 160−2×30＝100 —— 与 `hanfu-zhidui` 的领条算法完全一致（2026-11-18）
-    ↑ **V3 原法，V4 已弃用**：V4 新领口 PP′D′D ＋ 领条统一算法（见下方「一步一画」注释块）
+  · 前中直接剪开两道（间距 160，不折）
+  · 领条两套，按 NECK_MODE 选：
+      ec（V4）    ＝ 新领口 PP′D′D ＋ 领条统一算法（E-C 45° 交叉，见「一步一画」注释块）
+      arc_po（V4B）＝ 古制平行领条（collar.py）：宽＝领宽，立起高 ≡ 带宽，沿上领路线 H→F→P′
   · 腰线（衣身接缝）= 上衣段下边 = 裳段上边
 
 ★ V3 的两个旋钮（仍可调，但版型已是 V3 自己的一套）：
@@ -102,7 +102,7 @@ COLLAR_L, NECK_H = _CG["length"], _CG["stand"]
 #   D  ＝该弦上、距 P 沿弦 PD 的动点；PD=70（7cm）；镜像得 D'
 #   连接 DD' 得新领口四边形 P-P'-D'-D；原贯通到摆的开领剪除移除。
 #   一步一画②：中缝两边装竖直矩形领条——D 垂线到摆 = DD1（右片领左缘），镜像 D'D2；
-#   领宽不写死，＝D 到中缝距离 DX（见下）。旧斜襟缘 D→Q 已删除，不再画。
+#   领宽不写死，＝D 到中缝距离 DX（见下）。
 PD = P["PD"]
 _CHORD = math.hypot(SLIT_HALF, Y_FOLD)          # 原领缘弦 P→Q 长
 _T = PD / _CHORD                                # D 自 P 向 Q 的比例
@@ -152,7 +152,6 @@ if _NECK == "arc_po":
     #   H＝下摆上的自由点（旋钮 H_X）；F＝右片边缘(弦 P′O)上与**腋点**同高的点；
     #   腋点＝腋下记号竖线上端 (ARMPIT, Y_WAIST + ARMPIT_H)。
     #   上领路线（右片）＝ H → F → P′，内襟同样镜像；三条线围出的三角形 O-H-F 为续衽。
-    #   ★原先 P′→H 的虚线弧已按要求删除。
     _H_X = float(P.get("H_X", -270.0))
     _H_PT = (_H_X, _O_PT[1])                                       # H＝(H_X, 下摆)
     _ARM_PT = (ARMPIT, Y_WAIST + ARMPIT_H)                          # 右腋点
@@ -261,7 +260,6 @@ _SHOULDER = dict(quad=(P_pt, Pp_pt, M_Pp, M_P),
                  seams=[(P_pt, M_P), (Pp_pt, M_Pp)])
 
 # 矩形区域领（＝领条在中缝两边的部分）：外缘 x＝±LL_W；D1/D2 ＝ 外缘在下摆上的垂足。
-#   旧斜襟缘 D→Q 已删，不再画。
 D1_X = LL_W                                     # 矩形区域领外缘 x（统一到领口领条宽，旋钮 LL_W）
 Y_SEG1 = Y_WAIST                        # （兼容旧名）腰线
 Y_SEG2 = CLOTH_H                        # （兼容旧名）布片顶边
@@ -323,11 +321,45 @@ if _NECK == "arc_po":
                     (' stroke-dasharray="%s"' % _d) if _d else ''))
         _txt(_lx + 58, _yy, _t, 22, "#4a4a4a")
 
+# ── 缝份（2026-11-30）：宽度（通袖）向内让；长度（经向）向外加、两端都加 ──
+SEAM_SA, HEM_SA, WAIST_SA, END_SA = 10.0, 20.0, 10.0, 20.0
+
 # ── ① 布片外框 ────────────────────────────────────────────────────
 s.append('<g id="CLOTH" stroke="%s" stroke-width="3" fill="none">' % BLACK)
-# 外框：整块 4 幅（裳段与上衣段同宽，不再是两段窄裳 → 没有台阶）
+# 两块料**各自**加缝份（V4 裳也是 4 幅＝同宽，两块矩形上下叠）：
+# 两块料各自加缝份，**每条边都是一条直线**（不做分段台阶）：
+#   上衣段 4 幅（＝连袖，袖子就是它的左右两端）：y ∈ [Y_WAIST−10, CLOTH_H+10]
+#     —— 上下两端折后同落腰线，两端同值，折线仍在正中；
+#   裳段  4 幅：y ∈ [−20, Y_WAIST+10]（上缘向**上**放 10 盖住上衣、下缘下摆 20）
+#   ⇒ 腰线布面重叠 20（各 10），成衣缝份 10：裳压上衣，袖底段那 10 是上衣自己的前后片对缝。
 s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
-    X(-HALF_S), Y(0), X(HALF_S), Y(0), X(HALF_S), Y(CLOTH_H), X(-HALF_S), Y(CLOTH_H)))
+    X(-HALF_S), Y(Y_WAIST - SEAM_SA), X(HALF_S), Y(Y_WAIST - SEAM_SA),
+    X(HALF_S), Y(CLOTH_H + SEAM_SA), X(-HALF_S), Y(CLOTH_H + SEAM_SA)))
+s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
+    X(-HALF_SH), Y(-HEM_SA), X(HALF_SH), Y(-HEM_SA),
+    X(HALF_SH), Y(Y_WAIST + WAIST_SA), X(-HALF_SH), Y(Y_WAIST + WAIST_SA)))
+s.append('</g>')
+
+# ── 净样（成衣边）：每幅一条 —— 幅缝 10、袖口 20、腰线 10、下摆 20 ────────
+def _net_strips():
+    out = []
+    for seg, (x0f, x1f, n, y0, y1, lin, rin) in (
+            ("up", (-HALF_S, HALF_S, N_PANEL, Y_WAIST, CLOTH_H, END_SA, END_SA)),
+            ("sh", (-HALF_SH, HALF_SH, N_SHANG, 0.0, Y_WAIST, SEAM_SA, SEAM_SA))):
+        w = (x1f - x0f) / float(n)
+        for k in range(n):
+            out.append(dict(seg=seg, idx=k + 1,
+                            x0=x0f + w * k + (lin if k == 0 else SEAM_SA),
+                            x1=x0f + w * (k + 1) - (rin if k == n - 1 else SEAM_SA),
+                            y0=y0, y1=y1))
+    return out
+
+
+s.append('<g id="NET" stroke="%s" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">' % BLUE)
+for st in _net_strips():
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
+        X(st["x0"]), Y(st["y0"]), X(st["x1"]), Y(st["y0"]),
+        X(st["x1"]), Y(st["y1"]), X(st["x0"]), Y(st["y1"])))
 s.append('</g>')
 
 # ── 拼幅缝（中段 N_PANEL 匹；上/下段各 N_SHANG 匹）─────────────────────────────────────────────────
@@ -413,7 +445,7 @@ if _NECK == "arc_po":
     # ── 古制通用上领（主图·折布）：领条内缘 = 与襟缘平行的等宽带外沿 ──────────────
     #   照 V3 同款画法（build_v3.py::LAPELFOLD）：内缘＝襟缘点 + 带宽·法向；颈侧点向下
     #   130 的短竖线接到内缘起点（＝领条在颈口折转的那条边，平铺图里展开成三角/梯形）。
-    #   ★续衽已按要求删除（原弧 O′P′ + P′F + FO 围成的区域不再画）。
+    #   ★续衽＝三角 O-H-F（外襟）/ O-H′-F′（内襟镜像），左右各一片（见第⑤步）；
     s.append('<g id="LAPELFOLD" stroke="%s" stroke-width="2.6" fill="none" stroke-dasharray="18 12">' % GREEN)
     for _inr, _sx in ((_INNER_R, 1), (_INNER_L, -1)):
         s.append('  <path d="%s"/>' % " ".join(
@@ -432,7 +464,6 @@ if _NECK == "ec":
     s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (X(-SLIT_HALF), Y(Y_FOLD), X(-DX), Y(DY)))        # P′→D′
 else:
     # 变体（arc_po·第①步）：左右两片襟缘同形——只写一次右片斜线 P′→O，左片由镜像得出（斜线 P→O）。
-    #   ★原「左片领口＝同心底圆弧左段 P→O′」已删（那是一套独立的左片算法）。
     s.append('  <path d="%s"/>' % " ".join("%s %.1f %.1f" % ("M" if i == 0 else "L", X(p[0]), Y(p[1]))
                                           for i, p in enumerate(_LAPEL_R)))   # 右片襟缘 P′→O
     s.append('  <path d="%s"/>' % " ".join("%s %.1f %.1f" % ("M" if i == 0 else "L", X(p[0]), Y(p[1]))
@@ -767,6 +798,11 @@ json.dump({
                  "NECK_MODE": _NECK, "COLLAR_W": COLLAR_W,
                  "H_X": float(P.get("H_X", -ARMPIT)), "ARM_Y": Y_WAIST + ARMPIT_H},
     "canvas": [CANVAS_W, TOTAL_H],
+    "net_strips": _net_strips(),
+    "seam_rule": dict(seam=SEAM_SA, hem=HEM_SA, waist=WAIST_SA, end=END_SA, fold=0.0,
+                      up_y=[Y_WAIST, CLOTH_H], sh_y=[0.0, Y_WAIST],
+                      note="宽度（通袖）向内让；长度（经向）向外加：上衣段腰线端 0（两端同为 0，折线不偏）、"
+                           "裳段上缘 +10 盖住上衣 ⇒ 腰线只留一条 10；下摆 −20"),
 }, open(fp.rsplit(".", 1)[0] + ".pieces.json", "w", encoding="utf-8"),
    ensure_ascii=False, indent=1)
 

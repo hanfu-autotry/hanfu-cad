@@ -2,7 +2,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3240mm" height="2130mm" viewBox="0 0 3240 2130">
 <title>试验竖领浅交襟 · 第 1 步 · 解析构造 P₁ / P₂</title>
 <rect width="100%%" height="100%%" fill="#ffffff"/>
-<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8a8a8a" stroke-width="1.1"/></marker></defs>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8a8a8a" stroke-width="1.1"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1e7a4a" stroke-width="1.2"/></marker></defs>
+<g id="NET" stroke="#1f5fa8" stroke-width="1.4" fill="none" stroke-dasharray="16 10">
+  <path d="M 970.0 420.0 L 1105.0 1190.0 C 770.0 1185.0 570.0 1160.0 571.0 1130.0 L 667.2 764.9 C 673.7 740.0 666.3 692.7 641.7 684.7 C 566.3 660.4 486.6 622.4 437.2 594.0 C 427.9 588.6 420.0 574.4 420.0 563.7 L 420.0 443.7 C 420.0 435.0 431.3 423.5 440.0 423.4 L 685.0 420.0 L 970.0 420.0 Z"/>
+</g>
 <g id="OUTLINE" stroke="#1a1a1a" stroke-width="2.2" fill="none" stroke-linejoin="round">
   <path id="前片_ot" data-qty="2" d="M 970.0 420.0 L 1105.0 1190.0 C 770.0 1185.0 570.0 1160.0 571.0 1130.0 L 667.2 764.9 C 673.7 740.0 666.3 692.7 641.7 684.7 C 566.3 660.4 486.6 622.4 437.2 594.0 C 427.9 588.6 420.0 574.4 420.0 563.7 L 420.0 443.7 C 420.0 435.0 431.3 423.5 440.0 423.4 L 685.0 420.0 L 970.0 420.0 Z"/>
 </g>
@@ -39,8 +42,9 @@
   <path d="M 1093.0 1190.0 L 1117.0 1190.0"/>
   <path d="M 1105.0 1202.0 L 1105.0 1178.0"/>
 </g>
-<g id="GRAIN" stroke="#1e7a4a" stroke-width="1.6">
-  <path d="M 732.1 619.1 L 792.9 990.9" marker-end="url(#ar)"/>
+<g id="GRAIN" stroke="#1e7a4a" stroke-width="1.6" fill="#1e7a4a">
+  <path d="M 724.0 569.6 L 801.0 1040.4" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+  <text x="764.5" y="799.0" font-size="22" text-anchor="middle" stroke="none" transform="rotate(80.7 764.5 799.0)" opacity="0.85">经向</text>
 </g>
 <g id="DIM" stroke="#8a8a8a" stroke-width="0.9" fill="#8a8a8a" font-family="sans-serif" font-size="26">
   <path d="M 970.0 420.0 L 983.3 341.1 M 685.0 420.0 L 698.3 341.1" fill="none" stroke-width="0.7"/>

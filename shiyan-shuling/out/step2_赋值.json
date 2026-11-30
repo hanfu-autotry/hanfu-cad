@@ -1,21 +1,21 @@
 {
  "step": 2,
  "action": "赋值",
- "constraint": "VP1 = VP2 = 5cm = 50mm",
+ "constraint": "VP₂ = 5cm；VP₁ = 后领口半宽 95（后片 2×95 = 190 为准）",
  "implies": {
-  "a": 50.0,
+  "a": 95.0,
   "b": 50.0,
-  "why": "E_TOP 与 U_LAP 均为单位向量，故 |VP1|=a、|VP2|=b；等距 ⇒ a=b=50mm"
+  "why": "E_TOP 与 U_LAP 均为单位向量，故 |VP₁|=a、|VP₂|=b；a 由后领口反推（2×95=190 与后片等长），b = 5cm"
  },
  "points": {
   "P1": {
    "xy": [
-    -50.0,
+    -95.0,
     770.0
    ],
    "on": "顶边（肩线）",
    "param": "a",
-   "value": 50.0
+   "value": 95.0
   },
   "P2": {
    "xy": [
@@ -28,7 +28,7 @@
   }
  },
  "checks": {
-  "VP1_mm": 50.0,
+  "VP1_mm": 95.0,
   "VP2_mm": 50.0,
   "geometry_changed": false
  },

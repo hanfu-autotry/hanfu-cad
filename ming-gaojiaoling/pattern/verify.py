@@ -56,7 +56,8 @@ def main():
             rows.append((nm, "摆半宽（＝越中量·HH1 已裁）", None, xmax))
         elif nm.startswith("领缘条"):
             rows.append((nm, "领条长", None, xmax - min(p[0] for p in pts)))
-            rows.append((nm, "领条宽（反解）", CW_, ymax - min(p[1] for p in pts)))
+            rows.append((nm, "成品宽（反解）", CW_, (ymax - min(p[1] for p in pts)) / 2.0))
+            rows.append((nm, "裁宽（＝成品×2）", 2.0 * CW_, ymax - min(p[1] for p in pts)))
 
     print("%-24s %-18s %9s %9s %7s" % ("片", "项", "期望", "实量", "差"))
     bad = 0

@@ -9,7 +9,8 @@ except ImportError:
     print("需要 ezdxf：pip install ezdxf")
     sys.exit(2)
 
-CUT, GRAIN, NOTCH, TEXT, DIM = "CUT_轮廓", "GRAIN_布纹", "NOTCH_刀口", "TEXT_文字", "DIM_标注"
+CUT, NET, GRAIN, NOTCH, TEXT, DIM = ("CUT_毛样", "NET_净样", "GRAIN_布纹",
+                                    "NOTCH_刀口", "TEXT_文字", "DIM_标注")
 
 
 def sample(cmds, n=40):
@@ -53,17 +54,18 @@ def build(src_json, out_dxf):
     doc.units = ezdxf.units.MM
     doc.header["$INSUNITS"] = 4          # 毫米
     doc.header["$MEASUREMENT"] = 1       # 公制
-    for name, col in ((CUT, 7), (GRAIN, 8), (NOTCH, 1), (TEXT, 3), (DIM, 4)):
-        doc.layers.add(name, color=col)
+    for name, col in ((CUT, 7), (NET, 5), (GRAIN, 8), (NOTCH, 1), (TEXT, 3), (DIM, 4)):
+        doc.layers.add(name, color=col, linetype="DASHED" if name == NET else "CONTINUOUS")
     # 中文必须走 TrueType，默认 txt.shx 无汉字字形 → 打开是 "??"
     doc.styles.add("CN", font="simsun.ttc")
     msp = doc.modelspace()
 
     for p in d["pieces"]:
-        pts = sample(p["cmds"])
-        # SVG 坐标 → CAD：先平移，再把 y 翻到 "H - y"
-        cad = [(x + p["ox"], H + y - p["oy"]) for (x, y) in pts]
-        msp.add_lwpolyline(cad, close=True, dxfattribs={"layer": CUT})
+        # 毛样（cmds_cut，含缝份）实线 + 净样（cmds）虚线
+        for cmds, layer in ((p.get("cmds_cut") or p["cmds"], CUT), (p["cmds"], NET)):
+            pts = sample(cmds)
+            cad = [(x + p["ox"], H + y - p["oy"]) for (x, y) in pts]
+            msp.add_lwpolyline(cad, close=True, dxfattribs={"layer": layer})
 
         # 布纹线
         bx0, by0, bx1, by1 = p["box"]
@@ -102,7 +104,7 @@ def build(src_json, out_dxf):
     for k in range(11):
         hh = 26 if k % 5 == 0 else 14
         msp.add_line((x0 + k * 100, y0), (x0 + k * 100, y0 + hh), dxfattribs={"layer": DIM})
-    msp.add_text("100mm 校验标尺 · 单位 mm · 净版（未含缝份）· 对穿交半臂 右衽",
+    msp.add_text("100mm 校验标尺 · 单位 mm · 含缝份（接布10/自由边20）· 对穿交接袖长衣 右衽",
                  height=35, dxfattribs={"layer": TEXT, "style": "CN"}).set_placement((x0, y0 - 70))
 
     doc.saveas(out_dxf)

@@ -1,117 +1,127 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2220mm" height="2230mm" viewBox="0 0 2220 2230">
-<title>对穿交 · 钱氏墓 鸟衔花枝纹缎夹袄 · 裁片图（右衽·单层·净版·mm·接袖）</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="2220mm" height="2528mm" viewBox="0 0 2220 2528">
+<title>对穿交 · 钱氏墓 鸟衔花枝纹缎夹袄 · 裁片图（右衽·单层·含缝份·mm·接袖）</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="ga" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1a1a1a" stroke-width="1.2"/></marker></defs>
+<g id="NET" stroke="#1f5fa8" stroke-width="1.4" fill="none" stroke-dasharray="16 10">
+  <path d="M 130.0 930.0 C 330.0 925.0 530.0 900.0 529.0 870.0 L 431.7 475.2 C 425.6 450.2 433.7 402.3 458.5 395.7 L 547.5 372.3 L 547.5 131.9 L 415.0 130.0 L 180.0 130.0 L 130.0 130.0 Z"/>
+  <path d="M 1195.0 130.0 L 1280.0 930.0 C 945.0 925.0 745.0 900.0 746.0 870.0 L 843.3 475.2 C 849.4 450.2 841.3 402.3 816.5 395.7 L 727.5 372.3 L 727.5 131.9 L 860.0 130.0 L 1195.0 130.0 Z"/>
+  <path d="M 1462.2 370.5 L 1859.7 265.7 L 1859.7 135.7 L 1462.2 130.1 Z"/>
+  <path d="M 130.0 1250.3 L 1859.0 1250.3 L 1859.0 1110.3 L 130.0 1110.3 Z"/>
+  <path d="M 130.0 1628.7 L 225.0 1628.7 L 130.0 1458.7 Z"/>
+  <path d="M 630.0 1592.8 L 725.0 1592.8 L 630.0 1452.8 Z"/>
+  <path d="M 1130.0 1450.3 L 1330.0 1450.3 L 1330.0 1430.3 L 1130.0 1430.3 Z"/>
+  <path d="M 130.0 1838.7 L 928.0 1838.7 L 928.0 1808.7 L 130.0 1808.7 Z"/>
+</g>
 <g id="OUTLINE" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-linejoin="round">
-  <path id="后片半_ot" data-qty="2" d="M 120.0 920.0 C 320.0 915.0 520.0 890.0 519.0 860.0 L 421.7 465.2 C 415.6 440.2 423.7 392.3 448.5 385.7 L 537.5 362.3 L 537.5 121.9 L 405.0 120.0 L 170.0 120.0 L 120.0 120.0 Z"/>
-  <path id="前片_ot" data-qty="2" d="M 1165.0 120.0 L 1250.0 920.0 C 915.0 915.0 715.0 890.0 716.0 860.0 L 813.3 465.2 C 819.4 440.2 811.3 392.3 786.5 385.7 L 697.5 362.3 L 697.5 121.9 L 830.0 120.0 L 1165.0 120.0 Z"/>
-  <path id="接袖_ot" data-qty="4" d="M 1410.0 360.4 L 1807.5 255.6 L 1807.5 125.6 L 1410.0 120.0 Z"/>
-  <path id="领缘条_ot" data-qty="1" d="M 120.0 1150.0 L 1849.0 1150.0 L 1849.0 1080.0 L 120.0 1080.0 Z"/>
-  <path id="三角拼接 A_ot" data-qty="1" d="M 120.0 1480.0 L 215.0 1480.0 L 120.0 1310.0 Z"/>
-  <path id="三角拼接 B_ot" data-qty="1" d="M 620.0 1450.0 L 715.0 1450.0 L 620.0 1310.0 Z"/>
-  <path id="系带_ot" data-qty="2" d="M 1120.0 1330.0 L 1320.0 1330.0 L 1320.0 1310.0 L 1120.0 1310.0 Z"/>
-  <path id="下摆绢衬条_ot" data-qty="1" d="M 120.0 1670.0 L 918.0 1670.0 L 918.0 1640.0 L 120.0 1640.0 Z"/>
+  <path id="后片半_ot" data-qty="2" d="M 441.5 473.0 L 440.7 468.9 L 440.1 464.6 L 439.8 459.8 L 439.8 454.8 L 440.0 449.6 L 440.6 444.2 L 441.4 438.9 L 442.5 433.7 L 443.9 428.7 L 445.5 424.0 L 447.4 419.6 L 449.4 415.8 L 451.7 412.5 L 454.0 409.8 L 456.3 407.8 L 458.7 406.3 L 461.5 405.3 L 557.5 380.0 L 557.5 122.0 L 415.1 120.0 L 180.0 120.0 L 120.0 120.0 L 120.0 950.3 L 138.9 949.8 L 147.3 949.5 L 155.7 949.3 L 164.0 949.0 L 172.4 948.7 L 180.7 948.3 L 189.0 948.0 L 197.3 947.6 L 205.6 947.2 L 213.8 946.8 L 222.1 946.3 L 230.2 945.9 L 238.4 945.4 L 246.5 944.9 L 254.5 944.4 L 262.5 943.8 L 270.5 943.3 L 278.4 942.7 L 286.2 942.1 L 294.0 941.5 L 301.7 940.8 L 309.3 940.2 L 316.9 939.5 L 324.4 938.8 L 331.9 938.1 L 339.2 937.4 L 346.5 936.6 L 353.7 935.9 L 360.8 935.1 L 367.8 934.3 L 374.7 933.5 L 381.5 932.6 L 388.2 931.8 L 394.8 930.9 L 401.3 930.1 L 407.7 929.2 L 414.0 928.3 L 420.1 927.3 L 426.2 926.4 L 432.1 925.5 L 437.9 924.5 L 443.6 923.5 L 449.1 922.5 L 454.5 921.5 L 459.8 920.5 L 465.0 919.4 L 470.0 918.4 L 474.9 917.3 L 479.6 916.2 L 484.2 915.1 L 488.6 914.0 L 492.9 912.8 L 497.0 911.6 L 501.1 910.5 L 504.9 909.2 L 508.6 908.0 L 512.2 906.7 L 515.6 905.4 L 518.9 904.1 L 522.1 902.7 L 525.1 901.2 L 528.1 899.6 L 530.9 898.0 L 533.6 896.2 L 536.3 894.2 L 538.9 892.0 L 541.4 889.4 L 543.4 886.8 Z"/>
+  <path id="前片_ot" data-qty="2" d="M 732.7 888.3 L 734.6 890.4 L 736.6 892.3 L 738.6 894.0 L 740.7 895.6 L 742.8 897.0 L 745.0 898.4 L 747.2 899.6 L 749.5 900.8 L 751.9 901.9 L 754.4 903.0 L 756.9 904.1 L 759.5 905.1 L 762.3 906.1 L 765.1 907.1 L 768.0 908.0 L 771.0 909.0 L 774.1 909.9 L 777.4 910.8 L 780.7 911.7 L 784.1 912.6 L 787.7 913.5 L 791.3 914.3 L 795.1 915.2 L 799.0 916.0 L 802.9 916.8 L 807.0 917.7 L 811.2 918.5 L 815.6 919.3 L 820.0 920.1 L 824.5 920.9 L 829.2 921.6 L 833.9 922.4 L 838.8 923.2 L 843.8 923.9 L 848.9 924.6 L 854.1 925.4 L 859.4 926.1 L 864.8 926.8 L 870.4 927.5 L 876.0 928.2 L 881.8 928.9 L 887.6 929.6 L 893.6 930.3 L 899.7 930.9 L 905.9 931.6 L 912.2 932.2 L 918.6 932.8 L 925.1 933.5 L 931.7 934.1 L 938.5 934.7 L 945.3 935.3 L 952.3 935.9 L 959.3 936.5 L 966.5 937.0 L 973.7 937.6 L 981.1 938.1 L 988.5 938.7 L 996.1 939.2 L 1003.8 939.7 L 1011.5 940.2 L 1019.4 940.7 L 1027.4 941.2 L 1035.5 941.7 L 1043.7 942.1 L 1051.9 942.6 L 1060.3 943.0 L 1068.8 943.5 L 1077.4 943.9 L 1086.1 944.3 L 1094.8 944.7 L 1103.7 945.1 L 1112.7 945.5 L 1121.8 945.8 L 1130.9 946.2 L 1140.2 946.5 L 1149.5 946.9 L 1159.0 947.2 L 1168.5 947.5 L 1178.2 947.8 L 1187.9 948.0 L 1197.8 948.3 L 1207.7 948.6 L 1217.7 948.8 L 1227.8 949.0 L 1238.0 949.3 L 1248.3 949.5 L 1258.7 949.7 L 1269.1 949.8 L 1292.2 950.2 L 1204.0 120.0 L 859.9 120.0 L 717.5 122.0 L 717.5 380.0 L 813.5 405.3 L 816.3 406.3 L 818.7 407.8 L 821.0 409.8 L 823.3 412.5 L 825.6 415.8 L 827.6 419.6 L 829.5 424.0 L 831.1 428.7 L 832.5 433.7 L 833.6 438.9 L 834.4 444.2 L 835.0 449.6 L 835.2 454.8 L 835.2 459.8 L 834.9 464.6 L 834.3 468.9 L 833.5 473.0 L 731.6 886.8 Z"/>
+  <path id="接袖_ot" data-qty="4" d="M 1879.7 270.8 L 1879.7 126.0 L 1452.2 120.0 L 1452.2 383.5 Z"/>
+  <path id="领缘条_ot" data-qty="1" d="M 1869.0 1260.3 L 1869.0 1110.3 L 120.0 1110.3 L 120.0 1260.3 Z"/>
+  <path id="三角拼接 A_ot" data-qty="1" d="M 242.0 1638.7 L 120.0 1420.3 L 120.0 1638.7 Z"/>
+  <path id="三角拼接 B_ot" data-qty="1" d="M 743.9 1602.8 L 620.0 1420.3 L 620.0 1602.8 Z"/>
+  <path id="系带_ot" data-qty="2" d="M 1340.0 1460.3 L 1340.0 1420.3 L 1120.0 1420.3 L 1120.0 1460.3 Z"/>
+  <path id="下摆绢衬条_ot" data-qty="1" d="M 938.0 1848.7 L 938.0 1798.7 L 120.0 1798.7 L 120.0 1848.7 Z"/>
 </g>
-<g id="SEAM" stroke="#1f5fa8" stroke-width="1.2" fill="none" stroke-dasharray="18 8">
-  <path d="M 120.0 920.0 L 120.0 120.0"/>
+<g id="STITCH" stroke="#1f5fa8" stroke-width="1.2" fill="none" stroke-dasharray="18 8">
+  <path d="M 130.0 930.0 L 130.0 130.0"/>
 </g>
-<g id="GRAIN" stroke="#1a1a1a" stroke-width="1.4" fill="none">
-  <path d="M 328.8 645.2 L 328.8 394.8"/>
-  <path d="M 314.8 388.8 L 328.8 394.8 M 328.8 394.8 L 342.8 388.8"/>
-  <path d="M 956.2 355.2 L 991.3 684.8"/>
-  <path d="M 977.3 678.8 L 991.3 684.8 M 991.3 684.8 L 1005.3 678.8"/>
-  <path d="M 1536.6 240.2 L 1680.9 240.2"/>
-  <path d="M 1666.9 234.2 L 1680.9 240.2 M 1680.9 240.2 L 1694.9 234.2"/>
-  <path d="M 948.5 1115.0 L 1020.5 1115.0"/>
-  <path d="M 1006.5 1109.0 L 1020.5 1115.0 M 1020.5 1115.0 L 1034.5 1109.0"/>
-  <path d="M 167.5 1431.0 L 167.5 1359.0"/>
-  <path d="M 153.5 1353.0 L 167.5 1359.0 M 167.5 1359.0 L 181.5 1353.0"/>
-  <path d="M 667.5 1416.0 L 667.5 1344.0"/>
-  <path d="M 653.5 1338.0 L 667.5 1344.0 M 667.5 1344.0 L 681.5 1338.0"/>
-  <path d="M 1184.0 1320.0 L 1256.0 1320.0"/>
-  <path d="M 1242.0 1314.0 L 1256.0 1320.0 M 1256.0 1320.0 L 1270.0 1314.0"/>
-  <path d="M 483.0 1655.0 L 555.0 1655.0"/>
-  <path d="M 541.0 1649.0 L 555.0 1655.0 M 555.0 1655.0 L 569.0 1649.0"/>
+<g id="FOLD" stroke="#1f5fa8" stroke-width="1.8" fill="none" stroke-dasharray="30 8 6 8">
+  <path d="M 130.0 1180.3 L 1859.0 1180.3"/>
+</g>
+<g id="GRAIN" stroke="#1a1a1a" stroke-width="1.4" fill="#1a1a1a">
+  <path d="M 338.8 788.5 L 338.8 281.7" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <text x="340.8" y="529.1" font-size="22" text-anchor="middle" stroke="none" opacity="0.85" transform="rotate(-90.0 340.8 529.1)">经向</text>
+  <path d="M 977.8 280.2 L 1031.9 790.0" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <text x="1006.9" y="529.1" font-size="22" text-anchor="middle" stroke="none" opacity="0.85" transform="rotate(83.9 1006.9 529.1)">经向</text>
+  <path d="M 1533.4 251.8 L 1798.5 251.8" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <text x="1668.0" y="245.8" font-size="22" text-anchor="middle" stroke="none" opacity="0.85" transform="rotate(0.0 1668.0 245.8)">经向</text>
+  <path d="M 734.5 1211.3 L 1254.5 1211.3" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <text x="996.5" y="1205.3" font-size="22" text-anchor="middle" stroke="none" opacity="0.85" transform="rotate(0.0 996.5 1205.3)">经向</text>
+  <path d="M 181.0 1549.5 L 181.0 1509.5" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <path d="M 681.9 1571.5 L 681.9 1491.5" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <path d="M 1161.8 1440.3 L 1298.2 1440.3" marker-start="url(#ga)" marker-end="url(#ga)"/>
+  <path d="M 275.4 1823.7 L 782.6 1823.7" marker-start="url(#ga)" marker-end="url(#ga)"/>
 </g>
 <g id="NOTCH" stroke="#c0392b" stroke-width="2.4">
-  <path d="M 396.0 388.2 L 414.0 406.2"/>
-  <path d="M 111.0 911.0 L 129.0 929.0"/>
-  <path d="M 821.0 388.2 L 839.0 406.2"/>
-  <path d="M 1156.0 111.0 L 1174.0 129.0"/>
-  <path d="M 1401.0 351.4 L 1419.0 369.4"/>
-  <path d="M 1401.0 111.0 L 1419.0 129.0"/>
-  <path d="M 915.5 1141.0 L 933.5 1159.0"/>
-  <path d="M 1015.5 1141.0 L 1033.5 1159.0"/>
+  <path d="M 406.0 398.2 L 424.0 416.2"/>
+  <path d="M 121.0 921.0 L 139.0 939.0"/>
+  <path d="M 851.0 398.2 L 869.0 416.2"/>
+  <path d="M 1186.0 121.0 L 1204.0 139.0"/>
+  <path d="M 1453.2 361.5 L 1471.2 379.5"/>
+  <path d="M 1453.2 121.1 L 1471.2 139.1"/>
+  <path d="M 925.5 1241.3 L 943.5 1259.3"/>
+  <path d="M 1025.5 1241.3 L 1043.5 1259.3"/>
 </g>
 <g id="DIM" stroke="#8a8a8a" stroke-width="0.9" fill="#8a8a8a" font-family="sans-serif" font-size="26">
-  <path d="M 120.0 920.0 L 120.0 120.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="140.0" y="520.0" text-anchor="middle" transform="rotate(-90.0 120.0 520.0)">后中长 800</text>
-  <path d="M 120.0 860.0 L 519.0 860.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="319.5" y="890.0" text-anchor="middle" transform="rotate(0.0 319.5 860.0)">摆半宽 399 / 起翘 60</text>
-  <path d="M 405.0 397.2 L 405.0 120.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="425.0" y="258.6" text-anchor="middle" transform="rotate(-90.0 405.0 258.6)">腋深 277</text>
-  <path d="M 581.5 362.3 L 581.5 121.9" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="601.5" y="242.1" text-anchor="middle" transform="rotate(-90.0 581.5 242.1)">袖根 240</text>
-  <path d="M 405.0 120.0 L 537.5 121.9" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="471.2" y="150.9" text-anchor="middle" transform="rotate(0.8 471.2 120.9)">衣身袖长 132</text>
-  <path d="M 716.0 980.0 L 1250.0 980.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="983.0" y="1010.0" text-anchor="middle" transform="rotate(0.0 983.0 980.0)">单边摆宽 534</text>
-  <path d="M 1250.0 1050.0 L 1115.0 1050.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1202.5" y="1050.0" text-anchor="middle" transform="rotate(360.0 1182.5 1050.0)">越中 135</text>
-  <path d="M 1165.0 120.0 L 1250.0 920.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1227.5" y="520.0" text-anchor="middle" transform="rotate(263.9 1207.5 520.0)">门襟斜 6.1°</text>
-  <path d="M 1165.0 120.0 L 1115.0 120.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1160.0" y="120.0" text-anchor="middle" transform="rotate(360.0 1140.0 120.0)">预开领半 50</text>
-  <path d="M 1410.0 360.4 L 1410.0 120.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1430.0" y="240.2" text-anchor="middle" transform="rotate(-90.0 1410.0 240.2)">袖根 240</text>
-  <path d="M 1807.5 255.6 L 1807.5 125.6" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1827.5" y="190.6" text-anchor="middle" transform="rotate(-90.0 1807.5 190.6)">腕口 130</text>
-  <path d="M 1410.0 360.4 L 1807.5 255.6" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1608.8" y="338.0" text-anchor="middle" transform="rotate(-14.8 1608.8 308.0)">接袖长 398</text>
-  <path d="M 120.0 1150.0 L 1849.0 1150.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="984.5" y="1180.0" text-anchor="middle" transform="rotate(0.0 984.5 1150.0)">总长 1729 × 宽 70</text>
-  <path d="M 120.0 1480.0 L 120.0 1310.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="140.0" y="1395.0" text-anchor="middle" transform="rotate(-90.0 120.0 1395.0)">高 170</text>
-  <path d="M 620.0 1450.0 L 620.0 1310.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="640.0" y="1380.0" text-anchor="middle" transform="rotate(-90.0 620.0 1380.0)">高 140</text>
-  <path d="M 1120.0 1330.0 L 1320.0 1330.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1220.0" y="1360.0" text-anchor="middle" transform="rotate(0.0 1220.0 1330.0)">长 200</text>
-  <path d="M 120.0 1670.0 L 918.0 1670.0" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="519.0" y="1700.0" text-anchor="middle" transform="rotate(0.0 519.0 1670.0)">长 798 × 宽 30</text>
+  <path d="M 130.0 930.0 L 130.0 130.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="150.0" y="530.0" text-anchor="middle" transform="rotate(-90.0 130.0 530.0)">后中长 800</text>
+  <path d="M 130.0 870.0 L 529.0 870.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="329.5" y="900.0" text-anchor="middle" transform="rotate(0.0 329.5 870.0)">摆半宽 399 / 起翘 60</text>
+  <path d="M 415.0 407.2 L 415.0 130.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="435.0" y="268.6" text-anchor="middle" transform="rotate(-90.0 415.0 268.6)">腋深 277</text>
+  <path d="M 591.5 372.3 L 591.5 131.9" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="611.5" y="252.1" text-anchor="middle" transform="rotate(-90.0 591.5 252.1)">袖根 240</text>
+  <path d="M 415.0 130.0 L 547.5 131.9" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="481.2" y="160.9" text-anchor="middle" transform="rotate(0.8 481.2 130.9)">衣身袖长 132</text>
+  <path d="M 746.0 990.0 L 1280.0 990.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1013.0" y="1020.0" text-anchor="middle" transform="rotate(0.0 1013.0 990.0)">单边摆宽 534</text>
+  <path d="M 1280.0 1060.0 L 1145.0 1060.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1232.5" y="1060.0" text-anchor="middle" transform="rotate(360.0 1212.5 1060.0)">越中 135</text>
+  <path d="M 1195.0 130.0 L 1280.0 930.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1257.5" y="530.0" text-anchor="middle" transform="rotate(263.9 1237.5 530.0)">门襟斜 6.1°</text>
+  <path d="M 1195.0 130.0 L 1145.0 130.0" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1190.0" y="130.0" text-anchor="middle" transform="rotate(360.0 1170.0 130.0)">预开领半 50</text>
+  <path d="M 1392.2 370.5 L 1392.2 130.1" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1412.2" y="250.3" text-anchor="middle" transform="rotate(-90.0 1392.2 250.3)">袖根 240</text>
+  <path d="M 1929.7 265.7 L 1929.7 135.7" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1949.7" y="200.7" text-anchor="middle" transform="rotate(-90.0 1929.7 200.7)">腕口 130</text>
+  <path d="M 1462.2 440.5 L 1859.7 335.7" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1661.0" y="418.1" text-anchor="middle" transform="rotate(-14.8 1661.0 388.1)">接袖长 398</text>
+  <path d="M 130.0 1320.3 L 1859.0 1320.3" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="994.5" y="1350.3" text-anchor="middle" transform="rotate(0.0 994.5 1320.3)">总长 1729 × 裁宽 140（成品 70，沿点划线对折）</text>
+  <path d="M 70.0 1628.7 L 70.0 1458.7" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="90.0" y="1543.7" text-anchor="middle" transform="rotate(-90.0 70.0 1543.7)">高 170</text>
+  <path d="M 570.0 1592.8 L 570.0 1452.8" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="590.0" y="1522.8" text-anchor="middle" transform="rotate(-90.0 570.0 1522.8)">高 140</text>
+  <path d="M 1130.0 1510.3 L 1330.0 1510.3" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1230.0" y="1540.3" text-anchor="middle" transform="rotate(0.0 1230.0 1510.3)">裁 220×40（成品 200×20，四边各放 10）</text>
+  <path d="M 130.0 1898.7 L 928.0 1898.7" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="529.0" y="1928.7" text-anchor="middle" transform="rotate(0.0 529.0 1898.7)">裁 818×50（成品 798×30，四边各放 10）</text>
 </g>
 <g id="LABEL" fill="#1a1a1a" font-family="sans-serif">
   <text x="120.0" y="90.0" font-size="30" font-weight="500">01 后片半 ×2</text>
-  <text x="697.5" y="90.0" font-size="30" font-weight="500">02 前片 ×2</text>
-  <text x="1410.0" y="90.0" font-size="30" font-weight="500">03 接袖 ×4</text>
-  <text x="120.0" y="1050.0" font-size="30" font-weight="500">04 领缘条 ×1</text>
-  <text x="120.0" y="1280.0" font-size="30" font-weight="500">05 三角拼接 A ×1</text>
-  <text x="620.0" y="1280.0" font-size="30" font-weight="500">06 三角拼接 B ×1</text>
-  <text x="1120.0" y="1280.0" font-size="30" font-weight="500">07 系带 ×2</text>
-  <text x="120.0" y="1610.0" font-size="30" font-weight="500">08 下摆绢衬条 ×1</text>
+  <text x="717.5" y="90.0" font-size="30" font-weight="500">02 前片 ×2</text>
+  <text x="1452.2" y="90.0" font-size="30" font-weight="500">03 接袖 ×4</text>
+  <text x="120.0" y="1080.3" font-size="30" font-weight="500">04 领缘条 ×1</text>
+  <text x="120.0" y="1390.3" font-size="30" font-weight="500">05 三角拼接 A ×1</text>
+  <text x="620.0" y="1390.3" font-size="30" font-weight="500">06 三角拼接 B ×1</text>
+  <text x="1120.0" y="1390.3" font-size="30" font-weight="500">07 系带 ×2</text>
+  <text x="120.0" y="1768.7" font-size="30" font-weight="500">08 下摆绢衬条 ×1</text>
 </g>
 <g id="BLOCK" stroke="#1a1a1a" stroke-width="1.6" fill="none">
-  <rect x="120.0" y="1718.0" width="1980.0" height="360.0"/>
+  <rect x="120.0" y="1968.7" width="1980.0" height="360.0"/>
 </g>
 <g font-family="sans-serif" fill="#1a1a1a">
-  <text x="150.0" y="1778.0" font-size="38" font-weight="500">对穿交 · 明制 鸟衔花枝纹缎夹袄（右衽）裁片图 · 接袖版</text>
-  <text x="150.0" y="1823.0" font-size="26">依据：无锡七房桥钱樟夫妇墓出土实物 · 中国丝绸博物馆修复报告   ｜   单位 mm   ｜   净版（未含缝份）   ｜   单层   ｜   掩腕长窄袖·加接袖   ｜   v7.0</text>
-  <text x="150.0" y="1863.0" font-size="26">衣长 800   ｜   平铺摆宽 798（放量 1.00）   ｜   单边摆宽 534   ｜   交叠 270   ｜   通袖 1630 ＝ 肩点 285 ＋ 衣身袖 132 ＋ 接袖 398（×2）</text>
-  <text x="150.0" y="1903.0" font-size="26">袖根 240（接袖根＝衣身袖口）   ｜   腕口 130   ｜   预开领 100   ｜   领缘宽 70   ｜   腋深 277   ｜   袖底缘为一条直线（14.78°）</text>
+  <text x="150.0" y="2028.7" font-size="38" font-weight="500">对穿交 · 明制 鸟衔花枝纹缎夹袄（右衽）裁片图 · 接袖版</text>
+  <text x="150.0" y="2073.7" font-size="26">依据：无锡七房桥钱樟夫妇墓出土实物 · 中国丝绸博物馆修复报告   ｜   单位 mm   ｜   含缝份（接布 10／自由边 20／折边 0）   ｜   单层   ｜   掩腕长窄袖·加接袖   ｜   v7.0</text>
+  <text x="150.0" y="2113.7" font-size="26">衣长 800   ｜   平铺摆宽 798（放量 1.00）   ｜   单边摆宽 534   ｜   交叠 270   ｜   通袖 1630 ＝ 肩点 285 ＋ 衣身袖 132 ＋ 接袖 398（×2）</text>
+  <text x="150.0" y="2153.7" font-size="26">袖根 240（接袖根＝衣身袖口）   ｜   腕口 130   ｜   预开领 100   ｜   领缘宽 70   ｜   腋深 277   ｜   袖底缘为一条直线（14.78°）</text>
 </g>
 <g id="SCALE" stroke="#1a1a1a" stroke-width="2" fill="none">
-  <path d="M 150.0 1993.0 L 150.0 1967.0"/>
-  <path d="M 250.0 1993.0 L 250.0 1979.0"/>
-  <path d="M 350.0 1993.0 L 350.0 1979.0"/>
-  <path d="M 450.0 1993.0 L 450.0 1979.0"/>
-  <path d="M 550.0 1993.0 L 550.0 1979.0"/>
-  <path d="M 650.0 1993.0 L 650.0 1967.0"/>
-  <path d="M 750.0 1993.0 L 750.0 1979.0"/>
-  <path d="M 850.0 1993.0 L 850.0 1979.0"/>
-  <path d="M 950.0 1993.0 L 950.0 1979.0"/>
-  <path d="M 1050.0 1993.0 L 1050.0 1979.0"/>
-  <path d="M 1150.0 1993.0 L 1150.0 1967.0"/>
-  <path d="M 150.0 1993.0 L 1150.0 1993.0"/>
+  <path d="M 150.0 2243.7 L 150.0 2217.7"/>
+  <path d="M 250.0 2243.7 L 250.0 2229.7"/>
+  <path d="M 350.0 2243.7 L 350.0 2229.7"/>
+  <path d="M 450.0 2243.7 L 450.0 2229.7"/>
+  <path d="M 550.0 2243.7 L 550.0 2229.7"/>
+  <path d="M 650.0 2243.7 L 650.0 2217.7"/>
+  <path d="M 750.0 2243.7 L 750.0 2229.7"/>
+  <path d="M 850.0 2243.7 L 850.0 2229.7"/>
+  <path d="M 950.0 2243.7 L 950.0 2229.7"/>
+  <path d="M 1050.0 2243.7 L 1050.0 2229.7"/>
+  <path d="M 1150.0 2243.7 L 1150.0 2217.7"/>
+  <path d="M 150.0 2243.7 L 1150.0 2243.7"/>
 </g>
-<text x="150.0" y="2035.0" font-family="sans-serif" font-size="24" fill="#1a1a1a">100mm 校验标尺（打印后实测，误差应 ≤0.5mm）</text>
+<text x="150.0" y="2285.7" font-family="sans-serif" font-size="24" fill="#1a1a1a">100mm 校验标尺（打印后实测，误差应 ≤0.5mm）</text>
 <defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8a8a8a" stroke-width="1.2"/></marker></defs>
 </svg>

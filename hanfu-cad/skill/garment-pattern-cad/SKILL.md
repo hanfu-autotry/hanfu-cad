@@ -228,7 +228,8 @@ def solve(lo=80.0, hi=125.0):
   残差**按面积排序**并做敏感度测试，别按视觉醒目度。
 - **先 SVG 后 CAD**：SVG 是主产物、DXF 是派生物；三件套 `.svg/.dxf/.pieces.json` 必须同一次 build，
   禁止手改其中一份；出 DXF 后做跨格式对账（逐片 bbox、闭合性、刀口数、图层数 ≤0.1mm）。
-- **DXF**：`doc.units = MM`；图层分离 `CUT_轮廓/GRAIN_布纹/NOTCH_刀口/TEXT_文字/DIM_标注`；
+- **DXF**：`doc.units = MM`；图层分离 `CUT_毛样/NET_净样/GRAIN_布纹/NOTCH_刀口/TEXT_文字/DIM_标注`
+  （毛样实线、净样虚线，两层都要出）；
   中文必须 `doc.styles.add("CN", font="simsun.ttc")`，否则全是 `?`。
 - **推档**：GB/T 1335.1/.2；厂商实物尺码表 > 网络资料（转载只算 1 个独立来源）；
   图纸文字标注换码不会自动变，**任何写死数字的文案都是 bug**。
@@ -259,7 +260,7 @@ def solve(lo=80.0, hi=125.0):
 
 ```
 pattern/     geo.py（裁片几何，冻结层）/ flat.py（平铺构造线）/ sheet.py / make.py
-             / export_dxf.py / verify.py / _template_*.json（模板留档）
+             / seam.py（分边缝份，毛样外扩）/ export_dxf.py / verify.py / _template_*.json（模板留档）
 out/         裁片三件套 + 平铺线稿.svg + _v2.svg + 预览 PNG + 存档_日期时间/
 ref/         实物图 + 手绘标准图
 skill/       garment-pattern-cad/SKILL.md（本文件）

@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""试验竖领浅交襟 · 第 2 步：赋值 VP1 = VP2 = 5cm
+"""试验竖领浅交襟 · 第 2 步：赋值 VP₂ = 5cm、VP₁ = 后领口半宽
 
     python pattern/step2.py
       → out/step2_赋值.svg / .pieces.json / .json / .png
 
 第 1 步只给出 P1、P2 的参数化定义（a、b 待定），step1_* 产物**保持不变**。
-本步只做一件事：把等距约束代入，给 a、b 赋值，得到两点的确定坐标。
+本步只做一件事：把两个赋值代入，给 a、b 填数，得到两点的确定坐标。
+  · b = |VP₂| = 5cm = 50mm（沿门襟边，前中领深）；
+  · a = |VP₁| = 后领口半宽 95mm —— 领条后段 P₁→P₁′ 必须与后片后领口 2×95=190 等长。
 前片几何依旧一处不改。
 （衣长缩短 5cm 的改动已撤销，回归模板 L=770；本文件按新底同名覆盖重算，不另存副本。）
 """
@@ -24,12 +26,16 @@ from step1 import make_png
 OUT = os.path.join(ROOT, "out")
 os.makedirs(OUT, exist_ok=True)
 
-TITLE = "试验竖领浅交襟 · 第 2 步 · 赋值 VP₁ = VP₂ = 5cm"
+TITLE = "试验竖领浅交襟 · 第 2 步 · 赋值 VP₁ = 后领口半宽 95、VP₂ = 5cm"
 SUBTITLE = "底＝hanfu-cad 厂商基准男 M（模板原衣长 770）「02 前片 ×2」只读　｜　净版 mm　｜　专注前片"
 NOTES = [
-    "约束（用户令）：VP₁ = VP₂ = 5cm = 50mm；e_top、u_lap 均为单位向量 ⇒ a = b = 50",
-    "P₁ = V + 50·(−1,0) = (−50.00, %.2f)；P₂ = V + 50·u = (%.2f, %.2f)　单位 mm"
-    % (geo.L, geo.P2(geo.R_EQUAL)[0], geo.P2(geo.R_EQUAL)[1]),
+    "赋值：VP₁ = 后领口半宽 %.0f（后片 2×%.0f = %.0f 为准）、VP₂ = 5cm；"
+    "e_top、u_lap 均为单位向量 ⇒ a = %.0f、b = %.0f"
+    % (geo.BACK_NECK_HALF, geo.BACK_NECK_HALF, 2 * geo.BACK_NECK_HALF,
+       geo.BACK_NECK_HALF, geo.FRONT_NECK_DROP),
+    "P₁ = V + %.0f·(−1,0) = (%.2f, %.2f)；P₂ = V + %.0f·u = (%.2f, %.2f)　单位 mm"
+    % (geo.BACK_NECK_HALF, geo.P1(geo.BACK_NECK_HALF)[0], geo.L,
+       geo.FRONT_NECK_DROP, geo.P2(geo.FRONT_NECK_DROP)[0], geo.P2(geo.FRONT_NECK_DROP)[1]),
     "衣长：缩短 5cm 已撤销，回归厂商基准模板原值 L=%.0f；θ=atan(%.0f/%.0f)=%.4f°，∠V=%.4f°"
     % (geo.L, geo.LAP_DX, geo.L, geo.THETA, geo.ANGLE_V),
     "第 1 步的参数化定义与待定状态保留在 step1_*；本步只赋值，未改前片几何",
@@ -45,17 +51,20 @@ def selftest(pieces):
 
     ck("前片 cmds 与模板逐项相同（几何未改）",
        geo.front_piece()["cmds"] == pieces[0]["cmds"])
-    ck("约束 5cm 换算为 50mm", geo.R_EQUAL == 50.0)
-    ck("a = b = 50", r_["a"] == r_["b"] == 50.0)
-    ck("|VP₁| = 50mm", abs(math.dist(geo.V, r_["P1"]) - 50.0) < 1e-9,
+    ck("VP₂ = 5cm ⇒ b = 50", geo.FRONT_NECK_DROP == 50.0)
+    ck("a = 后领口半宽、b = 50", r_["a"] == geo.BACK_NECK_HALF and r_["b"] == geo.FRONT_NECK_DROP)
+    ck("|VP₁| = 后领口半宽", abs(math.dist(geo.V, r_["P1"]) - geo.BACK_NECK_HALF) < 1e-9,
        "%.6f" % math.dist(geo.V, r_["P1"]))
     ck("|VP₂| = 50mm", abs(math.dist(geo.V, r_["P2"]) - 50.0) < 1e-9,
        "%.6f" % math.dist(geo.V, r_["P2"]))
+    ck("领条后段 P₁→P₁′ ＝ 后片后领口全长",
+       abs(2.0 * geo.BACK_NECK_HALF - 2.0 * geo.back_neck_half()) < 1e-9,
+       "%.1f" % (2.0 * geo.BACK_NECK_HALF))
     ck("P₁ 仍在顶边 y=L 上", abs(r_["P1"][1] - geo.L) < 1e-9)
     ck("P₂ 仍在门襟边上",
        abs(geo._cross((r_["P2"][0] - geo.V[0], r_["P2"][1] - geo.V[1]), geo.U_LAP)) < 1e-9)
-    ck("P₁ = 第 1 步定义的 P1(50)", r_["P1"] == geo.P1(50.0))
-    ck("P₂ = 第 1 步定义的 P2(50)", r_["P2"] == geo.P2(50.0))
+    ck("P₁ = 第 1 步定义的 P1(a)", r_["P1"] == geo.P1(geo.BACK_NECK_HALF))
+    ck("P₂ = 第 1 步定义的 P2(b)", r_["P2"] == geo.P2(geo.FRONT_NECK_DROP))
     ck("a、b 都落在各自取值范围内",
        0 <= r_["a"] <= geo.LEN_TOP and 0 <= r_["b"] <= geo.LEN_LAP)
     return r
@@ -73,7 +82,7 @@ def make_zoom():
         return (80.0 - dy) * k + y0
 
     r_ = geo.points_resolved()
-    d1 = (r_["P1"][0] - geo.V[0], r_["P1"][1] - geo.V[1])   # (−50, 0)
+    d1 = (r_["P1"][0] - geo.V[0], r_["P1"][1] - geo.V[1])   # (−95, 0)
     d2 = (r_["P2"][0] - geo.V[0], r_["P2"][1] - geo.V[1])   # P₂−V（数值随底变）
     Vx, Vy = X(0.0), Y(0.0)
     P1x, P1y = X(d1[0]), Y(d1[1])
@@ -110,8 +119,8 @@ def make_zoom():
              % (Vx, oy, P1x, oy))
     s.append('</g>')
     s.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-family="sans-serif" '
-             'font-size="24" font-weight="600" fill="%s">VP₁ = 50mm</text>'
-             % ((Vx + P1x) / 2, oy - 12, RED))
+             'font-size="24" font-weight="600" fill="%s">VP₁ = %.0fmm（后领口半宽）</text>'
+             % ((Vx + P1x) / 2, oy - 12, RED, geo.BACK_NECK_HALF))
 
     # VP2 = 50mm：尺寸线沿 VP2 向右法向偏移，带引出线
     n = math.hypot(d2[0], d2[1])
@@ -171,7 +180,8 @@ def main():
         "constraint": r_["constraint"],
         "implies": {
             "a": r_["a"], "b": r_["b"],
-            "why": "E_TOP 与 U_LAP 均为单位向量，故 |VP1|=a、|VP2|=b；等距 ⇒ a=b=50mm",
+            "why": "E_TOP 与 U_LAP 均为单位向量，故 |VP₁|=a、|VP₂|=b；"
+                   "a 由后领口反推（2×95=190 与后片等长），b = 5cm",
         },
         "points": {
             "P1": {"xy": list(r_["P1"]), "on": "顶边（肩线）", "param": "a", "value": r_["a"]},
@@ -190,7 +200,8 @@ def main():
     params = dict(L=geo.L, LAP_DX=geo.LAP_DX, X_SHLD=geo.X_SHLD,
                   LEN_TOP=geo.LEN_TOP, LEN_LAP=round(geo.LEN_LAP, 4),
                   THETA_DEG=round(geo.THETA, 6),
-                  VP1=geo.R_EQUAL, VP2=geo.R_EQUAL, a=geo.R_EQUAL, b=geo.R_EQUAL)
+                  VP1=geo.BACK_NECK_HALF, VP2=geo.FRONT_NECK_DROP,
+                  a=geo.BACK_NECK_HALF, b=geo.FRONT_NECK_DROP)
     svg = os.path.join(OUT, "step2_赋值.svg")
     info = sheet.write_sheet(params, geo.sheet_pieces_step2(), svg, TITLE, SUBTITLE, NOTES)
     print("\n=== 产物 ===")

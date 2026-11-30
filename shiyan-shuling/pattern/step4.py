@@ -18,7 +18,7 @@
 
 **2026-11-11 11:48 修正（用户「能工智人修正」）**：
   · 「P1P2 为圆心角 60 度的弧」：第 3 步新领口改为 60° 解析圆弧，
-    端点 P₁/P₂ 不动、弦长不变 ⇒ R = 弦长 = 76.5732mm，圆心由弦中垂线解析确定，
+    R = 弦长（c = 2R·sin30°），圆心由弦中垂线解析确定，
     取弧中点 y 较小的一支＝凹向下摆；左片圆心 = 右片关于 x=0 镜像、两段不共圆。
   · 「A 依然右上角」：A = P₁ + 30·mirror(w) = (−44.819281, 799.549284) 不动。
   · 「上领缘采用直线」：B→A→A′→B′ 回到**三段直线折线**（撤销 01:13 三段圆弧），
@@ -126,7 +126,7 @@ def selftest():
        abs(abs(RIGHT["sweep_deg"]) - geo.ARC_SWEEP_DEG) < 1e-9 and
        abs(abs(LEFT["sweep_deg"]) - geo.ARC_SWEEP_DEG) < 1e-9,
        "%.6f°" % RIGHT["sweep_deg"])
-    ck("★ 60° 弧 R = 弦长 = 76.5732mm（不再是 VP₁=50、圆心不再是 V）",
+    ck("★ 60° 弧 R = 弦长",
        abs(geo.ARC_R - RIGHT["chord"]) < 1e-9 and
        abs(RIGHT["radius"] - geo.ARC_R) < 1e-9,
        "R=%.6f mm" % geo.ARC_R)
@@ -210,7 +210,8 @@ def make_flat_step4():
     cp = CP
 
     s = _head(W, H, "试验竖领浅交襟 · 第 4 步 · 上领子（上领缘直线折线 · A 在 P₁ 右上方）", [
-        "外轮廓＝后片半 ×2 镜像合成整片　｜　红线＝第 3 步新领口圆弧（圆心角 60°、R=弦长=76.5732mm）　｜　蓝线＝上领缘直线折线",
+        "外轮廓＝后片半 ×2 镜像合成整片　｜　红线＝第 3 步新领口圆弧（圆心角 60°、R=弦长=%.2fmm）"
+        "　｜　蓝线＝上领缘直线折线" % geo.ARC_R,
         "领子：起点边 P₂B → 经过 P₁A / P₁′A′ → 终点边 P₂′B′；四条宽度边各 30mm；A 在 P₁ 右上方、竖起 29.55mm",
         "11:48 修正：P₁P₂ 改圆心角 60° 弧、A 依然右上角、上领缘采用直线（撤销三段圆弧）；白底、不填色、不做背视",
     ])
@@ -253,7 +254,8 @@ def make_flat_step4():
     s.append(_seg(TX, (-HW, -60), (-HW, -80), 1.0, color=GRAY))
     s.append(_seg(TX, (HW, -60), (HW, -80), 1.0, color=GRAY))
     s.append(_tx(OX, OY + 116,
-                 "领高＝30mm（暂取 3cm，可调）；A 在 P₁ 右上方；上领缘＝直线折线；P₁P₂＝圆心角 60° 弧（R=弦长=76.5732mm）",
+                 "领高＝30mm（暂取 3cm，可调）；A 在 P₁ 右上方；上领缘＝直线折线；"
+                 "P₁P₂＝圆心角 60° 弧（R=弦长=%.2fmm）" % geo.ARC_R,
                  23, BLUE, "middle"))
     s.append(_tx(OX, OY + 152,
                  "领子：起点边 P₂B → 经过 P₁A / P₁′A′ → 终点边 P₂′B′；四条宽度边各 30mm、端点全不动；领口点位见放大图",
@@ -294,8 +296,8 @@ def make_zoom_step4():
     V = geo.V
     s = _head(W, H, "第 4 步 · 领口局部放大（4×）· 上领缘直线折线", [
         "蓝＝领子上缘直线折线 B→A→A′→B′ + 四条 30mm 宽度边；红＝第 3 步新领口 60° 圆弧（下缘，不重复描）",
-        "红弧：圆心角 60° ⇒ R=弦长=76.5732mm、圆心 (%.3f, %.3f)、凹向下摆；左片圆心镜像、两段在中缝 y≈722.80 相交"
-        % (RIGHT["center"][0], RIGHT["center"][1]),
+        "红弧：圆心角 60° ⇒ R=弦长=%.2fmm、圆心 (%.3f, %.3f)、凹向下摆；左片圆心镜像、两段在中缝相交"
+        % (RIGHT["radius"], RIGHT["center"][0], RIGHT["center"][1]),
         "11:48 修正：P₁P₂ 改 60° 弧、A 依然右上角、上领缘采用直线；A/A′ 竖起在顶边之上 29.55mm",
     ])
     # 顶边（中间两段旧边虚线）
@@ -369,7 +371,7 @@ def main():
             "user_command": "11:48：P1P2 为圆心角 60 度的弧",
             "sweep_deg": RIGHT["sweep_deg"],
             "radius_mm": geo.ARC_R,
-            "radius_source": "c = 2R·sin(60°/2) = R ⇒ R = 弦长 = 76.5732mm（不再是 VP₁=50、圆心不再是 V）",
+            "radius_source": "c = 2R·sin(60°/2) = R ⇒ R = 弦长 = %.4fmm" % geo.ARC_R,
             "center": [round(v, 6) for v in RIGHT["center"]],
             "center_left": [round(v, 6) for v in LEFT["center"]],
             "center_reason": "圆心在弦中垂线上、距弦中点 R·cos30°；取弧中点 y 较小的一支＝凹向下摆",

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="4077" height="1981" viewBox="0 0 6577 3196">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<polyline points="-250 3016 2750 3016 2750 1768 2250 1768 2250 520 250 520 250 1768 -250 1768" stroke="#111111" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
+<polyline points="-250 3036 2750 3036 2750 1768 2250 1768 2250 510 250 510 250 1768 -250 1768" stroke="#111111" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
 <polyline points="2550 3016 6457.42 3016 6457.42 2986 2550 2986" stroke="#111111" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
 <line x1="250.0" y1="3016.0" x2="250.0" y2="1768.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="750.0" y1="3016.0" x2="750.0" y2="1768.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
@@ -10,8 +10,6 @@
 <line x1="750.0" y1="1768.0" x2="750.0" y2="520.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="1750.0" y1="1768.0" x2="1750.0" y2="520.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="1250.0" y1="3016.0" x2="1250.0" y2="520.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
-<line x1="-250.0" y1="1768.0" x2="1170.0" y2="1768.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
-<line x1="1330.0" y1="1768.0" x2="2750.0" y2="1768.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="750.0" y1="1768.0" x2="250.0" y2="1768.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="880.0" y1="1768.0" x2="880.0" y2="1568.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="1750.0" y1="1768.0" x2="2250.0" y2="1768.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
@@ -20,17 +18,31 @@
 <line x1="880.0" y1="520.0" x2="880.0" y2="720.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="1750.0" y1="520.0" x2="2250.0" y2="520.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
 <line x1="1620.0" y1="520.0" x2="1620.0" y2="720.0" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10"/>
-<polyline points="880 1698 879.183 1703.98 876.813 1710.05 873.016 1716.16 867.914 1722.23 861.631 1728.19 854.292 1733.99 846.019 1739.55 836.938 1744.81 827.17 1749.7 816.841 1754.16 806.074 1758.11 794.992 1761.49 783.72 1764.24 772.382 1766.28 761.1 1767.56 750 1768" stroke="#1a4d8f" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
-<polyline points="1620 1698 1620.82 1703.98 1623.19 1710.05 1626.98 1716.16 1632.09 1722.23 1638.37 1728.19 1645.71 1733.99 1653.98 1739.55 1663.06 1744.81 1672.83 1749.7 1683.16 1754.16 1693.93 1758.11 1705.01 1761.49 1716.28 1764.24 1727.62 1766.28 1738.9 1767.56 1750 1768" stroke="#1a4d8f" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
-<polyline points="880 590 879.183 584.023 876.813 577.948 873.016 571.843 867.914 565.773 861.631 559.807 854.292 554.009 846.019 548.447 836.938 543.188 827.17 538.297 816.841 533.843 806.074 529.891 794.992 526.508 783.72 523.761 772.382 521.716 761.1 520.44 750 520" stroke="#1a4d8f" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
-<polyline points="1620 590 1620.82 584.023 1623.19 577.948 1626.98 571.843 1632.09 565.773 1638.37 559.807 1645.71 554.009 1653.98 548.447 1663.06 543.188 1672.83 538.297 1683.16 533.843 1693.93 529.891 1705.01 526.508 1716.28 523.761 1727.62 521.716 1738.9 520.44 1750 520" stroke="#1a4d8f" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
+<polyline points="-250 1758 1170 1758" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="1330 1758 2750 1758" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="250 1778 1170 1778" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="1330 1778 2250 1778" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="880 1698 879.183 1703.98 876.813 1710.05 873.016 1716.16 867.914 1722.23 861.631 1728.19 854.292 1733.99 846.019 1739.55 836.938 1744.81 827.17 1749.7 816.841 1754.16 806.074 1758.11 794.992 1761.49 783.72 1764.24 772.382 1766.28 761.1 1767.56 750 1768" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="1620 1698 1620.82 1703.98 1623.19 1710.05 1626.98 1716.16 1632.09 1722.23 1638.37 1728.19 1645.71 1733.99 1653.98 1739.55 1663.06 1744.81 1672.83 1749.7 1683.16 1754.16 1693.93 1758.11 1705.01 1761.49 1716.28 1764.24 1727.62 1766.28 1738.9 1767.56 1750 1768" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="880 590 879.183 584.023 876.813 577.948 873.016 571.843 867.914 565.773 861.631 559.807 854.292 554.009 846.019 548.447 836.938 543.188 827.17 538.297 816.841 533.843 806.074 529.891 794.992 526.508 783.72 523.761 772.382 521.716 761.1 520.44 750 520" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="1620 590 1620.82 584.023 1623.19 577.948 1626.98 571.843 1632.09 565.773 1638.37 559.807 1645.71 554.009 1653.98 548.447 1663.06 543.188 1672.83 538.297 1683.16 533.843 1693.93 529.891 1705.01 526.508 1716.28 523.761 1727.62 521.716 1738.9 520.44 1750 520" stroke="#1a4d8f" stroke-width="5.67" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
+<polyline points="-240 3016 240 3016 240 1768 -240 1768" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="260 3016 740 3016 740 1768 260 1768" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="760 3016 1240 3016 1240 1768 760 1768" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="1260 3016 1740 3016 1740 1768 1260 1768" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="1760 3016 2240 3016 2240 1768 1760 1768" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="2260 3016 2740 3016 2740 1768 2260 1768" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="270 1768 740 1768 740 520 270 520" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="760 1768 1240 1768 1240 520 760 520" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="1260 1768 1740 1768 1740 520 1260 520" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
+<polyline points="1760 1768 2230 1768 2230 520 1760 520" stroke="#1a4d8f" stroke-width="5.26" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
 <line x1="250.0" y1="1144.0" x2="1170.0" y2="1144.0" stroke="#b85400" stroke-width="8.90" fill="none" stroke-dasharray="46 16 10 16"/>
 <line x1="1330.0" y1="1144.0" x2="2250.0" y2="1144.0" stroke="#b85400" stroke-width="8.90" fill="none" stroke-dasharray="46 16 10 16"/>
 <line x1="1170.0" y1="1144.0" x2="1220.0" y2="1144.0" stroke="#b85400" stroke-width="8.90" fill="none" stroke-dasharray="46 16 10 16"/>
 <line x1="1330.0" y1="1144.0" x2="1280.0" y2="1144.0" stroke="#b85400" stroke-width="8.90" fill="none" stroke-dasharray="46 16 10 16"/>
 <line x1="1170.0" y1="1144.0" x2="1250.0" y2="1768.0" stroke="#b3241c" stroke-width="10.52" fill="none"/>
 <line x1="1330.0" y1="1144.0" x2="1250.0" y2="1768.0" stroke="#b3241c" stroke-width="10.52" fill="none"/>
-<polyline points="1170 1144 1198.75 1114 1301.25 1114 1330 1144" stroke="#1d6b3a" stroke-width="10.52" fill="none" stroke-linejoin="round"/>
+<polyline points="1170 1144 1198.75 1114 1301.25 1114 1330 1144" stroke="#1d6b3a" stroke-width="7.29" fill="none" stroke-dasharray="18 12" stroke-linejoin="round"/>
 <line x1="500.0" y1="1648.0" x2="500.0" y2="640.0" stroke="#8a8a8a" stroke-width="4.45" fill="none"/>
 <line x1="1000.0" y1="1648.0" x2="1000.0" y2="640.0" stroke="#8a8a8a" stroke-width="4.45" fill="none"/>
 <line x1="1500.0" y1="1648.0" x2="1500.0" y2="640.0" stroke="#8a8a8a" stroke-width="4.45" fill="none"/>
@@ -49,9 +61,9 @@
 <text x="60" y="174" font-size="27" fill="#444444">裳段：一条 6 幅 × 1248 的带子，左右折 —— 两侧（±750）折、两端在中缝（x=0）缝合</text>
 <text x="60" y="218" font-size="27" fill="#444444">前中开口 160：颈侧点 ±80 斜向汇聚到下摆（V2 止腰线 / V3 贯通到摆）；裳段不开衩（中缝缝合），穿着时整衣套头</text>
 <text x="60" y="262" font-size="27" fill="#444444">领条压边可见 30（中间露出后片 100）；领条另裁 3907 × 30，直条绕颈后</text>
-<text x="60" y="306" font-size="27" fill="#444444">外轮廓各段角色：裳摆=自由边 ｜ 裳两侧=折线（不缝） ｜ 腰线(±1500)=衣裳接缝 ｜ ±1000=袖口(自由) ｜ ±80=前中剪开 ｜ 肩线=折线</text>
+<text x="60" y="306" font-size="27" fill="#444444">外轮廓各段角色：裳摆=自由边 20 ｜ 裳两侧=折线（不缝） ｜ 腰线(±1500)=裳盖上衣（裳 +10 / 上衣 −10，成衣缝份 10）｜ ±1000=袖口(自由) 20 ｜ ±80=前中剪开 ｜ 肩线=折线</text>
 <text x="60" y="350" font-size="27" fill="#444444">衣身底边 ±370 以内＝衣身摆线（接收褶的裳：裳腰 3000 收褶接 740，比≈2.7:1，推算）；幅缝 ±500 到袖口 ±1000＝袖底缝（与镜像缝合，沿外幅整条）；本图不画褶线</text>
-<text x="60" y="394" font-size="27" fill="#444444">净版未含缝份 ｜ 单位 mm ｜ 上衣 4 幅 / 下裳 6 幅；下裳更宽，腰线处有台阶（V2）</text>
+<text x="60" y="394" font-size="27" fill="#444444">CUT 毛样（含缝份：下摆 20／腰线 10／袖底 10／袖口 20）｜NET 净样 ｜ 单位 mm ｜ 上衣 4 幅 / 下裳 6 幅；下裳更宽，腰线处有台阶（V2）</text>
 <text x="2550" y="2972" font-size="28">领条 ×1（另裁）</text>
 </g>
 <text x="60" y="3166" font-size="24" fill="#8a8a8a">预览：CUT 黑 / 拼缝·腰线·袖底 蓝虚 / 折线·压边 橙点划 / 剪开 红 / 领条 绿 / 布纹 灰</text>

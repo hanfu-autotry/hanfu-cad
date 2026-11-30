@@ -14,7 +14,7 @@
     此前是沿 x=80 全高直切、下摆在 x=80 处截断）；
   · 装领条：领条宽 30（用户 2026-11-18 定）压在前襟边上，中间露出后片 160−2×30＝100；
   · 后领：领条在领口向上折转成梯形，底 NECK_W → 顶 2·M.x（由带宽 miter 得出），
-    立起高 NECK_H ≡ 带宽 COLLAR_W（用户 2026-11-18；V1 的 77/89 作废）。
+    立起高 NECK_H ≡ 带宽 COLLAR_W（用户 2026-11-18）。
   领条本身沿用模板 1850×40（notch 825 / 1025 → 后领段 200），未改；见 OPEN_ITEM。
 
 模板里被移除的：前片、三角拼接 A/B、系带、下摆绢衬条。
@@ -24,6 +24,8 @@ import copy
 import json
 import math
 import os
+
+import seam
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WS = os.path.dirname(os.path.dirname(HERE))
@@ -63,7 +65,7 @@ V1 = v1_def()
 # 可调量（＝studio 上的旋钮）。除 COLLAR_W 外默认值来自 V1 的 _DEF。
 DEFAULTS = dict(
     NECK_W=float(V1["NECK_W"]),             # 160 开领宽（＝两条前襟边在肩线处的间距）
-    COLLAR_W=30.0,                         # 30 领条宽（用户 2026-11-18 定 =3cm；V1 的 95 作废）
+    COLLAR_W=30.0,                         # 30 领条宽（用户 2026-11-18 定 =3cm）
 )
 # 派生量（不挂旋钮）：
 #   NECK_H ≡ COLLAR_W   立起高就是带宽（用户 2026-11-18 定）
@@ -211,11 +213,13 @@ def collar_piece(q=None):
     q = q or params()
     CL = collar_length(q)
     FL = neck_cut_len(q)
+    cw = q["COLLAR_W"]
     return dict(
         name="领条", qty=1,
         cmds=[["M", [0.0, 0.0]], ["L", [CL, 0.0]],
-              ["L", [CL, q["COLLAR_W"]]], ["L", [0.0, q["COLLAR_W"]]], ["Z"]],
+              ["L", [CL, 2.0 * cw]], ["L", [0.0, 2.0 * cw]], ["Z"]],
         grain=[1, 0],
+        marks=[[[0.0, cw], [CL, cw]]],                     # 对折线
         notches=[[round(FL, 4), 0.0], [round(FL + q["NECK_W"], 4), 0.0]],
         cmds_note="长 %.2f ＝ 2×%.2f ＋ %.0f" % (CL, FL, q["NECK_W"]),
     )
@@ -241,6 +245,14 @@ def step2_pieces(q=None):
     return [collar, back, front]
 
 
+def _with_seam(p):
+    net, cut, info = seam.allow_polygon(p["cmds"], p["edge_kind"])
+    ok, msgs = seam.self_check(net, cut, p["edge_kind"])
+    p["cmds_cut"] = seam.cmds_of(cut)
+    p["seam_info"] = dict(ok=ok, msgs=msgs, segments=info["segments"])
+    return p
+
+
 # ── 片表（给 sheet.write_sheet）─────────────────────────────────────
 def collar_size(q=None):
     """领条的长 × 宽（本版按开领重算的那一条）。"""
@@ -264,8 +276,8 @@ def sheet_pieces(pieces=None, step=1, q=None):
         w, h = x1 - x0, y1 - y0
         if nm == "领条":
             dims = [("L", [x0, y0], [x1, y0], "领条长 %.0f" % w),
-                    ("L", [x1, y0], [x1, y1], "宽 %.0f" % h)]
-            note = "后领段 %.0f＝开领宽" % q["NECK_W"]
+                    ("L", [x1, y0], [x1, y1], "裁宽 %.0f（成品 %.0f）" % (h, h / 2.0))]
+            note = "后领段 %.0f＝开领宽；裁宽＝成品×2，沿点划线对折" % q["NECK_W"]
         elif nm == "前片":
             if step == 2:
                 Qp = tuple(p["cmds"][0][1])                 # Q ＝ 下摆 ∩ 中缝
@@ -280,8 +292,12 @@ def sheet_pieces(pieces=None, step=1, q=None):
         else:
             dims = [("L", [x0, y0], [x0, y1], "后中长 %.0f" % h)]
             note = "模板后片半原样"
-        out.append(dict(name=nm, qty=p["qty"], cmds=p["cmds"],
+        ek = (["seam", "seam", "fold", "seam"] if nm == "领条" else
+              ["free", "seam", "seam", "seam", "free", "free", "free",
+               "seam", "seam", "seam", "seam"])
+        out.append(_with_seam(dict(name=nm, qty=p["qty"], cmds=p["cmds"],
                         grain=list(p.get("grain") or [0, 1]),
                         notches=[list(n) for n in (p.get("notches") or [])],
-                        marks=[], dims=dims, note=note))
+                        marks=(p.get("marks") or []), dims=dims, note=note,
+                        edge_kind=ek)))
     return out

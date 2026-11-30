@@ -12,21 +12,22 @@
      新领口在两片上各有一条 —— 右片 P₁→P₂、左片 P₁′→P₂′，平铺线稿左右各画一条。
   ③ **V→P₁ / V→P₂（及镜像片）这两段旧边改为虚线标注**：只改画法，不动 cmds。
   **2026-11-11 11:48 修正**：P₁P₂ 改为**圆心角 60°** 的解析圆弧 —— 用户令
-     「P1P2 为圆心角 60 度的弧」。端点 P₁/P₂ 不动、弦长 c=76.5732 不变，
-     由 c=2R·sin30° ⇒ **R=c=76.5732mm**（不再是 VP₁=50、圆心不再是 V）；
-     圆心在弦中垂线上由弦心距 d=R·cos30° 解析确定，取「弧中点 y 较小」一支＝**凹向下摆**。
-     右片圆心 (21.967982, 796.154590)、极角 −160.027853°→−100.027853°、扫角精确 60°；
-     左片圆心 = 右片关于 x=0 镜像，两段**不共圆**、在中缝 x=0 相交于 y≈722.8002。
-     弦 76.5732 / 弧长 80.1873 / 矢高 10.2589 mm。
-     裁片 cmds 一处未改；links 里的多点折线只是等角采样（64 段），不是新增控制点。
+     「P1P2 为圆心角 60 度的弧」。端点 P₁/P₂ 由第 2 步给定，
+     由 c=2R·sin30° ⇒ **R = 弦长 c**；圆心在弦中垂线上由弦心距 d=R·cos30° 解析确定，
+     取「弧中点 y 较小」一支＝**凹向下摆**。左片圆心 = 右片关于 x=0 镜像，两段**不共圆**，
+     在中缝 x=0 相交（左右镜像的几何必然，非 bug）。
+     数值随 P₁/P₂ 走：P₁ 由后领口半宽定，弦/弧长/矢高/圆心全部由 geo 现算，不写死。
+  **2026-11-29**：这条弧**已经是裁片边**——前片 cmds 改成
+     `M P₁ → 弧采样(64) → P₂ → H → 下摆… → S → Z`，旧边 V→P₁ / V→P₂ 不再存在
+     （被弧切掉），因此 links / dashed 两个字段停用并置空，图上也不再画旧边虚线。
 
 平铺骨架照搬 `hanfu-zhidui/pattern/flat.py`（正面线稿：白底纯黑、不填色、不做背视）：
   · 外轮廓 ＝ 后片半 ×2 关于后中缝镜像合成整片；
   · 中央 V 形两线 ＝ 前片门襟边（模板原边，未改）；
   · 前片不整片重画，避免与后片轮廓叠乱；
   · 两条新领口**圆弧**（左右镜像同步）叠在 V 形上方。
-底＝厂商基准男 M 模板原衣长 L=770（衣长改动已撤销）。前片、后片 cmds 一处未改，
-左片只做镜像变换。
+底＝厂商基准男 M 模板原衣长 L=770。后片 cmds 未改（左片只做镜像变换）；
+前片只把顶边末端 95mm 换成领口弧，其余边一处未改。
 """
 import json
 import math
@@ -49,12 +50,13 @@ SEG = RIGHT                      # 右片新领口（主段），兼容第 3 步
 TITLE = "试验竖领浅交襟 · 第 3 步 · P₁P₂ 新领口（圆心角 60° 圆弧）"
 SUBTITLE = "底＝hanfu-cad 厂商基准男 M（模板原衣长 770）「前片左右镜像同步 ×2 + 后片半 ×2」只读　｜　净版 mm"
 NOTES = [
-    "P₁P₂ = 新领口（用户 2026-11-11 11:48 令：圆心角 60° 的弧）；端点 P₁/P₂ 不动、弦长不变 ⇒ R = 弦长 = 76.5732mm",
+    "P₁P₂ = 新领口（用户 2026-11-11 11:48 令：圆心角 60° 的弧）；弦 = 2R·sin30° ⇒ R = 弦长 = %.2fmm"
+    % RIGHT["chord"],
     "右片弧 P₁(%.2f,%.2f)→P₂(%.2f,%.2f)：弦 %.2f / 弧长 %.2f / 矢高 %.2f mm；圆心 (%.3f, %.3f)、扫角 60°"
     % (RIGHT["P1"][0], RIGHT["P1"][1], RIGHT["P2"][0], RIGHT["P2"][1],
        RIGHT["chord"], RIGHT["arc_length"], RIGHT["sagitta"],
        RIGHT["center"][0], RIGHT["center"][1]),
-    "左片圆心 = 右片关于 x=0 镜像，两段不共圆、在中缝 y≈722.80 相交；V→P₁ / V→P₂ 及镜像旧边仍是虚线标注",
+    "左片圆心 = 右片关于 x=0 镜像，两段不共圆、在中缝相交；这条弧已是前片裁片边，旧边 V→P₁ / V→P₂ 不存在",
     "平铺：外轮廓＝后片整片（后片半 ×2 镜像），中央 V 形＝前片门襟边；正面线稿、不填色、不做背视",
 ]
 
@@ -68,17 +70,22 @@ def selftest(pieces):
     r_ = geo.points_resolved()
     tpl_front = [p for p in geo.TPL["pieces"] if p["name"] == "前片"][0]
     tpl_back = [p for p in geo.TPL["pieces"] if p["name"] == "后片半"][0]
-    ck("前片（右）cmds 与模板逐项相同（几何未改）", pieces[0]["cmds"] == tpl_front["cmds"])
+    ck("前片：除顶边末端换成领口弧外，其余 cmds 与模板逐项相同",
+       pieces[0]["cmds"][1 + geo.ARC_SAMPLES:] == tpl_front["cmds"][1:-2] + [["Z"]])
     ck("后片半 cmds 与模板逐项相同（几何未改）", geo.back_piece()["cmds"] == tpl_back["cmds"])
     ck("片表 = 前片左右两片（镜像同步）", len(pieces) == 2)
     ck("左片 cmds = 右片关于 x=0 镜像",
        pieces[1]["cmds"] == geo.mirror_cmds(pieces[0]["cmds"]))
-    ck("右片新领口首末点 = 第 2 步的 P₁/P₂",
-       pieces[0]["links"][0][0] == list(r_["P1"]) and
-       pieces[0]["links"][0][-1] == list(r_["P2"]))
-    ck("左片新领口首末点 = P₁′/P₂′",
-       pieces[1]["links"][0][0] == list(LEFT["P1"]) and
-       pieces[1]["links"][0][-1] == list(LEFT["P2"]))
+    ck("右片轮廓从 P₁ 起弧、第 64 点落到 P₂",
+       pieces[0]["cmds"][0] == ["M", list(r_["P1"])] and
+       [c[1] for c in pieces[0]["cmds"][1:1 + geo.ARC_SAMPLES]] ==
+       [list(q) for q in RIGHT["samples"][1:]])
+    ck("左片轮廓从 P₁′ 起弧、落到 P₂′",
+       pieces[1]["cmds"][0] == ["M", list(LEFT["P1"])] and
+       [c[1] for c in pieces[1]["cmds"][1:1 + geo.ARC_SAMPLES]] ==
+       [list(q) for q in LEFT["samples"][1:]])
+    ck("旧边已不存在：links / dashed 均为空", pieces[0]["links"] == [] and
+       pieces[0]["dashed"] == [])
     ck("两段新领口弧长相等", abs(LEFT["arc_length"] - RIGHT["arc_length"]) < 1e-9,
        "%.4f mm" % RIGHT["arc_length"])
     ck("两段关于前中缝 x=0 对称（端点）",
@@ -87,13 +94,13 @@ def selftest(pieces):
     ck("P₁ 仍在顶边 y=L 上", abs(r_["P1"][1] - geo.L) < 1e-9)
     ck("P₂ 仍在门襟边上",
        abs(geo._cross((r_["P2"][0] - geo.V[0], r_["P2"][1] - geo.V[1]), geo.U_LAP)) < 1e-9)
-    ck("新领口为圆弧采样折线（点数 > 2，首末点不延长）",
-       len(pieces[0]["links"][0]) > 2 and len(pieces[1]["links"][0]) > 2)
+    ck("新领口为圆弧采样折线（点数 = ARC_SAMPLES+1，首末点不延长）",
+       len(RIGHT["samples"]) == geo.ARC_SAMPLES + 1)
     ck("★ 圆心角 = 60°（用户 11:48 令「P1P2 为圆心角 60 度的弧」）",
        abs(abs(RIGHT["sweep_deg"]) - geo.ARC_SWEEP_DEG) < 1e-9 and
        abs(abs(LEFT["sweep_deg"]) - geo.ARC_SWEEP_DEG) < 1e-9,
        "%.6f°" % RIGHT["sweep_deg"])
-    ck("R = 弦长（60° 弧：c = 2R·sin30° = R），不再是 VP₁=50",
+    ck("R = 弦长（60° 弧：c = 2R·sin30° = R）",
        abs(RIGHT["radius"] - RIGHT["chord"]) < 1e-9 and
        abs(RIGHT["radius"] - geo.ARC_R) < 1e-9,
        "R=%.6f mm" % RIGHT["radius"])
@@ -104,9 +111,12 @@ def selftest(pieces):
        "C=(%.6f, %.6f)" % (RIGHT["center"][0], RIGHT["center"][1]))
     ck("所有采样点都在各自圆心、R=ARC_R 的圆上",
        all(abs(math.dist(q, RIGHT["center"]) - geo.ARC_R) < 1e-6
-           for q in pieces[0]["links"][0]) and
+           for q in RIGHT["samples"]) and
        all(abs(math.dist(q, LEFT["center"]) - geo.ARC_R) < 1e-6
-           for q in pieces[1]["links"][0]))
+           for q in LEFT["samples"]))
+    ck("领条后段 P₁→P₁′ ＝ 后片后领口全长（2×后领口半宽）",
+       abs(math.dist(RIGHT["P1"], LEFT["P1"]) - 2.0 * geo.back_neck_half()) < 1e-9,
+       "%.1f mm" % math.dist(RIGHT["P1"], LEFT["P1"]))
     ck("弧凹向下摆（弧最低点低于弦中点）",
        min(q[1] for q in RIGHT["samples"]) < RIGHT["midpoint"][1],
        "最低 y=%.4f" % min(q[1] for q in RIGHT["samples"]))
@@ -128,15 +138,9 @@ def selftest(pieces):
        all(abs(LEFT["samples"][i][0] + RIGHT["samples"][i][0]) < 1e-9 and
            abs(LEFT["samples"][i][1] - RIGHT["samples"][i][1]) < 1e-9
            for i in range(len(RIGHT["samples"]))))
-    ck("右片旧边虚线段 = V→P₂ 与 P₁→V",
-       pieces[0]["dashed"] == [[list(geo.V), list(r_["P2"])],
-                               [list(r_["P1"]), list(geo.V)]])
-    ck("左片旧边虚线段 = V→P₂′ 与 P₁′→V",
-       pieces[1]["dashed"] == [[list(geo.mirror_x(geo.V)), list(LEFT["P2"])],
-                               [list(LEFT["P1"]), list(geo.mirror_x(geo.V))]])
-    ck("出图时每片恰拆出 2 段虚线旧边（实线路径已跳过）",
-       all(len(sheet.path_d_dashed(p["cmds"], p["dashed"], 0, 0)[1]) == 2
-           for p in pieces))
+    ck("轮廓里不再有 V 点：V 不是裁片顶点（被领口弧切掉）",
+       all(all(abs(c[-1][0] - geo.V[0]) > 1e-9 or abs(c[-1][1] - geo.V[1]) > 1e-9
+               for c in p["cmds"] if c[0] != "Z") for p in pieces))
     half = sheet.sample(geo.back_piece()["cmds"], 32)
     whole = half + list(reversed([(-x, y) for x, y in half]))
     ck("平铺外轮廓 = 后片半 ×2 镜像", len(whole) == 2 * len(half))
@@ -198,8 +202,8 @@ def make_flat():
     R1, R2 = RIGHT["P1"], RIGHT["P2"]
     L1, L2 = LEFT["P1"], LEFT["P2"]
 
-    # 旧边虚线化（用户令）：顶边 V→P₁ / V→P₁′ 落在外轮廓折线上，门襟边 V→P₂ / V→P₂′ 单独画
-    flat_dashed = [[V, L1], [R1, V]]
+    # 轮廓不再断开：领口已是裁片边，V 不是顶点，没有需要虚线化的旧边
+    flat_dashed = []
 
     def TX(q):
         return (OX + q[0], OY - q[1])
@@ -211,25 +215,19 @@ def make_flat():
          tx(56, 62, "试验竖领浅交襟 · 第 3 步 · 平铺线稿（新领口圆心角 60° 圆弧）", 38, INK, weight=1),
          tx(56, 102, "外轮廓＝后片半 ×2 镜像合成整片　｜　中央 V 形＝前片门襟边（模板原边）　｜　"
                      "白底纯黑、不填色、不做背视", 21, GRAY),
-         tx(56, 134, "红线＝新领口圆弧（圆心角 60°、R=弦长=76.5732mm、凹向下摆，左右镜像同步、不共圆）　｜　"
-                     "黑虚线＝V→P₁ / V→P₂ 及镜像旧边", 21, GRAY)]
+         tx(56, 134, "红线＝新领口圆弧（圆心角 60°、R=弦长=%.2fmm、凹向下摆，左右镜像同步、不共圆）"
+                     "　｜　门襟边自 P₂ 起（V→P₂ 已被领口切掉）" % RIGHT["chord"], 21, GRAY)]
 
-    # 1 外轮廓（后片整片）：顶边 V 附近两段从实线路径断开，改由虚线画
-    solid_d, top_dash = sheet.split_polyline(whole, flat_dashed, TX)
-    # 不加 Z：split_polyline 用 M 断开后，Z 会闭合到「最近一个 M」（P₁ 附近），
-    # 凭空多出一条从下摆中点斜贯到领口的长线。solid_d 首尾同在下摆中点，自然闭合。
+    # 1 外轮廓（后片整片）：一条连续闭合折线，不打断
+    solid_d, _ = sheet.split_polyline(whole, flat_dashed, TX)
+    # 不加 Z：solid_d 首尾同在下摆中点，本身已闭合
     s.append('<path d="%s" fill="none" stroke="%s" stroke-width="2.6" '
              'stroke-linejoin="round"/>' % (solid_d, INK))
-    # 1b 顶边旧边 V→P₁ / V→P₁′：虚线标注
-    for a, b in top_dash:
-        s.append(seg(a, b, 2.6, "14 10"))
     # 2 后中缝（虚线，只到下摆→肩线）
     s.append(seg((0, 0), (0, L), 1.6, "26 14", GRAY))
-    # 3 前片门襟边：P₂→H 仍实线，V→P₂ 旧边改虚线（左右镜像同步）
+    # 3 前片门襟边：自 P₂ 起（V→P₂ 已被领口弧切掉，不存在）
     s.append(seg(R2, Hh, 3.0))
     s.append(seg(L2, Hm, 3.0))
-    s.append(seg(V, R2, 3.0, "14 10"))
-    s.append(seg(V, L2, 3.0, "14 10"))
     # 4 新领口：左右镜像同步的两条**圆弧**（解析采样折线，红色实线）
     s.append(poly_seg(RIGHT["samples"], 4.2, color=RED))
     s.append(poly_seg(LEFT["samples"], 4.2, color=RED))
@@ -252,7 +250,8 @@ def make_flat():
     s.append(tx(OX + Hh[0] + 34, OY - L * 0.46, "前片门襟边（模板原边）", 21, INK))
     s.append(tx(OX - 26, OY - L * 0.34, "后中缝", 20, GRAY, "end"))
     s.append(tx(56, 300, "后片整片外轮廓（后片半 ×2 镜像）", 21, GRAY))
-    s.append(tx(OX + 200, OY - L + 108, "新领口圆弧：P₁→P₂ 与 P₁′→P₂′（圆心角 60°、R=弦长=76.5732mm）", 21, RED))
+    s.append(tx(OX + 200, OY - L + 108,
+                "新领口圆弧：P₁→P₂ 与 P₁′→P₂′（圆心角 60°、R=弦长=%.2fmm）" % RIGHT["chord"], 21, RED))
 
     # 7 平铺宽尺寸线 + 底部说明
     s.append(seg((-HW, -70), (HW, -70), 1.0, color=GRAY))
@@ -263,7 +262,7 @@ def make_flat():
                 % (RIGHT["chord"], RIGHT["arc_length"], RIGHT["sagitta"], geo.ARC_R), 23, RED, "middle"))
     s.append(tx(OX, OY + 152, "平铺宽 %.0f（2 × %.0f）　衣长 %.0f　θ=%.4f°　｜　为第 4 步备图"
                 % (HW * 2, HW, L, geo.THETA), 21, GRAY, "middle"))
-    s.append(tx(OX, OY + 188, "V→P₁ / V→P₂（及镜像）旧边改虚线标注；新领口圆弧仍为实线",
+    s.append(tx(OX, OY + 188, "旧边 V→P₁ / V→P₂ 已被领口弧切掉；弧即裁片边，门襟边自 P₂ 起",
                 21, GRAY, "middle"))
 
     # 8 100mm 标尺
@@ -308,7 +307,8 @@ def main():
             "user_command": "2026-11-11 11:48：P1P2 为圆心角 60 度的弧（端点 P₁/P₂ 不动）；凹向下摆沿用 23:23 口径",
             "sweep_deg": RIGHT["sweep_deg"],
             "radius_mm": geo.ARC_R,
-            "radius_source": "c = 2R·sin(60°/2) = R ⇒ R = 弦长 = 76.5732mm（不再是 VP₁=50、圆心不再是 V）",
+            "radius_source": "c = 2R·sin(60°/2) = R ⇒ R = 弦长 = %.4fmm（圆心由弦中垂线解析确定）"
+                             % RIGHT["chord"],
             "center": RIGHT["center"],
             "center_left": LEFT["center"],
             "center_reason": "圆心在弦中垂线上、距弦中点 d = R·cos30°；取弧中点 y 较小的一支＝凹向下摆；左片圆心＝右片关于 x=0 镜像",
@@ -334,7 +334,8 @@ def main():
             "note": "只改画法：cmds 与模板逐项相同；新领口圆弧仍为实线",
         },
         "geometry_changed": False,
-        "note": "第 1/2 步产物保留（P₁/P₂ 端点与 VP₁=VP₂=50 未改）；11:48 按用户令把新领口圆弧改为圆心角 60°（R=弦长=76.5732mm、圆心解析确定）；裁片 cmds 一处未改；未推断第 5 步。",
+        "note": "端点 P₁/P₂ 由第 2 步给定（P₁ = 后领口半宽、P₂ = 5cm）；新领口＝圆心角 60° 圆弧，"
+                "R = 弦长 = %.4fmm；这条弧已并入前片 cmds，旧边 V→P₁ / V→P₂ 不存在。" % RIGHT["chord"],
     }
     json.dump(data, open(os.path.join(OUT, "step3.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
@@ -342,7 +343,7 @@ def main():
     params = dict(L=geo.L, LAP_DX=geo.LAP_DX, X_SHLD=geo.X_SHLD,
                   LEN_TOP=geo.LEN_TOP, LEN_LAP=round(geo.LEN_LAP, 4),
                   THETA_DEG=round(geo.THETA, 6),
-                  VP1=geo.R_EQUAL, VP2=geo.R_EQUAL,
+                  VP1=geo.BACK_NECK_HALF, VP2=geo.FRONT_NECK_DROP,
                   ARC_R=geo.ARC_R, ARC_CENTER=list(geo.ARC_CENTER),
                   ARC_SWEEP_DEG=geo.ARC_SWEEP_DEG,
                   SEG_CHORD=round(RIGHT["chord"], 4),

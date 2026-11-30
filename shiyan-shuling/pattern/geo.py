@@ -10,7 +10,9 @@
 坐标：服饰坐标，x 向右、y 向上，原点 = 后中缝 ∩ 下摆中心。单位 mm。
 
 第 1 步：解析构造 P1、P2（a、b 待定，不从截图量）。
-第 2 步：赋值 VP1 = VP2 = 5cm = 50mm ⇒ a = b = 50。
+第 2 步：赋值 VP2 = 5cm = 50mm（沿门襟边）；VP1 = 后领口半宽 95mm ⇒ a = 95、b = 50。
+         （2026-11-29 修订：原「VP1 = VP2 = 5cm ⇒ a = b = 50」作废。领条后段 P₁→P₁′
+          必须等于后片后领口 2×95 = 190，P₁ 因此由后领口反推，不由 5cm 约束定。）
 第 3 步：连接 P1P2 作为「新领口」；前片左右镜像同步，按前片 + 后片出平铺线稿（为第 4 步备图）。
          **2026-11-11 11:48 修正**：P1P2 改为**圆心角 60°** 的解析圆弧（P₁/P₂ 端点不动、
          弦长不变 ⇒ R = 弦长 = 76.5732mm，圆心由弦解析确定、取凹向下摆一支）。
@@ -31,6 +33,7 @@ import json
 import math
 import os
 
+import seam    # 分边缝份（毛样＝净样外扩）
 import sheet   # 出图脚本：复用 sample() 的贝塞尔采样做面积数值交叉验证（不修改它）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -211,24 +214,52 @@ def sheet_pieces():
     return [p], dict(demo_a=demo_a, demo_b=demo_b)
 
 
-# ---- 第 2 步（用户 2026-11-10 20:33 令）：VP1 = VP2 = 5cm，给 a、b 赋值 ----
-# 5cm = 50mm。E_TOP 与 U_LAP 都是单位向量，所以参数 a、b 本身就是 V→P 的距离：
-#   |VP1| = a, |VP2| = b  ⇒  等距约束直接给出 a = b = 50，不需要解方程。
-# 第 1 步的参数化定义与「待定」状态保持不变，本步只是代入取值。
-R_EQUAL = 50.0   # mm = 5cm
+# ---- 第 2 步（用户 2026-11-10 20:33 令；2026-11-29 修订）：给 a、b 赋值 ----
+# E_TOP 与 U_LAP 都是单位向量 ⇒ 参数 a、b 本身就是 V→P 的距离。
+#   b = |VP₂| = 50：沿门襟边，前中领深 5cm，口径不变。
+#   a = |VP₁| = **后领口半宽**（模板实际值 95）：领条后段 P₁→P₁′ 必须与后片后领口
+#       全长 2×95 = 190 等长；若沿用 5cm(a=50)，领条后段只有 100，缝到肩点就断。
+FRONT_NECK_DROP = 50.0      # |VP₂| = 5cm（沿门襟边）
 
 
-def points_resolved(r=R_EQUAL):
-    """把等距约束代入第 1 步的参数化定义，得到两点的确定坐标。
-    这是第 2 步唯一的新事实；P1(a)/P2(b) 的定义本身一个字都没改。"""
-    return dict(a=r, b=r, P1=P1(r), P2=P2(r),
-                constraint="VP1 = VP2 = 5cm = 50mm",
-                implies="a = b = 50")
+def back_neck_half():
+    """后片后领口半宽：模板「后片半」顶边上，从后中 x=0 到肩颈点的那一段长度。
+    只认水平 L 段且有一端落在 x=0，避免把肩线/侧缝算进来。"""
+    cur, best = None, 0.0
+    for c in _BACK["cmds"]:
+        k = c[0]
+        if k == "M":
+            cur = tuple(c[1])
+            continue
+        if k == "L":
+            nxt = tuple(c[1])
+        elif k == "C":
+            nxt = tuple(c[3])
+        else:
+            continue
+        if (k == "L" and abs(nxt[1] - cur[1]) < 1e-6
+                and min(abs(cur[0]), abs(nxt[0])) < 1e-6):
+            best = max(best, math.dist(cur, nxt))
+        cur = nxt
+    if best <= 0.0:
+        raise ValueError("模板「后片半」顶边找不到从后中出发的领口段")
+    return best
+
+
+BACK_NECK_HALF = back_neck_half()          # 95.0，模板「后片半」实测
+
+
+def points_resolved(a=BACK_NECK_HALF, b=FRONT_NECK_DROP):
+    """把两个赋值代入第 1 步的参数化定义，得到两点的确定坐标。
+    P1(a)/P2(b) 的定义本身一个字都没改。"""
+    return dict(a=a, b=b, P1=P1(a), P2=P2(b),
+                constraint="VP₂ = 5cm；VP₁ = 后领口半宽 %.0f（后片 2×%.0f = %.0f 为准）"
+                           % (a, a, 2.0 * a),
+                implies="a = %.0f（由后领口反推）, b = %.0f" % (a, b))
 
 
 def sheet_pieces_step2():
-    """第 2 步片表：前片几何仍原样，只把 P1/P2 落在确定位置并标注 50mm。
-    两点都在 V 附近（50mm 相对 685mm 片宽约 7%），标签用自定义偏移错开。"""
+    """第 2 步片表：前片几何仍原样，只把 P1/P2 落在确定位置并标注取值。"""
     p = front_piece()
     p["marks"] = [[list(V), list(S)], [list(V), list(H)]]
     p["aux"] = []
@@ -237,8 +268,8 @@ def sheet_pieces_step2():
                      [(q[0], q[1] - 12), (q[0], q[1] + 12)]]
     r = points_resolved()
     p["points"] = [
-        (r["P1"][0], r["P1"][1], "P₁ · VP₁=50mm", -300, -36),
-        (r["P2"][0], r["P2"][1], "P₂ · VP₂=50mm", 36, 70),
+        (r["P1"][0], r["P1"][1], "P₁ · VP₁=95（后领口半宽）", -300, -36),
+        (r["P2"][0], r["P2"][1], "P₂ · VP₂=50", 36, 70),
         (V[0], V[1], "V", 22, -44),
         (S[0], S[1], "S", 0, 44),      # 放到顶边下方，避开 P₁ 的长标签
         (H[0], H[1], "H", 20, -20),
@@ -387,6 +418,26 @@ def segment_p1p2_pair():
     return dict(right=right, left=left)
 
 
+def _ek_panel(cmds):
+    """衣身片（前/后）：下摆与袖口（含两角圆角）＝free 20，其余 seam 10。"""
+    xs = []
+    for c in cmds:
+        if c[0] == "M":
+            xs.append(c[1][0])
+        elif c[0] in ("L", "C"):
+            xs.extend(q[0] for q in c[1:])
+    mx = max(abs(v) for v in xs) or 1.0
+
+    def f(i, a, b):
+        midx, midy = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
+        if midy < 70.0 and abs(b[0] - a[0]) > abs(b[1] - a[1]):
+            return "free"                                # 下摆
+        if abs(midx) > 0.8 * mx and 580.0 < midy < 762.0:
+            return "free"                                # 袖口 + 两角圆角
+        return "seam"
+    return f
+
+
 def sheet_pieces_step3():
     """第 3 步片表：前片左右两片（镜像同步），各带一条新领口**圆弧**（采样折线）。
     左片只对右片做镜像变换，没有新增几何；两片 qty 各 1（合计模板的 ×2）。"""
@@ -396,13 +447,21 @@ def sheet_pieces_step3():
         p = front_piece()
         p["name"] = "前片（%s）" % side
         p["qty"] = 1
+        # 新领口弧（P₁→P₂）并进轮廓：M=P₁ → 弧采样点 → P₂ → H → 下摆… → S → 直边回 P₁
+        base = p["cmds"]
+        arc = [list(q) for q in pair["right"]["samples"]]   # 弧一律用右片（未镜像）几何
+        new = [["M", arc[0]]] + [["L", q] for q in arc[1:]]
+        new += [list(c) for c in base[1:-2]]          # H → … → S
+        new.append(["Z"])
+        p["cmds"] = new
         if flip:
             p["cmds"] = mirror_cmds(p["cmds"])
             p["grain"] = [-p["grain"][0], p["grain"][1]]
             p["notches"] = [[-n[0], n[1]] for n in p["notches"]]
-        marks = [[list(V), list(S)], [list(V), list(H)]]
+        # V 已不是裁片顶点（被领口弧切掉），不再画 V→S / V→H 的模板旧边与 V 十字
+        marks = []
         aux = []
-        for q in (V, S, H):
+        for q in (S, H):
             aux += [[(q[0] - 12, q[1]), (q[0] + 12, q[1])],
                     [(q[0], q[1] - 12), (q[0], q[1] + 12)]]
         if flip:
@@ -410,13 +469,9 @@ def sheet_pieces_step3():
             aux = [[list(mirror_x(q)) for q in m] for m in aux]
         p["marks"] = [[list(q) for q in m] for m in marks]
         p["aux"] = [[list(q) for q in m] for m in aux]
-        # 新领口＝解析圆弧的采样折线（LINK 图层支持多点）。首末点仍是 P₁/P₂，不延长。
-        p["links"] = [seg["samples"]]
-        # 旧边 V→P₁ / V→P₂（镜像片 V→P₁′ / V→P₂′）改为虚线标注（用户 2026-11-10 令）。
-        # 只声明画法：cmds 与模板逐项相同，几何未改；新领口仍是实线圆弧。
-        vv = V if not flip else mirror_x(V)
-        p["dashed"] = [[list(vv), list(seg["P2"])],      # 门襟边开头 50mm
-                       [list(seg["P1"]), list(vv)]]      # 顶边末尾 50mm
+        # 领口弧已经并进 cmds，不再另画 LINK/旧边虚线
+        p["links"] = []
+        p["dashed"] = []
         P1, P2 = seg["P1"], seg["P2"]
         vx, vy = V if not flip else mirror_x(V)
         sx, sy = S if not flip else mirror_x(S)
@@ -426,10 +481,13 @@ def sheet_pieces_step3():
         p["points"] = [
             (P1[0], P1[1], "P₁" if not flip else "P₁′", -96 if not flip else 24, -100),
             (P2[0], P2[1], "P₂" if not flip else "P₂′", 40 if not flip else -118, 62),
-            (vx, vy, "V", 22, -104),
             (sx, sy, "S" if not flip else "S′", 0, 44),
             (hx, hy, "H" if not flip else "H′", 20, -20),
         ]
+        # 领口弧两端对位刀口（P₁ 弧起、P₂ 与门襟边交点）；坐标一律取右片再镜像
+        for q in (pair["right"]["P1"], pair["right"]["P2"]):
+            qq = mirror_x(q) if flip else q
+            p.setdefault("notches", []).append([round(qq[0], 4), round(qq[1], 4)])
         p["dims"] = []
         p["note"] = ""
         return p
@@ -847,6 +905,8 @@ def sheet_pieces_step5():
     rb["points"] = []
     rb["dims"] = []
     rb["note"] = ""
+    # 肩颈点刀口：后领口末端 (后领口半宽, 顶边)，与领条后段端头、前片领口弧起点三方对位
+    rb["notches"] = [list(n) for n in rb["notches"]] + [[BACK_NECK_HALF, L]]
     lb = json.loads(json.dumps(rb))
     lb["name"] = "后片（左·半·镜像）"
     lb["cmds"] = mirror_cmds(rb["cmds"])
@@ -1042,14 +1102,26 @@ def collar_band_piece(band=None):
     """领条＝**一片**带状平面裁片（qty=1）；grain 沿用模板「领缘条」[1,0]。"""
     b = band or collar_band()
     tpl_collar = next(p for p in TPL["pieces"] if p["name"] == "领缘条")
+    e = b["edges"]
+    back_seg = next(x for x in e if x.get("name", "").startswith("下缘 段②"))
     return {
         "name": b["name"], "qty": 1,
         "cmds": json.loads(json.dumps(b["cmds"])),
         "grain": list(tpl_collar["grain"]),
-        "notches": [], "marks": [], "aux": [], "points": [], "dims": [],
+        "notches": [[round(back_seg["a"][0], 4), round(back_seg["a"][1], 4)],
+                    [round(back_seg["b"][0], 4), round(back_seg["b"][1], 4)]],
+        "marks": [], "aux": [], "points": [], "dims": [],
         "note": "A=%.2f mm²" % b["area_total"],
         "links": [], "dashed": [],
     }
+
+
+def _with_seam(p):
+    net, cut, info = seam.allow_polygon(p["cmds"], p["edge_kind"])
+    ok, msgs = seam.self_check(net, cut, p["edge_kind"])
+    p["cmds_cut"] = seam.cmds_of(cut)
+    p["seam_info"] = dict(ok=ok, msgs=msgs, segments=info["segments"])
+    return p
 
 
 def sheet_pieces_step6():
@@ -1068,6 +1140,8 @@ def sheet_pieces_step6():
     rb["points"] = []
     rb["dims"] = []
     rb["note"] = ""
+    # 肩颈点刀口：后领口末端 (后领口半宽, 顶边)，与领条后段端头、前片领口弧起点三方对位
+    rb["notches"] = [list(n) for n in rb["notches"]] + [[BACK_NECK_HALF, L]]
     lb = json.loads(json.dumps(rb))
     lb["name"] = "后片（左·半·镜像）"
     lb["cmds"] = mirror_cmds(rb["cmds"])
@@ -1077,7 +1151,19 @@ def sheet_pieces_step6():
 
     pieces.append(collar_band_piece())
     pieces.append(placket_facing_piece())
-    return pieces
+
+    # 分边缝份（接布 10 / 自由边 20 / 折边 0），边序＝可画段顺序（Z 也算一段）
+    ek = {
+        "领条": ["seam", "seam", "seam", "seam", "free", "free", "free", "seam"],
+        "门襟缘边": ["fold", "seam", "seam", "seam"],
+    }
+    for p in pieces:
+        key = next((k for k in ek if p["name"].startswith(k)), None)
+        if key:
+            p["edge_kind"] = ek[key]
+        elif p["name"].startswith(("前片", "后片")):
+            p["edge_kind"] = _ek_panel(p["cmds"])
+    return [_with_seam(p) for p in pieces if p.get("edge_kind")]
 
 
 

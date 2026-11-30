@@ -199,26 +199,33 @@ def sleeve_ext(d):
         "name": "接袖", "qty": 4, "grain": (1, 0), "cmds": cmds,
         "seams": [],
         "notches": [(d["X_CUFF"], d["Y_SEAM_BOT"]), (d["X_CUFF"], d["Y_CUFF_TOP"])],
-        "dims": [("L", (d["X_CUFF"], d["Y_SEAM_BOT"]), (d["X_CUFF"], d["Y_CUFF_TOP"]),
+        # 尺寸线一律拉到片外 70mm，别压在净样边上
+        "dims": [("L", (d["X_CUFF"] - 70, d["Y_SEAM_BOT"]), (d["X_CUFF"] - 70, d["Y_CUFF_TOP"]),
                   "袖根 %d" % round(d["SEAM_H"])),
-                 ("L", (d["X_JS"], d["Y_JS_BOT"]), (d["X_JS"], d["Y_JS_TOP"]),
+                 ("L", (d["X_JS"] + 70, d["Y_JS_BOT"]), (d["X_JS"] + 70, d["Y_JS_TOP"]),
                   "腕口 %d" % round(d["WRIST"])),
-                 ("L", (d["X_CUFF"], d["Y_SEAM_BOT"]), (d["X_JS"], d["Y_JS_BOT"]),
+                 ("L", (d["X_CUFF"], d["Y_SEAM_BOT"] - 70), (d["X_JS"], d["Y_JS_BOT"] - 70),
                   "接袖长 %d" % round(d["JS"]))],
     }
 
 
 def collar_band(d, width=None):
-    """领缘条（领襟一体，直丝）：沿门襟斜边 → 后领 → 另一侧门襟，整条不断开"""
-    width = width or d.get("COL_W") or 40.0
+    """领缘条（领襟一体，直丝）：沿门襟斜边 → 后领 → 另一侧门襟，整条不断开。
+
+    成品宽 C = COL_W；**裁宽 = 2C**，沿长度中线对折（中线只画不裁，缝份 0）。
+    """
+    finish = width or d.get("COL_W") or 40.0
+    width = 2.0 * finish
     lapel = math.hypot(d["L"], d["LAP_DX"] - d["NECK"] / 2.0)
     total = 2 * lapel + d["NECK"] + 20.0
     return {
         "name": "领缘条", "qty": 1, "grain": (1, 0),
         "cmds": [("M", (0, 0)), ("L", (total, 0)), ("L", (total, width)), ("L", (0, width)), ("Z",)],
         "seams": [],
+        "marks": [[(0.0, finish), (total, finish)]],
         "notches": [(lapel, 0), (lapel + d["NECK"], 0)],
-        "dims": [("L", (0, 0), (total, 0), "总长 %d × 宽 %d" % (round(total), round(width)))],
+        "dims": [("L", (0, -70), (total, -70), "总长 %d × 裁宽 %d（成品 %d，沿点划线对折）"
+                  % (round(total), round(width), round(finish)))],
     }
 
 
@@ -236,18 +243,24 @@ def triangle(name, h, w=95.0):
     return {
         "name": name, "qty": 1, "grain": (0, 1),
         "cmds": [("M", (0, 0)), ("L", (w, 0)), ("L", (0, h)), ("Z",)],
-        "seams": [], "notches": [], "dims": [("L", (0, 0), (0, h), "高 %d" % h)],
+        "seams": [], "notches": [], "dims": [("L", (-60, 0), (-60, h), "高 %d" % h)],
     }
 
 
 def tie(length=200.0, width=20.0):
     return rect_piece("系带", length, width, qty=2,
-                      extra_dims=[("L", (0, 0), (length, 0), "长 200")])
+                      extra_dims=[("L", (0, -60), (length, -60),
+                                   "裁 %d×%d（成品 %d×%d，四边各放 10）"
+                                   % (round(length + 20), round(width + 20),
+                                      round(length), round(width)))])
 
 
 def hem_facing(length, width=30.0):
     return rect_piece("下摆绢衬条", length, width,
-                      extra_dims=[("L", (0, 0), (length, 0), "长 %d × 宽 30" % round(length))])
+                      extra_dims=[("L", (0, -60), (length, -60),
+                                   "裁 %d×%d（成品 %d×%d，四边各放 10）"
+                                   % (round(length + 20), round(width + 20),
+                                      round(length), round(width)))])
 
 
 def pieces(p, seam_mode="wrist", with_extras=True):

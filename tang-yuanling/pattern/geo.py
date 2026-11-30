@@ -24,6 +24,8 @@ import json
 import math
 import os
 
+import seam
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TPL_PATH = os.path.join(HERE, "..", "..", "ming-gaojiaoling", "pattern",
                         "_template_back.json")
@@ -667,6 +669,59 @@ def piece_data(d):
     )
 
 
+def _mx(cmds):
+    xs = []
+    for c in cmds:
+        if c[0] == "M":
+            xs.append(c[1][0])
+        elif c[0] in ("L", "C"):
+            xs.extend(pt[0] for pt in c[1:])
+    return max(xs) if xs else 0.0
+
+
+def _ek_body(mx):
+    """衣身片：首段＝下摆 free；最右侧的长竖边＝袖口 free；其余 seam。"""
+    def f(i, a, b):
+        if i == 0:
+            return "free"
+        if abs(a[0] - b[0]) < 0.5 and abs(a[1] - b[1]) > 100.0 and a[0] > 0.8 * mx:
+            return "free"
+        return "seam"
+    return f
+
+
+def _ek_xur(cmds):
+    """续衽：贴着「首点→(0,0)」这条下摆弦的段＝free；其余 seam。
+
+    续衽的 cmds 是逐点折线（几百段），没有「下摆是一段 C」这种结构，
+    所以按几何判：段中点到下摆弦的距离 < 4mm 且落在弦的 x 区间内 → 下摆。
+    """
+    p0 = tuple(cmds[0][1])
+    A, B = p0, (0.0, 0.0)
+
+    def _dist(q):
+        dx, dy = B[0] - A[0], B[1] - A[1]
+        L2 = dx * dx + dy * dy or 1.0
+        t = max(0.0, min(1.0, ((q[0] - A[0]) * dx + (q[1] - A[1]) * dy) / L2))
+        return math.dist(q, (A[0] + t * dx, A[1] + t * dy))
+
+    def f(i, a, b):
+        m = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
+        if (-275.0 <= m[0] <= 1.0 and _dist(m) < 4.0
+                and abs(b[1] - a[1]) < abs(b[0] - a[0])):
+            return "free"
+        return "seam"
+    return f
+
+
+def _with_seam(p):
+    net, cut, info = seam.allow_polygon(p["cmds"], p["edge_kind"])
+    ok, msgs = seam.self_check(net, cut, p["edge_kind"])
+    p["cmds_cut"] = seam.cmds_of(cut)
+    p["seam_info"] = dict(ok=ok, msgs=msgs, segments=info["segments"])
+    return p
+
+
 def sheet_pieces(d):
     """裁片图片表（照 `ming-gaojiaoling/pattern/geo.pieces()` 的同一套口径）。
 
@@ -687,7 +742,7 @@ def sheet_pieces(d):
     Q0, Q1, _V = xuren_left_edge(d)
 
     collar_cmds = [["M", [0.0, 0.0]], ["L", [cl, 0.0]],
-                   ["L", [cl, cw]], ["L", [0.0, cw]], ["Z"]]
+                   ["L", [cl, 2.0 * cw]], ["L", [0.0, 2.0 * cw]], ["Z"]]
 
     front = front_body_cmds(d)
 
@@ -698,13 +753,15 @@ def sheet_pieces(d):
     for c in TPL["cmds"][1:]:
         back_half.append([c[0]] + ([list(q) for q in c[1:]] if c[0] != "Z" else []))
 
-    return [
+    return [_with_seam(p) for p in [
         dict(name="领条", qty=1, cmds=collar_cmds, grain=[1, 0], notches=[],
-             marks=[],
+             marks=[[[0.0, cw], [cl, cw]]],
+             edge_kind=["seam", "seam", "fold", "seam"],
              dims=[("L", [0.0, 0.0], [cl, 0.0], "领条长 %.1f（开放·不闭合）" % cl),
-                   ("L", [cl, 0.0], [cl, cw], "领宽 %.0f" % cw)],
-             note="三段连续，不闭合"),
+                   ("L", [cl, 0.0], [cl, 2.0 * cw], "裁宽 %.0f（成品 %.0f）" % (2.0 * cw, cw))],
+             note="三段连续，不闭合；裁宽＝成品×2，沿点划线对折"),
         dict(name="前片原生", qty=2, cmds=front, grain=[0, 1],
+             edge_kind=_ek_body(_mx(front)),
              notches=[[0.0, 0.0], [round(P[0], 4), round(P[1], 4)]]
                      + [[round(q[0], 4), round(q[1], 4)]
                         for q in (TPL.get("notches") or []) if abs(q[0]) > 1e-9],
@@ -712,6 +769,7 @@ def sheet_pieces(d):
              dims=[("L", [0.0, 0.0], [0.0, d["L"]], "后中长 %.0f" % d["L"])],
              note="外襟衣身；左缘＝前中缝"),
         dict(name="前片续衽", qty=2, cmds=xur, grain=[0, 1],
+             edge_kind=_ek_xur(xur),
              notches=[[round(Q0[0], 4), round(Q0[1], 4)],
                       [round(Q1[0], 4), round(Q1[1], 4)]],
              marks=[],
@@ -721,10 +779,10 @@ def sheet_pieces(d):
                     "下摆段 %.0f" % abs(Q1[0]))],
              note="越中拼在中缝左侧"),
         dict(name="后片（半·模板原样）", qty=2, cmds=back_half,
-             grain=list(TPL.get("grain") or [0, 1]),
+             grain=list(TPL.get("grain") or [0, 1]), edge_kind=_ek_body(_mx(front)),
              notches=[[round(q[0], 4), round(q[1], 4)]
                       for q in (TPL.get("notches") or [])],
              marks=[],
              dims=[("L", [0.0, 0.0], [0.0, d["L"]], "后中长 %.0f" % d["L"])],
              note="模板原样；×2 镜像"),
-    ]
+    ]]

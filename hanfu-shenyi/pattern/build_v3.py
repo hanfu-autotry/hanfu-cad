@@ -116,6 +116,8 @@ s.append('<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" vie
 s.append('<title>深衣 · 裁片与制作（%s）</title>' % NAME)
 s.append('<rect width="100%" height="100%" fill="#ffffff"/>')
 
+SEAM_SA, HEM_SA, WAIST_SA, END_SA = 10.0, 20.0, 10.0, 20.0
+
 def X(x): return MAIN_OX + x
 def Y(y): return MAIN_OY + (CLOTH_H - y)          # 主图：y 上为正
 def FX(x): return MAIN_OX + x                     # 平铺：x 同主图
@@ -133,9 +135,43 @@ s.append('</g>')
 
 # ── ① 布片外框 ────────────────────────────────────────────────────
 s.append('<g id="CLOTH" stroke="%s" stroke-width="3" fill="none">' % BLACK)
-# 外框：整块 4 幅（裳段与上衣段同宽，不再是两段窄裳 → 没有台阶）
+# 两块料**各自**加缝份（V3 裳也是 4 幅＝同宽，所以两块矩形上下叠在一起）：
+# 两块料各自加缝份，**每条边都是一条直线**（不做分段台阶）：
+#   上衣段 4 幅（＝连袖，袖子就是它的左右两端）：y ∈ [Y_WAIST−10, CLOTH_H+10]
+#     —— 上下两端折后同落腰线，两端同值，折线仍在正中；
+#   裳段  4 幅：y ∈ [−20, Y_WAIST+10]（上缘向**上**放 10 盖住上衣、下缘下摆 20）
+#   ⇒ 腰线布面重叠 20（各 10），成衣缝份 10：裳压上衣，袖底段那 10 是上衣自己的前后片对缝。
 s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
-    X(-HALF_S), Y(0), X(HALF_S), Y(0), X(HALF_S), Y(CLOTH_H), X(-HALF_S), Y(CLOTH_H)))
+    X(-HALF_S), Y(Y_WAIST - SEAM_SA), X(HALF_S), Y(Y_WAIST - SEAM_SA),
+    X(HALF_S), Y(CLOTH_H + SEAM_SA), X(-HALF_S), Y(CLOTH_H + SEAM_SA)))
+s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
+    X(-HALF_SH), Y(-HEM_SA), X(HALF_SH), Y(-HEM_SA),
+    X(HALF_SH), Y(Y_WAIST + WAIST_SA), X(-HALF_SH), Y(Y_WAIST + WAIST_SA)))
+s.append('</g>')
+
+# ── 净样（成衣边）＝毛样向内 10/20，即缝线本身 ────────────────────────
+# 上衣段：幅缝各 10、袖口（左右端）各 20；上下两端折后落成腰线，各 10。
+# 裳段：幅缝各 10、上缘（腰线）10、下缘（下摆）20、两端（后中缝）各 10。
+
+
+def _strips(x_from, x_to, n, y0, y1, left_in, right_in, seg="up"):
+    out = []
+    w = (x_to - x_from) / float(n)
+    for k in range(n):
+        x0 = x_from + w * k + (left_in if k == 0 else SEAM_SA)
+        x1 = x_from + w * (k + 1) - (right_in if k == n - 1 else SEAM_SA)
+        out.append(dict(idx=k + 1, x0=x0, x1=x1, y0=y0, y1=y1, net_w=x1 - x0, seg=seg))
+    return out
+
+
+STRIPS_UP = _strips(-HALF_S, HALF_S, N_PANEL, Y_WAIST, CLOTH_H, END_SA, END_SA, "up")
+STRIPS_SH = _strips(-HALF_SH, HALF_SH, N_SHANG, 0.0, Y_WAIST, SEAM_SA, SEAM_SA, "sh")
+
+s.append('<g id="NET" stroke="%s" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">' % BLUE)
+for st in STRIPS_UP + STRIPS_SH:
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
+        X(st["x0"]), Y(st["y0"]), X(st["x1"]), Y(st["y0"]),
+        X(st["x1"]), Y(st["y1"]), X(st["x0"]), Y(st["y1"])))
 s.append('</g>')
 
 # ── 拼幅缝（中段 N_PANEL 匹；上/下段各 N_SHANG 匹）─────────────────────────────────────────────────
@@ -400,6 +436,21 @@ else:
     fp = os.path.join(HERE, "深衣_V3_窄袖.svg")
 open(fp, "w", encoding="utf-8").write("\n".join(s))
 
+def _piece_strips():
+    """净样条带改用**片内坐标**（上衣段 y−Y_WAIST；裳段 x+HALF_SH），DXF 直接用片的 ox/oy。"""
+    out = []
+    for st in STRIPS_UP + STRIPS_SH:
+        d = dict(st)
+        if d["seg"] == "up":
+            d["y0"] -= Y_WAIST
+            d["y1"] -= Y_WAIST
+        else:
+            d["x0"] += HALF_SH
+            d["x1"] += HALF_SH
+        out.append(d)
+    return out
+
+
 json.dump({
     "params": P,
     "resolved": {"S": S, "HALF_S": HALF_S, "CLOTH_H": CLOTH_H,
@@ -409,6 +460,12 @@ json.dump({
                  "ARMPIT_H": ARMPIT_H, "HOOK_H": HOOK_H, "HOOK_OUT": HOOK_OUT,
                  "HEM_HALF": HEM_HALF, "HEM_CLIP": HEM_CLIP, "COLLAR_L": COLLAR_L},
     "canvas": [CANVAS_W, TOTAL_H],
+    "net_strips": _piece_strips(),
+    "seam_rule": dict(seam=SEAM_SA, hem=HEM_SA, waist=WAIST_SA, end=END_SA, fold=0.0,
+                      up_y=[Y_WAIST, CLOTH_H],
+                      sh_y=[0.0, Y_WAIST],
+                      note="宽度（通袖）向内让；长度（经向）向外加：上衣段腰线端 0（两端同为 0，折线不偏）、"
+                           "裳段上缘 +10 盖住上衣 ⇒ 腰线只留一条 10；下摆 −20"),
 }, open(fp.rsplit(".", 1)[0] + ".pieces.json", "w", encoding="utf-8"),
    ensure_ascii=False, indent=1)
 

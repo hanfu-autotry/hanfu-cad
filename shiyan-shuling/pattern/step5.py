@@ -100,8 +100,9 @@ def selftest(rg, pieces):
     ck("★ 每块解析格林积分 ½∮(x dy−y dx) 与 sheet.sample 鞋带吻合（<1e-3 mm²）",
        all(abs(r["area_diff"]) < 1e-3 for r in regs),
        " / ".join("%.2e" % r["area_diff"] for r in regs))
-    ck("★ 后片领子＝梯形公式 ½(100+A—A′)·rise（全直线，解析精确）",
-       abs(regs[1]["area"] - 0.5 * (100.0 + cp["AA"]) * cp["rise_above_top"]) < 1e-9,
+    ck("★ 后片领子＝梯形公式 ½(后颈宽 + A—A′)·rise（全直线，解析精确）",
+       abs(regs[1]["area"] -
+           0.5 * (2.0 * geo.BACK_NECK_HALF + cp["AA"]) * cp["rise_above_top"]) < 1e-9,
        "%.9f mm²" % regs[1]["area"])
     ck("★ 三块面积和 = 2×左襟 + 后片",
        abs(rg["area_total"] - (2 * regs[0]["area"] + regs[1]["area"])) < 1e-9,
@@ -145,18 +146,17 @@ def selftest(rg, pieces):
            len(by[r["name"]]["note"]) <= 16 for r in regs))
 
     # ---- 前 / 后片几何未改 ----
-    ck("★ 前片（右）cmds 与模板前片逐项相同",
-       by["前片（右）"]["cmds"] == tpl_front["cmds"])
-    ck("★ 前片（左）cmds = 模板前片关于 x=0 镜像",
-       by["前片（左·镜像）"]["cmds"] == geo.mirror_cmds(tpl_front["cmds"]))
+    ck("★ 前片（右）：除顶边末端换成领口弧外，cmds 与模板逐项相同",
+       by["前片（右）"]["cmds"][1 + geo.ARC_SAMPLES:] == tpl_front["cmds"][1:-2] + [["Z"]])
+    ck("★ 前片（左）cmds = 前片（右）关于 x=0 镜像",
+       by["前片（左·镜像）"]["cmds"] == geo.mirror_cmds(by["前片（右）"]["cmds"]))
     ck("★ 后片（右·半）cmds 与模板后片半逐项相同",
        by["后片（右·半）"]["cmds"] == tpl_back["cmds"])
     ck("★ 后片（左·半·镜像）cmds = 模板后片半关于 x=0 镜像",
        by["后片（左·半·镜像）"]["cmds"] == geo.mirror_cmds(tpl_back["cmds"]))
-    ck("★ 前片保留第 3 步新领口红弧（links）与旧边虚线（dashed）",
-       len(by["前片（右）"]["links"]) == 1 and
-       len(by["前片（右）"]["dashed"]) == 2 and
-       len(by["前片（左·镜像）"]["links"]) == 1)
+    ck("★ 第 3 步领口弧已并入裁片 cmds（links / dashed 停用为空）",
+       by["前片（右）"]["links"] == [] and by["前片（右）"]["dashed"] == [] and
+       by["前片（右）"]["cmds"][0] == ["M", list(geo.points_resolved()["P1"])])
 
     return sum(oks), len(oks) - sum(oks)
 
@@ -277,7 +277,7 @@ def main():
     sheet.GAP = 420.0
 
     params = dict(
-        L=geo.L, LAP_DX=geo.LAP_DX, VP1=geo.R_EQUAL, VP2=geo.R_EQUAL,
+        L=geo.L, LAP_DX=geo.LAP_DX, VP1=geo.BACK_NECK_HALF, VP2=geo.FRONT_NECK_DROP,
         ARC_R=geo.ARC_R, ARC_SWEEP_DEG=geo.ARC_SWEEP_DEG,
         ARC_LEN=round(geo.ARC_LENGTH, 9), COLLAR_H=geo.COLLAR_H,
         BEZIER_K=round(rg["arc_approx"]["k"], 9),

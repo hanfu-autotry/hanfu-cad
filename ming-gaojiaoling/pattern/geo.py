@@ -13,7 +13,7 @@
   **底子是直领对襟**：前片左右各一，**前中缝竖直居中**，左右完全对称。
   **交襟不是把前片剪斜**，而是另出「续衽」沿**竖直前中缝**拼上去（＋137 越中）。
 
-  **续衽是独立一片**，上缘 **L′ 由领条外缘派生**（2026-11-26 现行构造，非旧版）：
+  **续衽是独立一片**，上缘 **L′ 由领条外缘派生**：
   过 `P1′`（＝L ∩ 中缝，(0,715)）作平行于水平面的直线，截领条外缘 `Γ_C`（|X−o| = R−C）得 X；
   `L′ = Γ_C 弧（A′→X）＋ 水平段（X→P1′）`，所以 C 一变、L′ 跟着变；
   片角 `A′` 是 `HH1 ∩ Γ_C`，与领条端面 `[A, A′]` 的上端同一点。
@@ -50,6 +50,7 @@ _JX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 if _JX_DIR not in sys.path:
     sys.path.insert(0, _JX_DIR)
 import construct as JX          # noqa: E402
+import seam                     # noqa: E402  分边缝份（毛样=净样外扩）
 
 # 前片领口（按用户 2026-11-06 21:32 在图上画的那条线量的）
 XUREN_W = 180.0        # 续衽越中宽度（拼在前中缝外侧）
@@ -387,6 +388,17 @@ def solve_collar_w(mt):
     return (R * R - ox * ox - k * k) / (2.0 * (k + R))
 
 
+def _with_seam(p):
+    """按片上的 edge_kind 算毛样轮廓；结果写 cmds_cut，自检结果写 seam_info。"""
+    if not p.get("edge_kind"):
+        return p
+    net, cut, info = seam.allow_polygon(p["cmds"], p["edge_kind"])
+    ok, msgs = seam.self_check(net, cut, p["edge_kind"])
+    p["cmds_cut"] = seam.cmds_of(cut)
+    p["seam_info"] = dict(ok=ok, msgs=msgs, segments=info["segments"])
+    return p
+
+
 def pieces(d):
     """裁片表：只出**前片**（自带续衽）。
 
@@ -535,7 +547,7 @@ def pieces(d):
     hh1_len = math.hypot(H1[0] - H[0], H1[1] - H[1])
     hh1_perp = abs((H[0] - heel[0]) * u_edge[1] - (H[1] - heel[1]) * u_edge[0])
     # 门襟边 HH1 与领口线（l 圆）的交点 P0＝领缘沿门襟往上装到哪儿为止（定义口径）。
-    # 旧版这个点就是 P2（原外缘与 l 圆相交处）；HH1 内让后交点随之内移。
+    # HH1 内让后，交点自 P2（原外缘与 l 圆相交处）内移。
     _hx, _hy = H1[0] - ox, H1[1] - oy
     _bq = 2.0 * (_hx * u_edge[0] + _hy * u_edge[1])
     _cq = _hx * _hx + _hy * _hy - R * R
@@ -585,7 +597,15 @@ def pieces(d):
 
     wai_front = dict(name="前片（中缝右边）", qty=1, cmds=right, grain=[0, 1],
                      notches=[[0.0, y0]], dims=[], aux=[],
-                     note="左缘＝中缝（x=0，实线）；领口/肩/袖/侧缝/摆照旧")
+                     edge_kind=["seam", "seam", "seam", "seam",      # 领口 L 弧（装领条）
+                                "seam", "seam",                      # 肩线
+                                "free",                              # 袖口（原接袖根位置）
+                                "seam",                              # 袖底缝
+                                "seam",                              # 腋下过渡弧（腋弧）
+                                "seam",                              # 侧缝
+                                "free",                              # 下摆
+                                "seam"],                             # 中缝（与续衽共边）
+                     note="左缘＝中缝（与续衽共边，缝份 10）；领口/肩/袖/侧缝/摆照旧")
     # l（P2 → P1）在续衽里作辅助线，用虚线标出
     a_p2 = math.atan2(P2[1] - oy, P2[0] - ox)
     a_p1 = math.atan2(P1[1] - oy, P1[0] - ox)
@@ -610,6 +630,7 @@ def pieces(d):
                 tt = sa / (sa - sb) if abs(sa - sb) > 1e-15 else 0.0
                 l_mark.append([a_[0] + (b_[0] - a_[0]) * tt, a_[1] + (b_[1] - a_[1]) * tt])
             l_mark.append([q[0], q[1]])
+    _t_p0 = math.dist(A2p, P0) / max(1e-9, math.dist(A2p, H1))   # HH1 上 A′→P0 的弧长比例
     xur_meta = dict(P2=list(P2), P2p=list(P2p), P1p=list(P1p), P1=list(P1), heel=list(heel),
                     P=list(PK), H=list(H), H1=list(H1), H_ARC=H_ARC, P0=list(P0),
                     X_LP=list(X_pt), A2=list(A2p), collar_w=_CW, R2=R2,
@@ -621,7 +642,11 @@ def pieces(d):
                      aux=[[[heel[0], heel[1]], [P2[0], P2[1]], [P2p[0], P2p[1]]],
                           [[H1[0], H1[1]], [heel[0], heel[1]]]],
                      meta=xur_meta,
-                     note="右缘＝中缝；上缘＝L′（领条外缘弧 A′→X ＋ 水平段 X→P1′）；左缘＝HH1")
+                     edge_kind=["seam", "seam", "seam", "seam", "seam",   # 上缘 L′（装领条）
+                                [("seam", 10.0, 0.0, _t_p0), ("free", 20.0, _t_p0, 1.0)],  # HH1
+                                "free",                                   # 下摆
+                                "seam"],                                  # 中缝（与前片共边）
+                     note="右缘＝中缝（与前片共边）；上缘＝L′（装领条）；左缘＝HH1（上段接领条 10、下段门襟 20）")
 
     # 前片 / 续衽 / 内襟（前片镜像） / 内襟续衽（续衽镜像） / 后片
     back_piece = dict(name="后片（半·模板原样）", qty=2,   # 片名沿用（gates 按名对账），几何已由构造生成
@@ -629,6 +654,8 @@ def pieces(d):
                             for c in _bk["cmds"]],
                       grain=[0, 1], notches=[list(n) for n in (_bk.get("notches") or [])],
                       dims=[("L", [0.0, 0.0], [0.0, L], "后中长 %.0f" % L)],
+                      edge_kind=["free", "seam", "seam", "seam", "free",
+                                 "seam", "seam", "seam", "seam"],
                       note="jiexiu 模板原样；×2 镜像")
     nei_piece = mirror_piece(dict(wai_front))
     nei_piece["name"] = "内襟（前片镜像）"
@@ -641,8 +668,8 @@ def pieces(d):
     # 06 领缘条（高交领·全衣一条，用户 2026-11-08 定）
     # 约束：领宽恒＝AA′＝PB＝97.05141（B 落在中缝而重合，故左右两段连成一条带子）。
     # 长度由领口线反推：左右两段 L 弧 ＋ 后领水平段（＝2×颈侧点横坐标）。
-    # **领条随续衽同步（2026-11-18）**：门襟边改成 HH1 后，领缘的起点＝**HH1 与 l 圆的交点 P0**
-    # （旧版该点就是 P2）。缝线＝P0→PK 的 l 弧，长度与平铺图领子同源，不再各自为政。
+    # **领条随续衽同步（2026-11-18）**：门襟边改成 HH1 后，领缘的起点＝**HH1 与 l 圆的交点 P0**。
+    # 缝线＝P0→PK 的 l 弧，长度与平铺图领子同源。
     aA = math.atan2(P0[1] - oy, P0[0] - ox)
     aP = math.atan2(PK[1] - oy, PK[0] - ox)
     sweep = aP - aA
@@ -652,15 +679,20 @@ def pieces(d):
     back_neck = 2.0 * NWF
     collar_len = 2.0 * arc_L + back_neck
     collar_w = solve_collar_w(xur_meta)   # 反解（B 落中缝），不再是硬编码
+    cut_w = 2.0 * collar_w                     # 裁宽＝成品宽×2，沿中线对折
     out.append(dict(
         name="领缘条（高交领·全衣一条）", qty=1,
         cmds=[["M", [0.0, 0.0]], ["L", [collar_len, 0.0]],
-              ["L", [collar_len, collar_w]], ["L", [0.0, collar_w]], ["Z"]],
+              ["L", [collar_len, cut_w]], ["L", [0.0, cut_w]], ["Z"]],
         grain=[1, 0], notches=[],
+        marks=[[[0.0, collar_w], [collar_len, collar_w]]],          # 对折线
+        edge_kind=["seam", "seam", "fold", "seam"],                 # 装领边／两端／对折边
         dims=[("L", [0.0, 0.0], [collar_len, 0.0], "领条长 %.1f" % collar_len),
-              ("L", [collar_len, 0.0], [collar_len, collar_w], "领宽 %.1f" % collar_w)],
-        note="反推：长＝2×(P0→颈侧点 L 弧 %.1f)＋后领段 %.1f＝%.1f；宽＝AA′＝PB＝%.1f"
-             % (arc_L, back_neck, collar_len, collar_w)))
+              ("L", [collar_len, 0.0], [collar_len, cut_w], "裁宽 %.1f" % cut_w)],
+        note="成品宽 %.1f（AA′＝PB），裁宽 %.1f＝×2 对折；长＝2×(P0→P 的 L 弧 %.1f)＋后领段 %.1f"
+             % (collar_w, cut_w, arc_L, back_neck)))
+
+    out = [_with_seam(p) for p in out]
     return out
 def mirror_piece(p):
     """整片镜像（画左片，和参考图同向）"""

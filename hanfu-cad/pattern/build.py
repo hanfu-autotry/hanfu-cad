@@ -8,7 +8,11 @@
 推定（图上标注但几何不自洽，已单列待确认）：
   腋深 395（=衣长-袖根）· 袖根高 395 · 接袖位 600 · 门襟偏角 9.3° · 袖中线偏 5°
 """
-import math, os, json
+import math, os, json, sys
+
+# 随包运行时（isolated 模式）不会把脚本目录放进 sys.path，这里显式加一次
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import seam
 
 # ---- 尺寸参数：可由环境变量 HANFU_PARAMS(JSON) 覆盖，供 sizing.py 一键换码 ----
 _DEF = dict(L=825.0, W_HEM=1250.0, EASE=0.92, X_ARM=411.24, Y_ARM=512.0,
@@ -261,15 +265,21 @@ def front_panel():
 
 
 def collar_band(width=None):
-    """领缘条（领襟一体，直丝）：前门襟 825×2 + 后领弧 ≈200，整条不断开"""
-    width = width or 40.0
+    """领缘条（领襟一体，直丝）：前门襟 825×2 + 后领弧 ≈200，整条不断开。
+
+    成品宽 C = COL_W；**裁宽 = 2C**，沿长度中线对折（中线只画不裁，缝份 0）。
+    """
+    finish = width or 40.0
+    width = 2.0 * finish
     total = 2 * L + 200.0
     return {
         "name": "领缘条", "qty": 1, "grain": (1, 0),
         "cmds": [("M", (0, 0)), ("L", (total, 0)), ("L", (total, width)), ("L", (0, width)), ("Z",)],
         "seams": [],
+        "marks": [[(0.0, finish), (total, finish)]],
         "notches": [(L, 0), (L + 200, 0)],
-        "dims": [("L", (0, 0), (total, 0), "总长 %d × 宽 %d" % (round(total), round(width)))],
+        "dims": [("L", (0, -70), (total, -70), "总长 %d × 裁宽 %d（成品 %d，沿点划线对折）"
+                  % (round(total), round(width), round(finish)))],
     }
 
 
@@ -277,7 +287,7 @@ def triangle(h, w=95.0, name="三角拼接"):
     return {
         "name": name, "qty": 1, "grain": (0, 1),
         "cmds": [("M", (0, 0)), ("L", (w, 0)), ("L", (0, h)), ("Z",)],
-        "seams": [], "notches": [], "dims": [("L", (0, 0), (0, h), "高 %d" % h)],
+        "seams": [], "notches": [], "dims": [("L", (-60, 0), (-60, h), "高 %d " % h)],
     }
 
 
@@ -285,7 +295,9 @@ def tie(length=200.0, width=20.0):
     return {
         "name": "系带", "qty": 2, "grain": (1, 0),
         "cmds": [("M", (0, 0)), ("L", (length, 0)), ("L", (length, width)), ("L", (0, width)), ("Z",)],
-        "seams": [], "notches": [], "dims": [("L", (0, 0), (length, 0), "长 200")],
+        "seams": [], "notches": [],
+        "dims": [("L", (0, -60), (length, -60), "裁 %d×%d（成品 %d×%d，四边各放 10）"
+                  % (round(length + 20), round(width + 20), round(length), round(width)))],
     }
 
 
@@ -294,7 +306,9 @@ def hem_facing(length=None, width=30.0):
     return {
         "name": "下摆绢衬条", "qty": 1, "grain": (1, 0),
         "cmds": [("M", (0, 0)), ("L", (length, 0)), ("L", (length, width)), ("L", (0, width)), ("Z",)],
-        "seams": [], "notches": [], "dims": [("L", (0, 0), (length, 0), "长 %d × 宽 30" % round(length))],
+        "seams": [], "notches": [],
+        "dims": [("L", (0, -60), (length, -60), "裁 %d×%d（成品 %d×%d，四边各放 10）"
+                  % (round(length + 20), round(width + 20), round(length), round(width)))],
     }
 
 
@@ -307,6 +321,32 @@ PIECES = [
     tie(),
     hem_facing(),
 ]
+
+
+# ---------- 分边缝份（接布 10 / 自由边 20 / 折边 0；小构件按工艺逐边写） ----------
+# 边序＝可画段顺序（L/C 各一段，Z 收尾也算一段），与 seam.flatten 一一对应。
+#   后片半：摆 20｜侧缝 10｜腋弧 10｜袖底 10｜袖口圆角 10｜袖口 20｜袖口上圆角 10｜袖上缘 10｜肩线 10｜后领口 10｜后中缝 10
+#   前片  ：门襟边 10（领缘条沿整条门襟缝上去，不是自由边）｜摆 20｜侧缝 10｜腋弧 10｜袖底 10｜袖口圆角 10｜袖口 20｜袖口上圆角 10｜袖上缘 10｜肩线＋领口 10
+#   领缘条：装领边 10｜端 10｜对折边 0｜端 10
+#   小构件：三角 3 边、系带 4 边、绢衬条 4 边，都是「要缝的边」= 10（无对折边，裁宽即含两侧缝份）
+EDGE_KIND = {
+    "后片半": ["free", "seam", "seam", "seam", "seam", "free", "seam", "seam", "seam", "seam", "seam"],
+    "前片": ["seam", "free", "seam", "seam", "seam", "seam", "free", "seam", "seam", "seam"],
+    "领缘条": ["seam", "seam", "fold", "seam"],
+    "三角拼接 A": ["seam", "seam", "seam"],
+    "三角拼接 B": ["seam", "seam", "seam"],
+    "系带": ["seam", "seam", "seam", "seam"],
+    "下摆绢衬条": ["seam", "seam", "seam", "seam"],
+}
+
+for _p in PIECES:
+    _p["edge_kind"] = EDGE_KIND[_p["name"]]
+    _net, _cut, _cinfo = seam.allow_polygon(_p["cmds"], _p["edge_kind"])
+    _ok, _msgs = seam.self_check(_net, _cut, _p["edge_kind"])
+    _p["cmds_cut"] = seam.cmds_of(_cut)          # 毛样（含缝份）
+    _p["seam_info"] = dict(ok=_ok, msgs=_msgs, segments=_cinfo["segments"])
+    if not _ok:
+        raise SystemExit("缝份自检失败 %s：%s" % (_p["name"], "；".join(_msgs)))
 
 
 # ---------- 几何工具 ----------
@@ -332,6 +372,111 @@ def bbox(cmds):
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
+
+
+def poly_svg(cmds, ox, oy):
+    """cmds → SVG 坐标的采样折线（用 seam.flatten 的采点，C 已按弦高离散）"""
+    pts = []
+    for a, b, seg in seam.flatten(cmds):
+        if not pts:
+            pts.append((a[0] + ox, oy - a[1]))
+        for q in seg[1:]:
+            pts.append((q[0] + ox, oy - q[1]))
+    return pts
+
+
+def _inside(pt, pts):
+    x, y = pt
+    ins = False
+    for i in range(len(pts)):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % len(pts)]
+        if (y0 > y) != (y1 > y):
+            if x0 + (y - y0) * (x1 - x0) / (y1 - y0) > x:
+                ins = not ins
+    return ins
+
+
+def _ray_span(a, d, pts):
+    """从 a 沿 ±d 到轮廓的距离（负向, 正向）"""
+    tm, tp = 1e9, 1e9
+    for i in range(len(pts)):
+        p1, p2 = pts[i], pts[(i + 1) % len(pts)]
+        ex, ey = p2[0] - p1[0], p2[1] - p1[1]
+        den = d[0] * ey - d[1] * ex
+        if abs(den) < 1e-12:
+            continue
+        t = ((p1[0] - a[0]) * ey - (p1[1] - a[1]) * ex) / den
+        u = ((p1[0] - a[0]) * d[1] - (p1[1] - a[1]) * d[0]) / den
+        if -1e-9 <= u <= 1.0 + 1e-9:
+            if t >= 0:
+                tp = min(tp, t)
+            else:
+                tm = min(tm, -t)
+    return (0.0 if tm > 1e8 else tm), (0.0 if tp > 1e8 else tp)
+
+
+def _seg_dist(pt, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 < 1e-12 else max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / L2))
+    return math.dist(pt, (a[0] + t * dx, a[1] + t * dy))
+
+
+def grain_anchor(p, poly):
+    """优先 grain_at；否则取 bbox 中心，不在片内就沿中线扫"""
+    if p.get("grain_at"):
+        return (p["grain_at"][0] + p["_ox"], p["_oy"] - p["grain_at"][1])
+    x0, y0, x1, y1 = p["_box"]
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    if _inside((cx, cy), poly):
+        return cx, cy
+    ys = [q[1] for q in poly]
+    for frac in (0.5, 0.4, 0.6, 0.3, 0.7):
+        yy = min(ys) + (max(ys) - min(ys)) * frac
+        row = sorted(q[0] for q in poly if abs(q[1] - yy) < 2.0)
+        if len(row) >= 2:
+            return (row[0] + row[-1]) / 2.0, yy
+    return cx, cy
+
+
+def avoid_marks(anchor, d, p, poly, gap=26.0):
+    """纱向线与对折线重合时沿法向挪开（仍须落在片内）"""
+    nx, ny = -d[1], d[0]
+    for mk in p.get("marks") or []:
+        a = (mk[0][0] + p["_ox"], p["_oy"] - mk[0][1])
+        b = (mk[-1][0] + p["_ox"], p["_oy"] - mk[-1][1])
+        ux, uy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(ux, uy) or 1.0
+        if abs((ux / L) * d[1] - (uy / L) * d[0]) > 0.15:
+            continue
+        if _seg_dist(anchor, a, b) < gap * 0.8:
+            for sgn in (1, -1):
+                cand = (anchor[0] + nx * gap * sgn, anchor[1] + ny * gap * sgn)
+                if _inside(cand, poly):
+                    return cand
+    return anchor
+
+
+def grain_shift(a, b, d, p, poly, gap=40.0):
+    """纱向线与某条尺寸线平行且贴得太近时，整体沿法向让开（两端仍须在片内）。"""
+    nx, ny = -d[1], d[0]
+    L = math.dist(a, b)
+    for dm in p.get("dims") or []:
+        if dm[0] != "L":
+            continue
+        q = ((dm[1][0] + dm[2][0]) / 2.0 + p["_ox"],
+             p["_oy"] - (dm[1][1] + dm[2][1]) / 2.0)
+        dist = abs((q[0] - a[0]) * nx + (q[1] - a[1]) * ny)
+        t = (q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]
+        if dist >= gap or not (-20.0 <= t <= L + 20.0):
+            continue
+        for sgn in (1, -1):
+            na = (a[0] + nx * gap * 1.4 * sgn, a[1] + ny * gap * 1.4 * sgn)
+            nb = (b[0] + nx * gap * 1.4 * sgn, b[1] + ny * gap * 1.4 * sgn)
+            if _inside(na, poly) and _inside(nb, poly):
+                return na, nb
+    return a, b
 
 
 def path_d(cmds, ox, oy):
@@ -365,7 +510,7 @@ cur_y = MARGIN
 row_h = 0.0
 
 for p in PIECES:
-    x0, y0, x1, y1 = bbox(p["cmds"])
+    x0, y0, x1, y1 = bbox(p.get("cmds_cut") or p["cmds"])
     w, h = x1 - x0, y1 - y0
     slot = max(w, MIN_SLOT)
     if cur_x + slot > MAXW + MARGIN and cur_x > MARGIN:
@@ -384,7 +529,7 @@ for p in PIECES:
 BODY_H = cur_y + row_h
 TITLE_H = 380.0
 TOTAL_W = MAXW + MARGIN
-TOTAL_H = BODY_H + MARGIN + TITLE_H
+TOTAL_H = BODY_H + MARGIN + 120.0 + TITLE_H
 
 # ---------- SVG ----------
 BLACK = "#1a1a1a"
@@ -397,32 +542,62 @@ s.append('<?xml version="1.0" encoding="UTF-8"?>')
 s.append('<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" viewBox="0 0 %d %d">' % (TOTAL_W, TOTAL_H, TOTAL_W, TOTAL_H))
 s.append('<title>对穿交 · 钱氏墓 鸟衔花枝纹缎夹袄 · 裁片图（右衽·单层·净版·mm）</title>')
 s.append('<rect width="100%" height="100%" fill="#ffffff"/>')
-s.append('<g id="OUTLINE" stroke="%s" stroke-width="2" fill="none" stroke-linejoin="round">' % BLACK)
+s.append('<defs><marker id="ga" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"'
+         ' orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="%s" stroke-width="1.2"/></marker></defs>' % BLACK)
+s.append('<g id="NET" stroke="%s" stroke-width="1.4" fill="none" stroke-dasharray="16 10">' % BLUE)
 for p in placed:
-    s.append('  <path id="%s_ot" data-qty="%d" d="%s"/>' % (p["name"], p["qty"], path_d(p["cmds"], p["_ox"], p["_oy"])))
+    s.append('  <path d="%s"/>' % path_d(p["cmds"], p["_ox"], p["_oy"]))
 s.append('</g>')
 
-s.append('<g id="SEAM" stroke="%s" stroke-width="1.2" fill="none" stroke-dasharray="18 8">' % BLUE)
+s.append('<g id="OUTLINE" stroke="%s" stroke-width="2" fill="none" stroke-linejoin="round">' % BLACK)
+for p in placed:
+    s.append('  <path id="%s_ot" data-qty="%d" d="%s"/>' % (p["name"], p["qty"],
+             path_d(p.get("cmds_cut") or p["cmds"], p["_ox"], p["_oy"])))
+s.append('</g>')
+
+s.append('<g id="STITCH" stroke="%s" stroke-width="1.2" fill="none" stroke-dasharray="18 8">' % BLUE)
 for p in placed:
     for seg in p["seams"]:
         s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (seg[0][0] + p["_ox"], -seg[0][1] + p["_oy"],
                                                              seg[1][0] + p["_ox"], -seg[1][1] + p["_oy"]))
 s.append('</g>')
 
-s.append('<g id="GRAIN" stroke="%s" stroke-width="1.4" fill="none">' % BLACK)
+s.append('<g id="FOLD" stroke="%s" stroke-width="1.8" fill="none" stroke-dasharray="30 8 6 8">' % BLUE)
 for p in placed:
-    x0, y0, x1, y1 = p["_box"]
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    ln = min(max(x1 - x0, 120.0), max(y1 - y0, 120.0)) * 0.6
+    for mk in p.get("marks") or []:
+        s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
+            mk[0][0] + p["_ox"], -mk[0][1] + p["_oy"],
+            mk[-1][0] + p["_ox"], -mk[-1][1] + p["_oy"]))
+s.append('</g>')
+
+s.append('<g id="GRAIN" stroke="%s" stroke-width="1.4" fill="%s">' % (BLACK, BLACK))
+for p in placed:
     gx, gy = p["grain"]
-    n = math.hypot(gx, gy)
-    gx, gy = gx / n, gy / n
-    gy = -gy
-    ax, ay = cx - gx * ln / 2, cy - gy * ln / 2
-    bx, by = cx + gx * ln / 2, cy + gy * ln / 2
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (ax, ay, bx, by))
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"/>' % (
-        bx - 14, by - 6, bx, by, bx, by, bx + 14, by - 6))
+    n = math.hypot(gx, gy) or 1.0
+    gx, gy = gx / n, -gy / n                     # 服装 y 向上 → 页面 y 向下
+    poly = poly_svg(p.get("cmds_cut") or p["cmds"], p["_ox"], p["_oy"])
+    ax, ay = grain_anchor(p, poly)
+    ax, ay = avoid_marks((ax, ay), (gx, gy), p, poly)
+    tm, tp = _ray_span((ax, ay), (gx, gy), poly)
+    ln = min(max(120.0, 0.62 * (tm + tp)), 520.0)
+    sm = min(ln * 0.5, max(20.0, tm - 20.0))
+    sp = min(ln * 0.5, max(20.0, tp - 20.0))
+    a = (ax - gx * sm, ay - gy * sm)
+    b = (ax + gx * sp, ay + gy * sp)
+    a, b = grain_shift(a, b, (gx, gy), p, poly)
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" marker-start="url(#ga)" marker-end="url(#ga)"/>'
+             % (a[0], a[1], b[0], b[1]))
+    rot = math.degrees(math.atan2(gy, gx))
+    if rot > 90:
+        rot -= 180
+    elif rot < -90:
+        rot += 180
+    _nx0, _ny0, _nx1, _ny1 = bbox(p["cmds"])
+    if min(_nx1 - _nx0, _ny1 - _ny0) >= 120:
+        mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0    # 字落在让开后的线中段
+        s.append('  <text x="%.1f" y="%.1f" font-size="22" text-anchor="middle" stroke="none"'
+                 ' opacity="0.85" transform="rotate(%.1f %.1f %.1f)">经向</text>'
+                 % (mx + 2, my - 6, rot, mx + 2, my - 6))
 s.append('</g>')
 
 s.append('<g id="NOTCH" stroke="%s" stroke-width="2.4">' % RED)
@@ -460,13 +635,13 @@ for i, p in enumerate(placed):
 s.append('</g>')
 
 # ---------- 图框 + 100mm 校验标尺 ----------
-ty = BODY_H + MARGIN * 0.4
+ty = BODY_H + MARGIN            # 与片区留出一整条 MARGIN，给最下一排的尺寸文字
 s.append('<g id="BLOCK" stroke="%s" stroke-width="1.6" fill="none">' % BLACK)
 s.append('  <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>' % (MARGIN, ty, TOTAL_W - 2 * MARGIN, TITLE_H - 80))
 s.append('</g>')
 s.append('<g font-family="sans-serif" fill="%s">' % BLACK)
 s.append('  <text x="%.1f" y="%.1f" font-size="38" font-weight="500">对穿交 · 明制 鸟衔花枝纹缎夹袄（右衽）裁片图</text>' % (MARGIN + 30, ty + 60))
-s.append('  <text x="%.1f" y="%.1f" font-size="26">依据：无锡七房桥钱樟夫妇墓出土实物 · 中国丝绸博物馆修复报告   ｜   单位 mm   ｜   净版（未含缝份）   ｜   单层   ｜   半臂短袖   ｜   v6.0</text>' % (MARGIN + 30, ty + 105))
+s.append('  <text x="%.1f" y="%.1f" font-size="26">依据：无锡七房桥钱樟夫妇墓出土实物 · 中国丝绸博物馆修复报告   ｜   单位 mm   ｜   含缝份（接布 10／自由边 20／折边 0）   ｜   单层   ｜   半臂短袖   ｜   v6.0</text>' % (MARGIN + 30, ty + 105))
 s.append('  <text x="%.1f" y="%.1f" font-size="26">衣长 %d   ｜   平铺摆宽 %d（放量 %.2f）   ｜   单边摆宽 %d   ｜   交叠 %d   ｜   袖口 %d</text>' % (
     MARGIN + 30, ty + 145, round(L), round(2 * HALF), EASE,
     round(HALF + LAP_DX), round(2 * LAP_DX), round(CUFF)))
@@ -500,7 +675,8 @@ json.dump({
                  "NECK": NECK, "OV": OV, "LAP_DX": LAP_DX, "HEM_RISE": HEM_RISE},
     "canvas": [TOTAL_W, TOTAL_H],
     "pieces": [{"name": p["name"], "qty": p["qty"], "ox": p["_ox"], "oy": p["_oy"],
-                "box": list(p["_box"]), "cmds": p["cmds"],
+                "box": list(p["_box"]), "cmds": p["cmds"], "cmds_cut": p["cmds_cut"],
+                "edge_kind": p["edge_kind"], "seam_info": p["seam_info"],
                 "grain": list(p["grain"]), "grain_at": list(p["grain_at"]) if p.get("grain_at") else None,
                 "notches": [list(n) for n in p["notches"]]} for p in placed],
 }, open(_side, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

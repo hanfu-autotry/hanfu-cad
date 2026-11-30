@@ -83,7 +83,7 @@ def build():
     params = dict(base["params"])
     params.update({
         "LAP_DX": geo.LAP_DX,
-        "VP1": geo.R_EQUAL, "VP2": geo.R_EQUAL,
+        "VP1": geo.BACK_NECK_HALF, "VP2": geo.FRONT_NECK_DROP,
         "ARC_SWEEP_DEG": geo.ARC_SWEEP_DEG,
         "ARC_R": round(geo.ARC_R, 9),
         "COLLAR_H": geo.COLLAR_H,

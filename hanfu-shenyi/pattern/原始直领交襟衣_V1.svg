@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2400mm" height="3632mm" viewBox="0 0 2400 3632">
+<svg xmlns="http://www.w3.org/2000/svg" width="2400mm" height="3662mm" viewBox="0 0 2400 3662">
 <title>原始直领交襟衣 · 裁片与制作（V1）</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g id="CLOTH" stroke="#1a1a1a" stroke-width="3" fill="none">
-  <path d="M 200.0 330.0 L 2200.0 330.0 L 2200.0 1578.0 L 200.0 1578.0 Z"/>
+  <path d="M 200.0 1598.0 L 2200.0 1598.0 L 2200.0 310.0 L 200.0 310.0 Z"/>
 </g>
-<g id="SEAM" stroke="#1a4d8f" stroke-width="2" fill="none" stroke-dasharray="26 10">
+<g id="NET" stroke="#1a4d8f" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">
+  <path d="M 220.0 1578.0 L 690.0 1578.0 L 690.0 330.0 L 220.0 330.0 Z"/>
+  <path d="M 710.0 1578.0 L 1190.0 1578.0 L 1190.0 330.0 L 710.0 330.0 Z"/>
+  <path d="M 1210.0 1578.0 L 1690.0 1578.0 L 1690.0 330.0 L 1210.0 330.0 Z"/>
+  <path d="M 1710.0 1578.0 L 2180.0 1578.0 L 2180.0 330.0 L 1710.0 330.0 Z"/>
+</g>
+<g id="SEAM" stroke="#1a1a1a" stroke-width="1.8" fill="none">
   <path d="M 700.0 330.0 L 700.0 1578.0"/>
   <path d="M 1200.0 330.0 L 1200.0 1578.0"/>
   <path d="M 1700.0 330.0 L 1700.0 1578.0"/>
@@ -34,12 +40,14 @@
 <g font-family="sans-serif" fill="#1a1a1a">
   <text x="150.0" y="96.0" font-size="52" font-weight="600">原始直领交襟衣 · ① 材料与 ② 制作（V1）</text>
   <text x="150.0" y="150.0" font-size="32" fill="#6f6f6f">4 匹拼幅 · 整块不裁肩 · 上下对折成前后 · 开领＝颈侧点→下摆中点的弦（领口宽 160）· 领条宽 30（立起＝带宽，露出后片 100）· 上领条</text>
-  <text x="150.0" y="200.0" font-size="30" fill="#6f6f6f">通袖 2000 ＝ 4 幅 × 500 ｜ 布片高 1248 ＝ 对折线上下各 624 ｜ 成衣衣长 624 ｜ 剪口间距 160</text>
+  <text x="150.0" y="200.0" font-size="30" fill="#6f6f6f">通袖 2000 ＝ 4 幅 × 500 ｜ 布片高 1248 ＝ 对折线上下各 624 ｜ 折后高 624 ｜ 剪口间距 160</text>
+  <text x="150.0" y="244.0" font-size="30" fill="#6f6f6f">缝份：宽度向内让（4 幅锁死）、长度向外加（可接长，毛样统一外放 20）｜ 幅缝各 10（共 60）｜ 袖口 20 ｜ 下摆 20／袖底缝 10（差的 10 剪掉）⇒ 成衣通袖 1900 × 衣长 624</text>
 </g>
-<g font-family="sans-serif" font-size="30" fill="#1a4d8f"><text x="150.0" y="1708.0">┄ 拼幅缝（4 匹横拼）</text></g>
+<g font-family="sans-serif" font-size="30" fill="#1a1a1a"><text x="150.0" y="1708.0">— 拼幅缝（4 匹横拼，沿此裁开）</text></g>
 <g font-family="sans-serif" font-size="30" fill="#b85400"><text x="150.0" y="1754.0">┈ 上下对折线（肩线折出，不另裁前片后片）</text></g>
 <g font-family="sans-serif" font-size="30" fill="#b3241c"><text x="150.0" y="1800.0">— 前中剪开线（从对折线剪到下摆，两道）</text></g>
 <g font-family="sans-serif" font-size="30" fill="#1d6b3a"><text x="150.0" y="1846.0">┈ 领条内缘（平行于襟缘弦、内让 30）</text></g>
+<g font-family="sans-serif" font-size="30" fill="#1a4d8f"><text x="150.0" y="1892.0">╌ 净样＝成衣边：幅缝各 10、袖口各 20；下摆 20／袖底缝 10 的差异只在净样与标注里，毛样统一外放 20 ⇒ 1900 × 624</text></g>
 <g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none">
   <path d="M 200.0 2198.0 L 200.0 2822.0 L 2200.0 2822.0 L 2200.0 2198.0"/>
   <path d="M 200.0 2198.0 L 1120.0 2198.0"/>
@@ -64,25 +72,27 @@
   <text x="150.0" y="2977.0" font-size="30" fill="#6f6f6f">平铺高 624 ｜ 通袖 2000 ｜ 前中：| 领条 30 | 露出后片 100（后中缝居中）| 领条 30 | ｜ 顶部 = 领条在领口向上折转（底 160 → 顶 107，露出 30）</text>
 </g>
 <g id="CUT" stroke="#1a1a1a" stroke-width="3" fill="none">
-  <path d="M 150.0 3342.0 L 1568.2 3342.0 L 1568.2 3312.0 L 150.0 3312.0 Z"/>
+  <path d="M 150.0 3342.0 L 1568.2 3342.0 L 1568.2 3282.0 L 150.0 3282.0 Z" stroke-dasharray="14 9" stroke-width="1.6"/>
+  <path d="M 1578.2 3342.0 L 1578.2 3282.0 L 140.0 3282.0 L 140.0 3342.0 Z"/>
+  <path d="M 150.0 3312.0 L 1568.2 3312.0" stroke-dasharray="30 8 6 8"/>
 </g>
 <g font-family="sans-serif" fill="#1a1a1a">
-  <text x="150.0" y="3282.0" font-size="34" font-weight="600">④ 领条 ×1 ｜ 1418 × 30 ｜ 一条直的，成型后呈倒 U：左襟 → 绕颈 → 右襟</text>
+  <text x="150.0" y="3252.0" font-size="34" font-weight="600">④ 领条 ×1 ｜ 1418 × 裁宽 60（成品 30，沿点划线对折）｜ 一条直的，成型后呈倒 U：左襟 → 绕颈 → 右襟</text>
 </g>
 <g id="SCALE" stroke="#1a1a1a" stroke-width="2.4" fill="none">
-  <path d="M 150.0 3532.0 L 150.0 3502.0"/>
-  <path d="M 250.0 3532.0 L 250.0 3516.0"/>
-  <path d="M 350.0 3532.0 L 350.0 3516.0"/>
-  <path d="M 450.0 3532.0 L 450.0 3516.0"/>
-  <path d="M 550.0 3532.0 L 550.0 3516.0"/>
-  <path d="M 650.0 3532.0 L 650.0 3502.0"/>
-  <path d="M 750.0 3532.0 L 750.0 3516.0"/>
-  <path d="M 850.0 3532.0 L 850.0 3516.0"/>
-  <path d="M 950.0 3532.0 L 950.0 3516.0"/>
-  <path d="M 1050.0 3532.0 L 1050.0 3516.0"/>
-  <path d="M 1150.0 3532.0 L 1150.0 3502.0"/>
-  <path d="M 150.0 3532.0 L 1150.0 3532.0"/>
+  <path d="M 150.0 3562.0 L 150.0 3532.0"/>
+  <path d="M 250.0 3562.0 L 250.0 3546.0"/>
+  <path d="M 350.0 3562.0 L 350.0 3546.0"/>
+  <path d="M 450.0 3562.0 L 450.0 3546.0"/>
+  <path d="M 550.0 3562.0 L 550.0 3546.0"/>
+  <path d="M 650.0 3562.0 L 650.0 3532.0"/>
+  <path d="M 750.0 3562.0 L 750.0 3546.0"/>
+  <path d="M 850.0 3562.0 L 850.0 3546.0"/>
+  <path d="M 950.0 3562.0 L 950.0 3546.0"/>
+  <path d="M 1050.0 3562.0 L 1050.0 3546.0"/>
+  <path d="M 1150.0 3562.0 L 1150.0 3532.0"/>
+  <path d="M 150.0 3562.0 L 1150.0 3562.0"/>
 </g>
-<text x="150.0" y="3578.0" font-family="sans-serif" font-size="26" fill="#1a1a1a">100mm 校验标尺（打印后实测，误差应 ≤0.5mm）</text>
+<text x="150.0" y="3608.0" font-family="sans-serif" font-size="26" fill="#1a1a1a">100mm 校验标尺（打印后实测，误差应 ≤0.5mm）</text>
 <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#6f6f6f" stroke-width="1.4"/></marker></defs>
 </svg>
