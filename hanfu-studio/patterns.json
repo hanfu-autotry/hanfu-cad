@@ -1215,6 +1215,14 @@
    ],
    "knobs": [
     {
+     "key": "L",
+     "label": "衣身长（后中）",
+     "min": 620,
+     "max": 1000,
+     "step": 5,
+     "unit": "mm"
+    },
+    {
      "key": "NECK_W",
      "label": "开领宽",
      "min": 80,

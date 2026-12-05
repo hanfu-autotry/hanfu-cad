@@ -62,8 +62,47 @@ def v1_def():
 
 V1 = v1_def()
 
+# ── 后片长度由衣身长决定（2026-12-05 用户口径，与 tang-yuanling 同一规则）──
+# 模板是从 hanfu-cad 产物读来的**冻结坐标**：顶边 y 恰好 = L，腋点 = L − 腋深。
+# 把「腋深」当人体量锁死，于是改 L 时：摆弧（y ≤ 摆角高度）不动，
+# 摆角以上（侧缝、腋圆角、袖、肩线、后中上段）整体平移 ΔL —— 后片长度 = L。
+_TPL_L = float(TPL["params"]["L"])
+_TPL_YARM = float(TPL["params"]["Y_ARM"])
+ARM_DEPTH = _TPL_L - _TPL_YARM
+_HEM_CMD = next(c for c in TPL["pieces"][0]["cmds"] if c[0] == "C")
+HEM_Y = float(_HEM_CMD[3][1])               # 摆角高度：这条线以下不随衣长动
+
+
+def shift_cmds(cmds, dy):
+    """把 y > 摆角高度的点整体平移 dy；摆弧保持不动。"""
+    out = []
+    for c in cmds:
+        if c[0] == "Z":
+            out.append(["Z"])
+            continue
+        pts = []
+        for q in c[1:]:
+            pts.append([q[0], q[1] + dy if q[1] > HEM_Y + 1e-9 else q[1]])
+        out.append([c[0]] + pts)
+    return out
+
+
+def back_cmds(q=None):
+    """模板后片半 → 按当前衣身长派生（默认 L 时与原模板逐位相同）。"""
+    q = q or params()
+    return shift_cmds(tpl_piece("后片半")["cmds"], float(q["L"]) - _TPL_L)
+
+
+def back_notches(q=None):
+    q = q or params()
+    dy = float(q["L"]) - _TPL_L
+    return [[n[0], n[1] + dy if n[1] > HEM_Y + 1e-9 else n[1]]
+            for n in (tpl_piece("后片半").get("notches") or [])]
+
+
 # 可调量（＝studio 上的旋钮）。除 COLLAR_W 外默认值来自 V1 的 _DEF。
 DEFAULTS = dict(
+    L=float(TPL["params"]["L"]),            # 825 衣身长（后中）：后片长度由它派生
     NECK_W=float(V1["NECK_W"]),             # 160 开领宽（＝两条前襟边在肩线处的间距）
     COLLAR_W=30.0,                         # 30 领条宽（用户 2026-11-18 定 =3cm）
 )
@@ -78,6 +117,10 @@ def params(overrides=None):
     q = dict(DEFAULTS)
     q.update({k: float(v) for k, v in (overrides or {}).items()})
     q["NECK_H"] = q["COLLAR_W"]                 # 立起高 ≡ 带宽（用户 2026-11-18）
+    q["Y_ARM"] = float(q["L"]) - ARM_DEPTH      # 腋点跟着衣身长走，腋深不变
+    if q["Y_ARM"] <= HEM_Y + 10.0:
+        raise ValueError("衣身长 %.1f 太短：腋点会掉到下摆以下（腋深 %.1f 是锁死的）"
+                         % (float(q["L"]), ARM_DEPTH))
     lim = collar_w_limit(q)
     if not (0.0 < q["COLLAR_W"] < lim):
         raise ValueError(
@@ -94,7 +137,7 @@ def slit_half(q):
 def _neck(q):
     """(x_cut, L, n)：领口点半间距、肩线 y、襟缘长 √(x_cut²+L²)。"""
     x_cut = slit_half(q)
-    y_top = float(tpl_piece("后片半")["cmds"][-2][1][1])      # 肩线（顶边）y
+    y_top = float(q["L"])                    # 肩线（顶边）y ≡ 衣身长，不再靠位置索引去猜
     return x_cut, y_top, math.hypot(x_cut, y_top)
 
 
@@ -143,13 +186,23 @@ def tpl_piece(name):
                    % (name, "、".join(p["name"] for p in TPL["pieces"])))
 
 
-def base_pieces():
+def derived_back(q=None, name="后片"):
+    """模板后片半 → 按衣身长派生的一片（默认 L 时与原模板逐位相同）。"""
+    q = q or params()
+    p = tpl_piece("后片半")
+    p["name"] = name
+    p["cmds"] = back_cmds(q)
+    p["notches"] = [list(n) for n in back_notches(q)]
+    return p
+
+
+def base_pieces(q=None):
     """第 1 步的三种片：领条 / 后片 / 前片（＝后片复制）。"""
+    q = q or params()
     collar = tpl_piece("领缘条")
     collar["name"] = "领条"
 
-    back = tpl_piece("后片半")
-    back["name"] = "后片"
+    back = derived_back(q, "后片")
 
     front = copy.deepcopy(back)        # 复制后片
     front["name"] = "前片"             # 命名为前片
@@ -188,14 +241,14 @@ def open_neck_cmds(cmds, x_cut):
 def neck_pts(q=None):
     """(P, Q)：P＝领口点 (x_cut, L)，Q＝下摆曲线∩中缝 (0, 0)。"""
     q = q or params()
-    _cmds, pts = open_neck_cmds(tpl_piece("后片半")["cmds"], slit_half(q))
+    _cmds, pts = open_neck_cmds(back_cmds(q), slit_half(q))
     return pts["P"], pts["Q"]
 
 
 def neck_cut_len(q=None):
     """前襟边长 ＝ |PQ|（P＝领口点 (x_cut, L)，Q＝下摆 ∩ 中缝 (0, 0)）。"""
     q = q or params()
-    cmds, pts = open_neck_cmds(tpl_piece("后片半")["cmds"], slit_half(q))
+    cmds, pts = open_neck_cmds(back_cmds(q), slit_half(q))
     return math.hypot(pts["P"][0] - pts["Q"][0], pts["P"][1] - pts["Q"][1])
 
 
@@ -232,14 +285,11 @@ def step2_pieces(q=None):
 
     collar = collar_piece(q)
 
-    back = tpl_piece("后片半")
-    back["name"] = "后片"
+    back = derived_back(q, "后片")
 
-    front = tpl_piece("后片半")
-    front["name"] = "前片"
+    front = derived_back(q, "前片")
     front["cmds"], neck_pts = open_neck_cmds(front["cmds"], x_cut)
     # 模板原刀口全留：中缝 (0,0) 正是 Q＝弦的下端（片子的一个角），不是被切掉的边
-    front["notches"] = [list(n) for n in (front.get("notches") or [])]
     front["notches"].append([x_cut, neck_pts["P"][1]])          # P ＝ 领口点
 
     return [collar, back, front]
@@ -270,7 +320,7 @@ def sheet_pieces(pieces=None, step=1, q=None):
     q = q or params()
     x_cut = slit_half(q)
     out = []
-    for p in (pieces or base_pieces()):
+    for p in (pieces or base_pieces(q)):
         nm = p["name"]
         x0, y0, x1, y1 = _sh.real_bbox(p["cmds"])
         w, h = x1 - x0, y1 - y0
@@ -291,7 +341,7 @@ def sheet_pieces(pieces=None, step=1, q=None):
                 note = "＝后片复制，几何相同"
         else:
             dims = [("L", [x0, y0], [x0, y1], "后中长 %.0f" % h)]
-            note = "模板后片半原样"
+            note = "模板后片半＋衣身长派生（摆弧不动、腋深锁死）"
         ek = (["seam", "seam", "fold", "seam"] if nm == "领条" else
               ["free", "seam", "seam", "seam", "free", "free", "free",
                "seam", "seam", "seam", "seam"])

@@ -10,6 +10,7 @@
   4) 缝份自检：唐圆领默认参数下每片 seam_info.ok 为真。
 """
 import hashlib
+import importlib
 import math
 import os
 import sys
@@ -64,34 +65,58 @@ def simplify_error():
     return "%d 点 → %d 点，最大偏差 %.6f mm" % (len(pts), len(out), worst)
 
 
+def _load_geo(project):
+    """按项目名加载它的 geo 模块（同名模块，所以每次都要清掉缓存）。"""
+    d = os.path.join(WS, project, "pattern")
+    sys.path.insert(0, d)
+    for name in ("geo", "seam"):
+        sys.modules.pop(name, None)
+    mod = importlib.import_module("geo")
+    sys.path.remove(d)
+    return mod
+
+
+def _flat(cm):
+    out = []
+    for c in cm:
+        if c[0] in ("M", "L"):
+            out.append([c[0]] + [list(q) for q in c[1:]])
+        elif c[0] == "C":
+            out.append(["C"] + [list(q) for q in c[1:4]])
+    return out
+
+
 def garment_length_drives_back():
-    sys.path.insert(0, os.path.join(WS, "tang-yuanling", "pattern"))
-    import geo
+    """两套已接线身长的版型：后片顶边 == L、腋深恒定、摆弧不动。"""
+    cases = [
+        ("tang-yuanling", lambda g, L: g.derive(dict(g.CASE, L=L))),
+        ("hanfu-zhidui", lambda g, L: g.params({"L": L})),
+    ]
     detail = []
-    hem = geo.TPL["cmds"][:2]        # M(后中摆) + C(摆弧)；第 3 段是侧缝，本来就该动
-    for L in (700.0, 800.0, 950.0):
-        d = geo.derive(dict(geo.CASE, L=L))
-        cm = geo.back_cmds(d)
-        ys = []
-        for c in cm:
-            if c[0] in ("M", "L"):
-                ys.append(c[1][1])
-            elif c[0] == "C":
-                ys.extend(q[1] for q in c[1:4])
-        if abs(max(ys) - L) > 1e-6:
-            raise AssertionError("L=%.0f 时后片顶边 %.6f" % (L, max(ys)))
-        if abs((L - d["Y_ARM"]) - geo.ARM_DEPTH) > 1e-6:
-            raise AssertionError("L=%.0f 时腋深变了" % L)
-        if [[c[0]] + [list(q) for q in c[1:]] for c in cm[:2]] != \
-           [[c[0]] + [list(q) for q in c[1:]] for c in hem]:
-            raise AssertionError("L=%.0f 时摆弧被动了" % L)
-        detail.append("L=%.0f✓" % L)
-    return "腋深恒 %.1f，摆弧不动 ｜ %s" % (geo.ARM_DEPTH, " ".join(detail))
+    for project, make_d in cases:
+        g = _load_geo(project)
+        base = _flat(g.back_cmds(make_d(g, 800.0 if project.startswith("tang") else 825.0))[:2])
+        for L in (700.0, 800.0, 950.0):
+            d = make_d(g, L)
+            cm = g.back_cmds(d)
+            ys = []
+            for c in cm:
+                if c[0] in ("M", "L"):
+                    ys.append(c[1][1])
+                elif c[0] == "C":
+                    ys.extend(q[1] for q in c[1:4])
+            if abs(max(ys) - L) > 1e-6:
+                raise AssertionError("%s L=%.0f 后片顶边 %.6f" % (project, L, max(ys)))
+            if abs((L - d["Y_ARM"]) - g.ARM_DEPTH) > 1e-6:
+                raise AssertionError("%s L=%.0f 腋深变了" % (project, L))
+            if _flat(cm[:2]) != base:
+                raise AssertionError("%s L=%.0f 摆弧被动了" % (project, L))
+        detail.append("%s(腋深 %.1f)✓" % (project.split("/")[-1], g.ARM_DEPTH))
+    return " | ".join(detail)
 
 
 def seam_self_check():
-    sys.path.insert(0, os.path.join(WS, "tang-yuanling", "pattern"))
-    import geo
+    geo = _load_geo("tang-yuanling")
     d = geo.derive(dict(geo.CASE))
     bad = []
     for p in geo.sheet_pieces(d):
