@@ -7,6 +7,7 @@
 
 | 目录 | 角色 | 一句话 |
 |---|---|---|
+| **`hanfu-kit/`** | 出图内核 | 裁片图排版 ＋ 缝份的**唯一实现**；各子程序 `pattern/sheet.py`、`seam.py` 只是垫片 |
 | **`hanfu-studio/`** | **父程序** | 图形化版型工作台：选型 / 参数 / 预览 / 手工排料 / 组件库 / 注册 / CAD 协同。**不含几何**，出图一律调子程序的脚本；内含 `kit/`（素材包） |
 | `hanfu-cad/` | 子程序 | **对穿交半臂**（钱樟墓夹袄，11 码） |
 | `hanfu-jiexiu/` | 子程序 | **对穿交接袖**（长袖，男装 5 码） |
@@ -58,8 +59,9 @@
 2. `params` 夹具档：`HANFU_PARAMS` ＋ `HANFU_OUT` 环境变量；
 3. 子程序回传 `<产物>.pieces.json`（裁片轮廓 / 布纹 / 刀口 / 片名），父程序据此排料与出 DXF。
 
-**出图口径统一**：裁片图一律走 `sheet.write_sheet()`（`ming-gaojiaoling/pattern/sheet.py` 是母本，
-各项目拷一份），图层固定为 `OUTLINE / NOTCH / MARK / AUX_PATH / GRAIN / DIM / LABEL / BLOCK / SCALE`，
+**出图口径统一**：裁片图一律走 `sheet.write_sheet()`。实现只有一份，在 **`hanfu-kit/pattern_kit.py`**，
+各项目的 `pattern/sheet.py` 只是把它顶替成 `sheet` 的垫片（同理 `seam.py` → `hanfu-kit/pattern_seam.py`），
+**不要再往项目里拷**；改行为改 `hanfu-kit/`。图层固定为 `OUTLINE / NOTCH / MARK / AUX_PATH / GRAIN / DIM / LABEL / BLOCK / SCALE`，
 带图签与 100mm 标尺。不要手搓 polygon + 填充。
 
 ## 从哪读起

@@ -24,6 +24,7 @@ import sheet
 
 _U0 = geo.xuren_dir(geo.derive(geo.CASE))
 BASE = dict(
+    L=geo.CASE["L"],                     # 衣身长：后片长度由它派生（腋深锁死）
     P_SHIFT=geo.P_SHIFT,
     COLLAR_W=geo.COLLAR_W,
     COLLAR_SPLIT=geo.COLLAR_SPLIT,
@@ -31,8 +32,9 @@ BASE = dict(
 )
 
 # 照 ming-gaojiaoling/pattern/make.py 的口径：可被 --params 覆盖的键即 NUM_KEYS。
-# 这里只列项目里已定义、且改动后几何确实联动的四个量；
-# CASE 里的 L/NECK 等属于模板只读来源，改了后片不会跟着动，故不挂旋钮。
+# L 已从「模板只读」升级为真旋钮：后片长度由衣身长派生（geo.back_cmds），
+# 腋深锁死为人体量，摆弧不动，摆角以上整体平移 —— 前后片不会错位。
+# 其余模板量（NECK / W_HEM / X_SHLD …）仍是只读来源，暂不挂。
 SIZES = {"本案": geo.CASE}
 NUM_KEYS = dict(BASE)
 
@@ -54,12 +56,13 @@ def build(d, out):
         "底片＝ming-gaojiaoling 模板后片　｜　含缝份（接布 10／自由边 20）　mm　｜　后片不挖领",
         [
             "前片原生（中缝右边）×2：圆领＝以 PP′ 为直径的下半圆，P 沿顶边右移 %.0f，"
-            "r＝%.0f；肩/袖/腋圆角/侧缝/摆沿用模板" % (d["P_SHIFT"], r),
+            "r＝%.0f；肩/袖/腋圆角/摆沿用模板，侧缝随衣身长 %.0f 伸缩"
+            % (d["P_SHIFT"], r, d["L"]),
             "前片续衽（中缝左边）×2：左缘＝过 P′(%.1f, %.1f) 的直线（倾角 %.1f°），"
             "下端＝左缘∩下摆；面积＝½∮(x dy−y dx)＝%.1f"
             % (Pp[0], Pp[1], X["tilt_deg"], X["integral"]["area"]),
-            "后片（半·模板原样）×2：不挖后领，顶边到后中保持模板那条水平直线；"
-            "后中缝是拼幅缝，故半片 ×2，不拼成整片",
+            "后片（半·模板派生）×2：长度＝衣身长 %.0f，腋深固定 %.1f，摆弧不动；"
+            "不挖后领，后中缝是拼幅缝，故半片 ×2" % (d["L"], geo.ARM_DEPTH),
             "领条（全衣一条）×1：长＝∫ds＝2πr+2r＝%.1f，宽＝%.0f，开放不闭合；"
             "内襟＝前片镜像、内襟续衽＝续衽镜像；共 %d 片（红线十字＝刀口，绿箭头＝直丝）"
             % (cl, cw, n_pieces),
@@ -93,8 +96,9 @@ def main():
                          ensure_ascii=False))
         return
 
-    d = geo.derive(SIZES[a.size])
+    d = dict(SIZES[a.size])
     d.update({k: float(v) for k, v in p.items()})
+    d = geo.derive(d)          # 覆盖完再派生一次：腋点必须跟着新的 L 走
     info = build(d, a.out)
     info.update(size=a.size, sex=a.sex, params=p)
     print(json.dumps(info, ensure_ascii=False))

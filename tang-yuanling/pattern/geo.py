@@ -35,6 +35,44 @@ TPL = json.load(open(TPL_PATH, encoding="utf-8"))
 CASE = dict(name="本案", **{k: v for k, v in TPL["params"].items()
                             if isinstance(v, (int, float))})
 
+# ── 后片长度由衣身长决定（2026-12-05 用户口径）───────────────────────
+# 模板后片是**冻结产物**：顶边 y 恰好等于 L，腋点 = L − 腋深。
+# 这里把「腋深」当人体量锁死（不随衣长变），于是改 L 时：
+#   · 摆弧（y ≤ 摆角高度）整体不动；
+#   · 摆角以上（侧缝、腋圆角、袖底、袖口、肩线、后中上段）整体平移 ΔL。
+# 结果：后片长度 = L、腋深不变、侧缝随之加长 —— 正是「后片长度由衣身长决定」。
+_TPL_L = float(TPL["params"]["L"])
+_TPL_YARM = float(TPL["params"]["Y_ARM"])
+ARM_DEPTH = _TPL_L - _TPL_YARM          # 腋深（人体量，锁死）
+HEM_Y = float(TPL["cmds"][1][3][1])     # 摆角高度：这条线以下不随衣长动
+
+
+def shift_cmds(cmds, dy):
+    """把 y > 摆角高度的点整体平移 dy；摆弧保持不动。"""
+    out = []
+    for c in cmds:
+        if c[0] == "Z":
+            out.append(["Z"])
+            continue
+        pts = []
+        for q in c[1:]:
+            pts.append([q[0], q[1] + dy if q[1] > HEM_Y + 1e-9 else q[1]])
+        out.append([c[0]] + pts)
+    return out
+
+
+def back_cmds(d):
+    """模板后片半 → 按当前衣身长派生出的后片半（默认 L 时与原模板逐位相同）。"""
+    return shift_cmds(TPL["cmds"], float(d["L"]) - _TPL_L)
+
+
+def back_notches(d):
+    """模板刀口同样按 ΔL 平移（腋点刀口要跟着肩线走）。"""
+    dy = float(d["L"]) - _TPL_L
+    return [[q[0], q[1] + dy if q[1] > HEM_Y + 1e-9 else q[1]]
+            for q in (TPL.get("notches") or [])]
+
+
 # 用户定：领口偏小，P 沿顶边（+x）右移 3cm = 30mm。
 # P' 由对称自动左移同样距离；圆心 C 仍在前中缝上，r 与下半圆按新 |PP'| 重算。
 P_SHIFT = 30.0                       # mm
@@ -58,6 +96,10 @@ XUREN_TILT_DEG = None
 def derive(p):
     d = dict(p)
     d["HALF"] = p["W_HEM"] / 2.0 * p.get("EASE", 1.0)
+    d["Y_ARM"] = float(d["L"]) - ARM_DEPTH        # 腋点跟着衣身长走，腋深不变
+    if d["Y_ARM"] <= HEM_Y + 10.0:
+        raise ValueError("衣身长 %.1f 太短：腋点会掉到下摆以下（腋深 %.1f 是锁死的）"
+                         % (float(d["L"]), ARM_DEPTH))
     return d
 
 
@@ -108,7 +150,7 @@ def body_left_edge(d):
     取模板后片 `cmds` 里「摆角 → 腋下转直线点」那条直线段，再关于 x=0 镜像。
     返回 (A, B)：A = 摆角，B = 腋下点；方向 v = B - A 指向右上。
     """
-    cmds = TPL["cmds"]
+    cmds = back_cmds(d)
     a = b = None
     for i, c in enumerate(cmds):
         if c[0] == "C" and i + 1 < len(cmds) and cmds[i + 1][0] == "L":
@@ -140,7 +182,7 @@ def hem_curve(d, n=200):
 
     从 (0,0) 走到摆角 (-HALF, HEM_RISE)，x 单调递减。
     """
-    cmds = TPL["cmds"]
+    cmds = back_cmds(d)
     p0 = (-cmds[0][1][0], cmds[0][1][1])
     c = next(cmd for cmd in cmds if cmd[0] == "C")
     p1 = (-c[1][0], c[1][1])
@@ -373,9 +415,13 @@ def mirror_cmds(cmds):
     return out
 
 
-def back_halves():
-    """后片：模板后片半（右半）＋ 镜像的左半。返回 (right_cmds, left_cmds)。"""
-    right = TPL["cmds"]
+def back_halves(d=None):
+    """后片：模板后片半（右半，按衣身长派生）＋ 镜像的左半。
+
+    返回 (right_cmds, left_cmds)。
+    """
+    d = d if d is not None else derive(CASE)
+    right = back_cmds(d)
     return right, mirror_cmds(right)
 
 
@@ -584,7 +630,7 @@ def front_body_cmds(d, n=32):
     """
     P, Pp = neck_points(d)
     C, r = neck_circle(d)
-    right = TPL["cmds"]
+    right = back_cmds(d)
     out = [["M", list(right[0][1])]]
     for c in right[1:]:
         if c[0] == "L" and abs(c[1][1] - d["L"]) < 1e-6 and c[1][0] < 100.0:
@@ -605,7 +651,7 @@ def back_whole_points(d, n=24):
     注意：**裁片图不用它**（裁片图按半片 ×2 出，见 sheet_pieces）；
     它只给「面积／拼合示意」这类要整片量的事用。
     """
-    R, Lf = back_halves()
+    R, Lf = back_halves(d)
     a = _cmds_points(R, n)                     # (0,0) → (0,800)
     b = _cmds_points(Lf, n)                    # (0,0) → (0,800)
     return a + list(reversed(b))               # 右半上去、左半回来
@@ -749,8 +795,9 @@ def sheet_pieces(d):
     xur = [["M", list(X["outline"][0])]] + [["L", list(q)] for q in X["outline"][1:]]
     xur.append(["Z"])
 
-    back_half = [["M", list(TPL["cmds"][0][1])]]
-    for c in TPL["cmds"][1:]:
+    _bk = back_cmds(d)
+    back_half = [["M", list(_bk[0][1])]]
+    for c in _bk[1:]:
         back_half.append([c[0]] + ([list(q) for q in c[1:]] if c[0] != "Z" else []))
 
     return [_with_seam(p) for p in [
@@ -764,7 +811,7 @@ def sheet_pieces(d):
              edge_kind=_ek_body(_mx(front)),
              notches=[[0.0, 0.0], [round(P[0], 4), round(P[1], 4)]]
                      + [[round(q[0], 4), round(q[1], 4)]
-                        for q in (TPL.get("notches") or []) if abs(q[0]) > 1e-9],
+                        for q in back_notches(d) if abs(q[0]) > 1e-9],
              marks=[],
              dims=[("L", [0.0, 0.0], [0.0, d["L"]], "后中长 %.0f" % d["L"])],
              note="外襟衣身；左缘＝前中缝"),
@@ -781,8 +828,8 @@ def sheet_pieces(d):
         dict(name="后片（半·模板原样）", qty=2, cmds=back_half,
              grain=list(TPL.get("grain") or [0, 1]), edge_kind=_ek_body(_mx(front)),
              notches=[[round(q[0], 4), round(q[1], 4)]
-                      for q in (TPL.get("notches") or [])],
+                      for q in back_notches(d)],
              marks=[],
              dims=[("L", [0.0, 0.0], [0.0, d["L"]], "后中长 %.0f" % d["L"])],
-             note="模板原样；×2 镜像"),
+             note="模板后片半＋衣身长派生（摆弧不动、腋深锁死）；×2 镜像"),
     ]]

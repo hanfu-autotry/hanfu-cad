@@ -28,7 +28,7 @@
 
 ### 裁片图统一出图口径
 
-`sheet.write_sheet()`（母本 `ming-gaojiaoling/pattern/sheet.py`，各项目拷一份）：自动排版、
+`sheet.write_sheet()`（唯一实现在仓库根 `hanfu-kit/pattern_kit.py`，各项目 `pattern/sheet.py` 是垫片）：自动排版、
 图层固定 `OUTLINE / NOTCH / MARK / AUX_PATH / GRAIN / DIM / LABEL / BLOCK / SCALE`、
 带图签与 100mm 标尺。**不要手搓 polygon + 填充**（老版型陆续改成这套）。
 
