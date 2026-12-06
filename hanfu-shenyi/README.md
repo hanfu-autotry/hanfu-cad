@@ -109,6 +109,23 @@ HANFU_PARAMS='{"L_BODY":700,"JS":200}' python pattern/build_v1b.py   # 换旋钮
 
 > V4B 表示例图：`pattern/古制过渡-襦_成衣平铺.png`、`pattern/古制过渡-襦_领口放大.png`；出图产物 `pattern/深衣_V4_新领口.svg/.pieces.json`。
 
+### V4C（四块布·V1B 基座 ＋ V4 上领 ＋ 裳，2026-12-06）
+
+同一个 studio 条目 `shenyiv4` 的第三个夹具（脚本 `pattern/build_v4c.py`，`run.scripts.V4C` 选它）。
+
+- **基座**：V1B 的四块布双长 —— 内侧 2 幅（|x| ≤ 500）通高 2×衣身长；外侧 2 幅只有 2×接袖长，
+  四块共用一条折线（肩线），台阶在 x＝±500、y＝衣身长±接袖长。默认取文物基准 825 / 313。
+- **开领**：V4B 的 arc_po 口径 —— 襟缘 P(±领口宽/2, 肩线) → O(0,0)；上领路线 H→F→P；
+  续衽＝三角形 O–H–F ×2；领条长 ＝ 2×(|HF|+|FP|) ＋ 开领宽，直条另裁。
+- **裳**：另裁一条，长 ＝ 外襟段 ＋ 后片段 ＋ 内襟段（默认 2778.4），高量在幅宽上。
+- **三项附加产物**（`pieces_post` / `extras` 都按号型分派，只有 V4C 走这三个脚本）：
+  | 产物 | 脚本 | 内容 |
+  |---|---|---|
+  | 分片 DXF | `pattern/build_pieces_v4c.py` → `pattern/export_dxf.py` | 内侧布×2、外侧布×2、领条、裳、续衽×2，每片 CUT 毛样＋NET 净样 |
+  | 整衣 DXF | `pattern/export_dxf_whole_v4c.py` | 台阶外轮廓一条闭合线 ＋ 拼幅缝/折线/襟缘 ＋ 领条·裳·续衽另裁片 |
+  | 对照图 | `pattern/make_cmp_v4c.py` | 与 V1B 同基准同比例两行对照（同底子，差别只在领与裳） |
+- 与 V4/V4B 的差别：这两者走 `build_pieces_v4.py`（上衣段＋裳段），V4C 是四块布，**不能混用**。
+
 ## 领条算法（唯一来源：`pattern/collar.py`）
 
 V1 / V2 / V3 与默认裁法的 `hanfu-zhidui` **共用同一套领条几何**，公式集中在 `pattern/collar.py`：

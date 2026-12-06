@@ -23,13 +23,14 @@ def render(svg, png, scale=1.0):
     open(tmp, "w", encoding="utf-8").write(
         '<!doctype html><meta charset="utf-8">'
         '<style>html,body{margin:0;padding:0;background:#fff}svg{display:block}</style>' + src)
-    if os.path.exists(png):
-        os.remove(png)
+    # ★ 先渲到临时文件，成功才替换目标：截图失败时**不许动旧图**
+    #   （旧版是先 os.remove(png) 再截图，Edge 无头在本机产不出文件时会把交付图吃掉）
+    tmp_png = "%s.%d.tmp.png" % (png, os.getpid())
     _prof = os.path.join(tempfile.gettempdir(), "hanfu_edge_profile")   # 独立 profile；放系统临时目录，别把 Cookies 留在仓里
     subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars",
                     "--user-data-dir=" + _prof,
                     "--default-background-color=FFFFFFFF",
-                    "--screenshot=" + os.path.abspath(png),
+                    "--screenshot=" + os.path.abspath(tmp_png),
                     "--window-size=%d,%d" % (W, H),
                     "file:///" + tmp.replace("\\", "/")],
                    check=True, capture_output=True, timeout=180)
@@ -37,18 +38,21 @@ def render(svg, png, scale=1.0):
         os.remove(tmp)
     except OSError:
         pass
-    # Edge headless 截图高度会带 6~7% 误差（标题栏/边距）→ 强制按 viewBox 比例重采样
-    if os.path.exists(png):
+    ok = os.path.exists(tmp_png)
+    if ok:
+        # Edge headless 截图高度会带 6~7% 误差（标题栏/边距）→ 强制按 viewBox 比例重采样
         try:
             from PIL import Image
-            im = Image.open(png)
+            im = Image.open(tmp_png)
             if im.size != (W, H):
                 im = im.resize((W, H), Image.LANCZOS)
-                im.save(png)
+                im.save(tmp_png)
         except Exception as e:
             print("  重采样跳过：", e)
-    print("  %s %-28s %dx%d" % ("✓" if os.path.exists(png) else "✗",
+        os.replace(tmp_png, png)
+    print("  %s %-28s %dx%d" % ("✓" if ok else "✗（旧图保留）",
                                 os.path.basename(png), W, H))
+    return ok
 
 
 def main():

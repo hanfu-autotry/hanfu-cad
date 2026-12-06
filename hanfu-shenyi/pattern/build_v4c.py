@@ -622,7 +622,12 @@ json.dump({
                  "Y_OUT_LO": Y_OUT_LO, "Y_OUT_HI": Y_OUT_HI, "Y_ARM": Y_ARM,
                  "SLIT_HALF": SLIT_HALF, "FAB_W": FAB_W,
                  "COLLAR_W": COLLAR_W, "H_X": _H_PT[0],
-                 "F_PT": list(_F_PT), "LEAD_LEN": _LEAD_LEN},
+                 "F_PT": list(_F_PT), "LEAD_LEN": _LEAD_LEN,
+                 # 裁片/整衣 DXF 用的派生量（build_pieces_v4c / export_dxf_whole_v4c 只读不重算）
+                 "SHANG_L": SHANG_L, "SHANG_H": SHANG_H,
+                 "SEG_F": _SEG_F, "SEG_B": _SEG_B, "XC": _XC,
+                 "H_PT": list(_H_PT), "P_PT": list(_P_PT),
+                 "SA": dict(seam=SEAM_SA, hem=HEM_SA, cuff=CUFF_SA)},
     "canvas": [CANVAS_W, TOTAL_H],
     "pieces": [{"name": p["name"], "qty": p["qty"], "ox": p["_ox"], "oy": p["_oy"],
                 "box": list(p["_box"]), "cmds": p["cmds"], "grain": list(p["grain"]),

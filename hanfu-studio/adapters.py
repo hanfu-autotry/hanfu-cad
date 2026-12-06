@@ -610,6 +610,11 @@ def _pieces_post_of(spec, size):
     return post
 
 
+def _extra_script(ex, size=None):
+    """附加产物默认一个脚本；条目可写 scripts[号型] 覆盖（同族不同基座用不同导出脚本）。"""
+    return (ex.get("scripts") or {}).get(size) or ex["script"]
+
+
 def extras_for(spec, size=None):
     """该号型适用的附加产物：条目可用 skip_sizes 声明例外。
     例：shenyiv4 的 V4C 是 V1B 基座，还没有裁片/整衣脚本，就不该把 V4/V4B 那套拨给它。"""
@@ -1155,7 +1160,7 @@ def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease
         # 整衣 DXF（方案 B：一条连续外轮廓 + 标注）——同一套参数再跑整衣脚本
         ex = next((e for e in extras_for(spec, size) if e["id"] == "whole_dxf"), None)
         if ex:
-            whole = os.path.join(proj, ex["script"])
+            whole = os.path.join(proj, _extra_script(ex, size))
             env2 = dict(env)
             env2["HANFU_OUT"] = os.path.join(outdir, "整衣_%s.dxf" % size)
             _run([PY, whole], cwd=os.path.dirname(whole), env=env2,
@@ -1502,7 +1507,7 @@ def run_extra(pid, extra_id, size=None, overrides=None):
         if any(e["id"] == extra_id for e in (spec.get("extras") or [])):
             raise KeyError("号型 %s 暂不适用该产物：%s" % (size, extra_id))
         raise KeyError("这个版型没有产物：%s" % extra_id)
-    script = os.path.join(proj, ex["script"])
+    script = os.path.join(proj, _extra_script(ex, size))
     env = child_env()
     if spec["run"]["kind"] == "params" and size:
         params = dict(spec["run"]["fixtures"].get(size, {}))
@@ -1551,6 +1556,8 @@ def run_extra(pid, extra_id, size=None, overrides=None):
                     files.append(j["png"])
                 if j.get("dxf"):
                     files.append(j["dxf"])
+                if j.get("svg"):
+                    files.append(j["svg"])
             except Exception:
                 pass
     log("extra.ok", pid=pid, extra=extra_id, size=size, files=len(files),

@@ -582,7 +582,7 @@
    "pieces_post": {
     "V4": "pattern/build_pieces_v4.py",
     "V4B": "pattern/build_pieces_v4.py",
-    "V4C": null
+    "V4C": "pattern/build_pieces_v4c.py"
    },
    "run": {
     "kind": "params",
@@ -710,28 +710,25 @@
      "id": "pieces_dxf",
      "label": "分片 DXF（每片 CUT 毛样 + NET 净样）",
      "script": "pattern/export_dxf.py",
-     "note": "吃 pieces_post 生成的 pieces.json：上衣/裳/领片（V4B 另加续衽×2），CUT 层毛样、NET 层净样条带；无参时自动找产物目录里的 *.pieces.json",
-     "skip_sizes": [
-      "V4C"
-     ]
+     "note": "吃 pieces_post 生成的 pieces.json：4 块布 ＋ 领条 ＋ 裳 ＋ 续衽×2（V4C）／上衣·裳·领片·续衽（V4/V4B），CUT 层毛样、NET 层净样"
     },
     {
      "id": "whole_dxf",
      "label": "整衣 DXF（方案B：一条连续外轮廓+标注）",
      "script": "pattern/export_dxf_whole.py",
-     "note": "整衣铺开一片：裳段 + 上衣段（水平对折）；前中开口贯通到摆；收褶不画、只进标注；预览 PNG 同步出",
-     "skip_sizes": [
-      "V4C"
-     ]
+     "scripts": {
+      "V4C": "pattern/export_dxf_whole_v4c.py"
+     },
+     "note": "V4/V4B：裳段 + 上衣段（水平对折）；V4C：四块布双长的台阶轮廓 + 领条/裳/续衽另裁片"
     },
     {
      "id": "cmp",
-     "label": "仅 ③ 平铺（V2/V3 同比例对照）",
+     "label": "仅 ③ 平铺同比例对照",
      "script": "pattern/make_cmp.py",
-     "note": "只画平铺那一节，是附加对照，不是全部产物",
-     "skip_sizes": [
-      "V4C"
-     ]
+     "scripts": {
+      "V4C": "pattern/make_cmp_v4c.py"
+     },
+     "note": "V4/V4B：V2/V3 同比例对照；V4C：与 V1B 同基准同比例对照（同一副底子，差别只在领与裳）"
     }
    ],
    "product": "①材料 ②制作(对折/折起/剪开/压边) ③平铺 ④领条 —— 由脚本一次画全；导出另含整衣 DXF",
