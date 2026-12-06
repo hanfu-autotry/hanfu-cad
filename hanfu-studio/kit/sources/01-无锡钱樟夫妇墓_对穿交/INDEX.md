@@ -39,7 +39,7 @@
 | `官图/18_20200424164317023.jpg` | hanfu-cad | `hanfu-cad/sources/silk/raw/18_20200424164317023.jpg` |
 | `官图/19_20200424164323476.jpg` | hanfu-cad | `hanfu-cad/sources/silk/raw/19_20200424164323476.jpg` |
 
-## 打版草稿（6 个）
+## 打版草稿（5 个）
 
 - 能否当锚定：**NO** ｜ 用法：他人打版过程/手绘；只作方法参考，作者自注数据不可当锚定
 
@@ -50,6 +50,5 @@
 | `打版草稿/gpf0tgjhsrj21400u07wi.jpg` | hanfu-cad | `hanfu-cad/sources/weibo/gpf0tgjhsrj21400u07wi.jpg` |
 | `打版草稿/gpf0tis3x0j20mjcmp1l1.jpg` | hanfu-cad | `hanfu-cad/sources/weibo/gpf0tis3x0j20mjcmp1l1.jpg` |
 | `打版草稿/gpf0tjv6ctj20u00u0npd.jpg` | hanfu-cad | `hanfu-cad/sources/weibo/gpf0tjv6ctj20u00u0npd.jpg` |
-| `打版草稿/kz_r1.jpg` | hanfu-cad | `hanfu-cad/sources/weibo/kz_r1.jpg` |
 
 > 出处与 sha1：`../MANIFEST.csv`；投放新素材：`../intake/README.md`

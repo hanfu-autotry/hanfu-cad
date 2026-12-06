@@ -137,6 +137,7 @@
    "build.py",
    "export_dxf.py",
    "make.py",
+   "seam.py",
    "sizing.py"
   ],
   "verification": [

@@ -10,11 +10,11 @@
   "kind": "params",
   "fixtures": {
    "V3": {
-    "L_BODY": 195.0,
-    "GARMENT_L": 770.0,
+    "L_BODY": 195,
+    "GARMENT_L": 770,
     "N_SHANG": 4,
-    "NECK_W": 160.0,
-    "COLLAR_W": 30.0
+    "NECK_W": 160,
+    "COLLAR_W": 30
    }
   }
  },
@@ -89,7 +89,7 @@
   "reference": [
    {
     "name": "剪裁图对照（幅数/前中开口/领条）",
-    "cmd": "（harness 量图：kit/sources/02-深衣_古制/剪裁与平铺/fig_深衣型矩领_剪裁与平铺.jpg）",
+    "cmd": "（harness 量图：hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/fig_深衣型矩领_剪裁与平铺.jpg）",
     "where": "hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/",
     "last": "2 段（上衣段 390 + 裳段 575）、裳 4 幅一条带左右折、领口宽 160 / 领条宽 30（古制统一算法）"
    }
@@ -102,21 +102,24 @@
   "pattern": [
    "build.py",
    "build_pieces_shenyi.py",
+   "build_pieces_v4.py",
    "build_shenyi.py",
+   "build_v1b.py",
    "build_v3.py",
+   "build_v4.py",
+   "build_v4c.py",
    "collar.py",
    "export_dxf.py",
    "export_dxf_whole.py",
    "export_dxf_whole_v1.py",
    "make_cmp.py",
-   "preview.py"
+   "preview.py",
+   "seam.py"
   ],
   "verification": []
  },
  "docs": [
   "README.md",
-  "archive/V1_原始直领交襟衣_定稿/STATUS.md",
-  "archive/V2_深衣型矩领_定稿/README.md",
   "verification/形制核对表.md",
   "直交一体_盲区解说.md"
  ],

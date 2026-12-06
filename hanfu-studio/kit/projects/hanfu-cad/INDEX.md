@@ -10,6 +10,7 @@
 | 版型/出图 | `hanfu-cad/pattern/build.py` |
 | 版型/出图 | `hanfu-cad/pattern/export_dxf.py` |
 | 版型/出图 | `hanfu-cad/pattern/make.py` |
+| 版型/出图 | `hanfu-cad/pattern/seam.py` |
 | 版型/出图 | `hanfu-cad/pattern/sizing.py` |
 | 闸门 | `hanfu-cad/verification/fit.py` |
 | 闸门 | `hanfu-cad/verification/overlay.py` |

@@ -14,7 +14,7 @@
   {
    "id": "case",
    "label": "试验本案",
-   "note": "以厂商基准半臂 L770 为底逐步构造：P₁/P₂ 解析 → VP=50 → P₁P₂ 60° 弧作新领口 → 上领子等高 30mm 连续竖起（A 在 P₁ 右上方）→ 领子按衣片分三块 → 根据共边做成一条带状（三段沿 P₁A / P₁′A′ 相接、两端分开首尾不接、不自交）"
+   "note": "以厂商基准半臂 L770 为底逐步构造：P₁/P₂ 解析 → VP=50 → P₁P₂ 60° 弧作新领口 → 上领子等高 30mm 连续竖起（A 在 P₁ 右上方）→ 领子按衣片分三块 → 根据共边做成一条带状（三段沿 P₁A / P₁′A′ 相接、两端分开首尾不接、不自交）→ 另附门襟缘边 ×2（沿门襟边 V→H 内偏 30mm 等宽带，宽＝后领条宽 COLLAR_H，布纹沿条长）"
   }
  ],
  "mode_kind": null,
@@ -24,7 +24,7 @@
  "knobs": [],
  "extras": [],
  "gates": {
-  "fab_w": 600.0,
+  "fab_w": 600,
   "max_panels": 4,
   "min_radius": 10,
   "invariants": [
@@ -62,6 +62,7 @@
    "geo.py",
    "make.py",
    "save_template.py",
+   "seam.py",
    "sheet.py",
    "step1.py",
    "step2.py",

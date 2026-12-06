@@ -10,6 +10,7 @@
 | 版型/出图 | `shiyan-shuling/pattern/geo.py` |
 | 版型/出图 | `shiyan-shuling/pattern/make.py` |
 | 版型/出图 | `shiyan-shuling/pattern/save_template.py` |
+| 版型/出图 | `shiyan-shuling/pattern/seam.py` |
 | 版型/出图 | `shiyan-shuling/pattern/sheet.py` |
 | 版型/出图 | `shiyan-shuling/pattern/step1.py` |
 | 版型/出图 | `shiyan-shuling/pattern/step2.py` |

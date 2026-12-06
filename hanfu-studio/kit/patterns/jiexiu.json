@@ -150,6 +150,7 @@
    "export_dxf.py",
    "make.py",
    "preview.py",
+   "seam.py",
    "sizing.py"
   ],
   "verification": [

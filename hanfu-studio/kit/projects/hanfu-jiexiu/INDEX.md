@@ -13,6 +13,7 @@
 | 版型/出图 | `hanfu-jiexiu/pattern/export_dxf.py` |
 | 版型/出图 | `hanfu-jiexiu/pattern/make.py` |
 | 版型/出图 | `hanfu-jiexiu/pattern/preview.py` |
+| 版型/出图 | `hanfu-jiexiu/pattern/seam.py` |
 | 版型/出图 | `hanfu-jiexiu/pattern/sizing.py` |
 | 闸门 | `hanfu-jiexiu/verification/fit.py` |
 | 闸门 | `hanfu-jiexiu/verification/overlay.py` |

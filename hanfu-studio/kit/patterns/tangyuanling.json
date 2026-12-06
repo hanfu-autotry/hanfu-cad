@@ -23,6 +23,14 @@
  ],
  "knobs": [
   {
+   "key": "L",
+   "label": "衣身长（后中）",
+   "min": 620,
+   "max": 1000,
+   "step": 5,
+   "unit": "mm"
+  },
+  {
    "key": "P_SHIFT",
    "label": "领口点右移",
    "min": 0,
@@ -57,7 +65,7 @@
  ],
  "extras": [],
  "gates": {
-  "fab_w": 600.0,
+  "fab_w": 600,
   "max_panels": 4,
   "min_radius": 10,
   "invariants": [],
@@ -77,6 +85,7 @@
   "pattern": [
    "geo.py",
    "make.py",
+   "seam.py",
    "sheet.py",
    "step1.py",
    "step2.py",

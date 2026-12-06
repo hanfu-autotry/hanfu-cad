@@ -97,13 +97,13 @@
  ],
  "extras": [],
  "gates": {
-  "fab_w": 600.0,
+  "fab_w": 600,
   "max_panels": 4,
   "min_radius": 10,
   "invariants": [
    {
     "name": "slit",
-    "width": 274.0,
+    "width": 274,
     "note": "前中开口 274 贯通（＝续衽越中 137 ×2）；前片轮廓上应有 x=±137"
    },
    {
@@ -132,19 +132,21 @@
  },
  "scripts": {
   "pattern": [
-   "assembly.py",
-   "check.py",
+   "docfig.py",
    "export_dxf.py",
    "flat.py",
    "geo.py",
    "make.py",
+   "seam.py",
    "sheet.py",
+   "step_doc.py",
    "verify.py"
   ],
   "verification": []
  },
  "docs": [
-  "使用说明.md"
+  "使用说明.md",
+  "构造分步图说.md"
  ],
  "subject": "05-明制高交领（高交领·默认）_默认"
 }

@@ -7,7 +7,8 @@
 手写的那几份（README / 02 许愿 / 03 逆向 / 04 口径 / 05 接口）不在这里生成，避免被覆盖。
 
 素材库的**对象清单**可编辑：`kit/sources/subjects.json`。
-新建了版型时本脚本会自动补一个对象目录（"新建的归新建"）；
+新建了版型时本脚本会自动在清单里补一条（"新建的归新建"），但**不会**为没有素材的
+对象建空目录 —— 只有投了图、或写了匹配规则，才落 `<对象>/<类型>/`。
 你只要给该对象加匹配规则，或把图投到 `sources/intake/`。
 
 用法：python kit/scripts/build_kit.py
@@ -128,8 +129,6 @@ def classify(subjects, rel):
 def sync_sources(ws, pats, subjects):
     import shutil
     root = ensure("sources")
-    for s in subjects:
-        os.makedirs(os.path.join(root, s["id"]), exist_ok=True)
     os.makedirs(os.path.join(root, PENDING), exist_ok=True)
     os.makedirs(os.path.join(root, "intake"), exist_ok=True)
     rows = [("subject", "type", "file", "project", "origin_path", "note", "anchor_ok", "kb", "sha1")]
@@ -151,7 +150,7 @@ def sync_sources(ws, pats, subjects):
                             or os.path.getmtime(dp) < os.path.getmtime(sp)):
                         shutil.copy2(sp, dp)
                     total += 1
-                    rows.append(("_来源清单", "清单/说明", f, proj, rel_ws(sp, ws),
+                    rows.append(("_来源清单", proj, f, proj, rel_ws(sp, ws),
                                  "项目自带的来源清单与说明（不是素材本体）", "META",
                                  "%.0f" % (os.path.getsize(sp) / 1024.0), _sha1(sp)))
                     continue
@@ -168,9 +167,39 @@ def sync_sources(ws, pats, subjects):
                 rows.append((sid, typ, f, proj, rel_ws(sp, ws), note, anchor,
                              "%.0f" % (os.path.getsize(sp) / 1024.0), _sha1(sp)))
 
+    # 手工投放在 kit/sources 里的素材（不来自任何项目的 sources/）：也要登记，否则无出处、无 sha1。
+    _IMG = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".pdf")
+    known = set((r[0], r[1], r[2]) for r in rows[1:])
+    for s in subjects:
+        sdir = os.path.join(root, s["id"])
+        if not os.path.isdir(sdir):
+            continue
+        for typ in sorted(os.listdir(sdir)):
+            tdir = os.path.join(sdir, typ)
+            if not os.path.isdir(tdir) or typ == "intake":
+                continue
+            for f in sorted(os.listdir(tdir)):
+                sp = os.path.join(tdir, f)
+                if not os.path.isfile(sp) or os.path.splitext(f)[1].lower() not in _IMG:
+                    continue
+                if (s["id"], typ, f) in known:
+                    continue
+                anchor, note = TYPE_NOTE.get(typ, ("NO", ""))
+                tree.setdefault(s["id"], {}).setdefault(typ, []).append(
+                    (f, "kit", "", anchor))
+                rows.append((s["id"], typ, f, "kit", rel_ws(sp, ws),
+                             (note + "｜" if note else "") + "kit 内直接存放，未经项目 sources/ 复现",
+                             anchor, "%.0f" % (os.path.getsize(sp) / 1024.0), _sha1(sp)))
+                total += 1
+
     for s in subjects:
         sid = s["id"]
         d = os.path.join(root, sid)
+        # 空对象（无素材且无匹配规则）不建目录：以前每个新登记版型都留一个「（暂无素材）」空壳。
+        if not tree.get(sid) and not s.get("rules"):
+            if os.path.isdir(d) and set(os.listdir(d)) <= {"INDEX.md"}:
+                shutil.rmtree(d)
+            continue
         L = ["# %s" % sid, "",
              "- 这个参考是什么：%s" % s.get("note", ""),
              "- 喂给哪些版型：%s" % ("、".join("`%s`" % x for x in (s.get("feeds") or []) or ["—"])),
@@ -185,9 +214,11 @@ def sync_sources(ws, pats, subjects):
                   "- 能否当锚定：**%s** ｜ 用法：%s" % (anchor, note), "",
                   "| 文件 | 来自 | 原始路径 |", "|---|---|---|"]
             for f, proj, rel, _a in items:
-                L.append("| `%s/%s` | %s | `%s/sources/%s` |" % (typ, f, proj, proj, rel))
+                src = "`%s/sources/%s`" % (proj, rel) if rel else "`（kit 内直接存放）`"
+                L.append("| `%s/%s` | %s | %s |" % (typ, f, proj, src))
             L.append("")
         L.append("> 出处与 sha1：`../MANIFEST.csv`；投放新素材：`../intake/README.md`")
+        os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "INDEX.md"), "w", encoding="utf-8").write("\n".join(L))
 
     alive = set(p["id"] for p in pats)
@@ -404,7 +435,8 @@ def main():
     for s in subjects:
         sid = s["id"]
         parts = ["%s %d 个" % (t, len(v)) for t, v in sorted(tree.get(sid, {}).items())]
-        L += ["## %s" % sid, "",
+        head = "## %s" % sid if parts else "## %s（暂无素材 · 未建目录）" % sid
+        L += [head, "",
               "- %s" % s.get("note", ""),
               "- 喂给：%s" % ("、".join(s.get("feeds") or []) or "—"),
               "- 类型：%s" % ("；".join(parts) or "暂无")]
@@ -413,7 +445,6 @@ def main():
         L.append("")
     open(os.path.join(KIT, "sources-索引.md"), "w", encoding="utf-8").write("\n".join(L))
 
-    ensure("out")
     print(json.dumps({"kit": KIT, "patterns": len(pats), "sources": n_src,
                       "subjects": [s["id"] for s in subjects], "new_subjects": added},
                      ensure_ascii=False))

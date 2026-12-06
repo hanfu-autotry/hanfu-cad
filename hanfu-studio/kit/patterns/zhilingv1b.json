@@ -1,0 +1,125 @@
+{
+ "id": "zhilingv1b",
+ "label": "原始直领交襟衣 V1B（双长）",
+ "cut": "古制",
+ "project": "hanfu-shenyi",
+ "project_dir": "hanfu-shenyi",
+ "script": "pattern/build_v1b.py",
+ "script_exists": true,
+ "run": {
+  "kind": "params",
+  "fixtures": {
+   "V1B": {
+    "L_BODY": 825,
+    "JS": 313,
+    "NECK_W": 160,
+    "COLLAR_W": 30
+   }
+  }
+ },
+ "modes": [
+  {
+   "id": "V1B",
+   "label": "V1B（衣身 825 ／ 接袖 313）",
+   "note": "文物基准（与 hanfu-zhidui 同一基准）：衣身长＝825（中缝长）；接袖长＝袖根 313（825 − 腋点 512，袖底正落腋点）；幅宽锁死 500、通袖仍 2000"
+  }
+ ],
+ "mode_kind": "fixture",
+ "ease": null,
+ "knobs": [
+  {
+   "key": "L_BODY",
+   "label": "衣身长（内侧布，＝中缝长）",
+   "min": 400,
+   "max": 900,
+   "step": 4,
+   "unit": "mm"
+  },
+  {
+   "key": "JS",
+   "label": "接袖长（＝袖根长，控外侧布与袖口高）",
+   "min": 100,
+   "max": 500,
+   "step": 1,
+   "unit": "mm"
+  },
+  {
+   "key": "NECK_W",
+   "label": "领口宽",
+   "min": 80,
+   "max": 240,
+   "step": 10,
+   "unit": "mm"
+  },
+  {
+   "key": "COLLAR_W",
+   "label": "领条宽（＝立起高）",
+   "min": 20,
+   "max": 60,
+   "step": 5,
+   "unit": "mm"
+  }
+ ],
+ "extras": [],
+ "gates": {
+  "fab_w": 500,
+  "max_panels": 4,
+  "min_radius": 10,
+  "invariants": [
+   {
+    "name": "panels",
+    "n": 4,
+    "fab_w": 500
+   },
+   {
+    "name": "slit",
+    "width": 160
+   },
+   {
+    "name": "piece_names",
+    "expect": [
+     "内侧布",
+     "外侧布",
+     "领条"
+    ]
+   }
+  ],
+  "reference": [
+   {
+    "name": "三步图对照",
+    "cmd": "（harness 量图：hanfu-studio/kit/sources/03-原始直领交襟衣_古制/三步图/fig_原始直领交襟衣_三步.png）",
+    "where": "hanfu-studio/kit/sources/03-原始直领交襟衣_古制/三步图/",
+    "last": "前中开口 160 贯通、领条＝平行弦的等带宽 30（立起≡带宽）"
+   }
+  ],
+  "parent": null,
+  "delta": {},
+  "seam_ledger": []
+ },
+ "scripts": {
+  "pattern": [
+   "build.py",
+   "build_pieces_shenyi.py",
+   "build_pieces_v4.py",
+   "build_shenyi.py",
+   "build_v1b.py",
+   "build_v3.py",
+   "build_v4.py",
+   "build_v4c.py",
+   "collar.py",
+   "export_dxf.py",
+   "export_dxf_whole.py",
+   "export_dxf_whole_v1.py",
+   "make_cmp.py",
+   "preview.py",
+   "seam.py"
+  ],
+  "verification": []
+ },
+ "docs": [
+  "README.md",
+  "verification/形制核对表.md",
+  "直交一体_盲区解说.md"
+ ],
+ "subject": "11-原始直领交襟衣 V1B（双长）_古制"
+}

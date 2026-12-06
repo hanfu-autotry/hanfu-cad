@@ -9,6 +9,7 @@
 |---|---|
 | 版型/出图 | `tang-yuanling/pattern/geo.py` |
 | 版型/出图 | `tang-yuanling/pattern/make.py` |
+| 版型/出图 | `tang-yuanling/pattern/seam.py` |
 | 版型/出图 | `tang-yuanling/pattern/sheet.py` |
 | 版型/出图 | `tang-yuanling/pattern/step1.py` |
 | 版型/出图 | `tang-yuanling/pattern/step2.py` |

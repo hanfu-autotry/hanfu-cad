@@ -7,15 +7,17 @@
 
 | 用途 | 脚本 |
 |---|---|
-| 版型/出图 | `ming-gaojiaoling/pattern/assembly.py` |
-| 版型/出图 | `ming-gaojiaoling/pattern/check.py` |
+| 版型/出图 | `ming-gaojiaoling/pattern/docfig.py` |
 | 版型/出图 | `ming-gaojiaoling/pattern/export_dxf.py` |
 | 版型/出图 | `ming-gaojiaoling/pattern/flat.py` |
 | 版型/出图 | `ming-gaojiaoling/pattern/geo.py` |
 | 版型/出图 | `ming-gaojiaoling/pattern/make.py` |
+| 版型/出图 | `ming-gaojiaoling/pattern/seam.py` |
 | 版型/出图 | `ming-gaojiaoling/pattern/sheet.py` |
+| 版型/出图 | `ming-gaojiaoling/pattern/step_doc.py` |
 | 版型/出图 | `ming-gaojiaoling/pattern/verify.py` |
 
 ## 项目自带文档
 
 - `ming-gaojiaoling/使用说明.md`
+- `ming-gaojiaoling/构造分步图说.md`

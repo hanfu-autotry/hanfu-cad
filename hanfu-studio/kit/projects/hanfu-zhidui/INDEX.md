@@ -10,6 +10,7 @@
 | 版型/出图 | `hanfu-zhidui/pattern/flat.py` |
 | 版型/出图 | `hanfu-zhidui/pattern/geo.py` |
 | 版型/出图 | `hanfu-zhidui/pattern/make.py` |
+| 版型/出图 | `hanfu-zhidui/pattern/seam.py` |
 | 版型/出图 | `hanfu-zhidui/pattern/sheet.py` |
 | 版型/出图 | `hanfu-zhidui/pattern/step1.py` |
 | 版型/出图 | `hanfu-zhidui/pattern/step2.py` |
