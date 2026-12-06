@@ -33,8 +33,8 @@ def main(only=None):
                     fails += 1
                     A.log_exc("selftest.fail", e, pid=pid, size=size, sex=sex, stage="build")
         first_sizes = list(p["sizes"].values())[0]
-        for ex in p.get("extras", []):
-            for size in first_sizes:
+        for size in first_sizes:
+            for ex in A.extras_for(p, size):
                 try:
                     r = A.run_extra(pid, ex["id"], size, {})
                     if not r["files"]:

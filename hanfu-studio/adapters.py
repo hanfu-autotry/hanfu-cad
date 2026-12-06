@@ -361,8 +361,10 @@ def _catalog_signature():
     for p in reg["patterns"]:
         proj = os.path.join(reg["workspace"], p["project"])
         files = [os.path.join(proj, p["script"])]
-        if p.get("pieces_post"):
-            files.append(os.path.join(proj, p["pieces_post"]))
+        post = p.get("pieces_post")
+        for one in ([post] if isinstance(post, str) else list((post or {}).values())):
+            if one:
+                files.append(os.path.join(proj, one))
         sig.append([p["id"], p["cut"],
                     [round(os.path.getmtime(f), 3) if os.path.exists(f) else 0 for f in files]])
     return json.dumps(sig, ensure_ascii=False, sort_keys=True)
@@ -592,6 +594,27 @@ def projects():
 
 # ── 注册版型：父程序登记"已有的版型程序"，不复制源码 ────────────────
 _ALLOWED_PH = {"sex", "size", "out", "profile", "ease"}
+
+
+def _script_of(spec, size):
+    """条目默认一个脚本；个别夹具可覆盖（run.scripts[号型]），用于同族不同基座的变体。"""
+    run = spec.get("run") or {}
+    return (run.get("scripts") or {}).get(size) or spec["script"]
+
+
+def _pieces_post_of(spec, size):
+    """pieces_post 默认一个脚本；也可写成 {号型: 脚本或 null}，null＝该号型不产裁片。"""
+    post = spec.get("pieces_post")
+    if isinstance(post, dict):
+        return post.get(size)
+    return post
+
+
+def extras_for(spec, size=None):
+    """该号型适用的附加产物：条目可用 skip_sizes 声明例外。
+    例：shenyiv4 的 V4C 是 V1B 基座，还没有裁片/整衣脚本，就不该把 V4/V4B 那套拨给它。"""
+    return [e for e in (spec.get("extras") or [])
+            if not (size and size in (e.get("skip_sizes") or []))]
 
 
 def pattern_probe(rec):
@@ -949,7 +972,7 @@ def probe_params(pid, size, sex="女", profile=None, ease=None):
         return dict(_PROBE_CACHE[key])
     ws = ws_root()
     proj = os.path.join(ws, spec["project"])
-    script = os.path.join(proj, spec["script"])
+    script = os.path.join(proj, _script_of(spec, size))
     args = _probe_args(spec, sex, size, profile, ease)
     t0 = time.time()
     r = _run([PY, script] + args, cwd=proj, env=child_env(), capture_output=True,
@@ -1005,7 +1028,7 @@ def build_svg(pid, size, sex="女", overrides=None, use_cache=True, profile=None
     spec = spec_of(pid)
     ws = ws_root()
     proj = os.path.join(ws, spec["project"])
-    script = os.path.join(proj, spec["script"])
+    script = os.path.join(proj, _script_of(spec, size))
     if not os.path.exists(script):
         raise FileNotFoundError("脚本不存在：%s" % script)
 
@@ -1058,7 +1081,7 @@ def build_svg(pid, size, sex="女", overrides=None, use_cache=True, profile=None
             log("export.fail", pid=pid, size=size, rc=r.returncode,
                 stderr=(r.stderr or "")[-600:])
             raise RuntimeError("脚本失败：%s" % (r.stderr or r.stdout)[-500:])
-        post = spec.get("pieces_post")
+        post = _pieces_post_of(spec, size)
         if post:
             pj = out_svg.rsplit(".", 1)[0] + ".pieces.json"
             ps = os.path.join(proj, post)
@@ -1093,7 +1116,7 @@ def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease
     spec = spec_of(pid)
     ws = ws_root()
     proj = os.path.join(ws, spec["project"])
-    script = os.path.join(proj, spec["script"])
+    script = os.path.join(proj, _script_of(spec, size))
     outdir = outdir or studio_out_dir("exports", "%s_%s" % (pid, str(size).replace("/", "-")))
     os.makedirs(outdir, exist_ok=True)
 
@@ -1121,7 +1144,7 @@ def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease
                 stderr=(r.stderr or "")[-600:])
             raise RuntimeError("脚本失败：%s" % (r.stderr or r.stdout)[-500:])
         # 补片：古制的 build_* 只写空 pieces，pieces_post 才会把裁片/区块补进去
-        post = spec.get("pieces_post")
+        post = _pieces_post_of(spec, size)
         if post:
             side = out_svg.rsplit(".", 1)[0] + ".pieces.json"
             rp = _run([PY, os.path.join(proj, post), side], cwd=proj,
@@ -1130,7 +1153,7 @@ def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease
             log("export.pieces_post", pid=pid, size=size, rc=rp.returncode,
                 ok=os.path.exists(side))
         # 整衣 DXF（方案 B：一条连续外轮廓 + 标注）——同一套参数再跑整衣脚本
-        ex = next((e for e in spec.get("extras", []) if e["id"] == "whole_dxf"), None)
+        ex = next((e for e in extras_for(spec, size) if e["id"] == "whole_dxf"), None)
         if ex:
             whole = os.path.join(proj, ex["script"])
             env2 = dict(env)
@@ -1446,7 +1469,7 @@ def interface_file(kind, request="", artifact_path="", pid=None, size=None, sex=
             id=spec["id"], label=spec["label"], cut=spec["cut"], project=spec["project"],
             script=spec["script"], run=spec["run"], modes=spec.get("modes") or [],
             mode_kind=spec.get("mode_kind"), ease=spec.get("ease"),
-            knobs=spec.get("knobs") or [], extras=[e["id"] for e in (spec.get("extras") or [])],
+            knobs=spec.get("knobs") or [], extras=[e["id"] for e in extras_for(spec, size)],
             size=size, sex=sex, params=overrides or {},
             product=spec.get("product", ""),
         )
@@ -1474,8 +1497,10 @@ def run_extra(pid, extra_id, size=None, overrides=None):
     spec = spec_of(pid)
     ws = ws_root()
     proj = os.path.join(ws, spec["project"])
-    ex = next((e for e in spec.get("extras", []) if e["id"] == extra_id), None)
+    ex = next((e for e in extras_for(spec, size) if e["id"] == extra_id), None)
     if not ex:
+        if any(e["id"] == extra_id for e in (spec.get("extras") or [])):
+            raise KeyError("号型 %s 暂不适用该产物：%s" % (size, extra_id))
         raise KeyError("这个版型没有产物：%s" % extra_id)
     script = os.path.join(proj, ex["script"])
     env = child_env()
@@ -1490,14 +1515,14 @@ def run_extra(pid, extra_id, size=None, overrides=None):
         # 而 extras 是单独调用、不会先跑 build —— 这里补一次，口径与 build_svg 一致。
         base = os.path.join(out_dir, "sheet.svg")
         env["HANFU_OUT"] = base
-        rb = _run([PY, os.path.join(proj, spec["script"])], cwd=os.path.dirname(script),
+        rb = _run([PY, os.path.join(proj, _script_of(spec, size))], cwd=os.path.dirname(script),
                   env=env, capture_output=True, text=True, encoding="utf-8",
                   errors="replace", timeout=300)
         if rb.returncode != 0:
             log("extra.pre.fail", pid=pid, extra=extra_id, rc=rb.returncode,
                 stderr=(rb.stderr or "")[-600:])
             raise RuntimeError("前置 build 失败：%s" % (rb.stderr or rb.stdout)[-500:])
-        post = spec.get("pieces_post")
+        post = _pieces_post_of(spec, size)
         if post:
             pj = base.rsplit(".", 1)[0] + ".pieces.json"
             ps = os.path.join(proj, post)

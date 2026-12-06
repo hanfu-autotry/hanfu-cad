@@ -463,6 +463,7 @@ class Studio(tk.Tk):
         A.log("ui.size", pid=self.spec["id"], size=self.size_var.get())
         self.size = self.size_var.get()
         self.overrides = {}
+        self._fill_extras()
         self._build_params()
 
     # ───────────────────────── 参数（图形化编剧参数子程序）
@@ -1968,7 +1969,8 @@ class Studio(tk.Tk):
 
     # ───────────────────────── 产物 / 导出
     def _fill_extras(self):
-        ex = self.spec.get("extras") or []
+        # 附加产物按号型过滤：同族不同基座的变体（如 V4C）还没配套脚本，就不该出现在下拉里
+        ex = A.extras_for(self.spec, self.size)
         self._extras = ex
         if not ex:
             self.extra_box["values"] = ["—"]
