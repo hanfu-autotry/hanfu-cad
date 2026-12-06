@@ -187,7 +187,6 @@ hanfu-studio/
   patterns.json   版型注册表（源）
   projects.json   自建项目登记（运行时生成，不入库）
   config.json     解释器与默认版型
-  kit/            给 harness 的素材包
   build_exe.py    PyInstaller 打包
   selftest.py / batch_cli.py / shot.py
 ```

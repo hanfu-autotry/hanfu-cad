@@ -50,9 +50,8 @@ secrets*.json
 **/out/_*.png
 **/out/_zoom/
 
-# ── 回滚快照 / 素材包产物 ──
+# ── 回滚快照 ──
 **/_rollback_*/
-/hanfu-studio/kit/out/
 
 # 预览截图用的临时壳（html 包 svg + 截图 png），由出图流程随手生成，不入库
 **/.s/

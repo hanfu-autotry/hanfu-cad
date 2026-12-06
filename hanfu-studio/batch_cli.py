@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""无界面批量生成（不依赖 tkinter，供脚本/CI/素材包清单用）。
+"""无界面批量生成（不依赖 tkinter，供脚本/CI/批量清单用）。
 
 用法：
     python batch_cli.py banbi              # 每模式取中码

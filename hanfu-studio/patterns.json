@@ -441,8 +441,8 @@
     "reference": [
      {
       "name": "剪裁图对照（幅数/前中开口/领条）",
-      "cmd": "（harness 量图：hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/fig_深衣型矩领_剪裁与平铺.jpg）",
-      "where": "hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/",
+      "cmd": "（原图未入库：深衣剪裁与平铺图）",
+      "where": "—",
       "last": "2 段（上衣段 624×2 + 裳段 1248）、裳 6 幅一条带左右折、领口宽 160 / 领条宽 30；V2 领条 1418.2（弦 P→O 止于腰线）"
      }
     ],
@@ -562,8 +562,8 @@
     "reference": [
      {
       "name": "剪裁图对照（幅数/前中开口/领条）",
-      "cmd": "（harness 量图：hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/fig_深衣型矩领_剪裁与平铺.jpg）",
-      "where": "hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/",
+      "cmd": "（原图未入库：深衣剪裁与平铺图）",
+      "where": "—",
       "last": "2 段（上衣段 390 + 裳段 575）、裳 4 幅一条带左右折、领口宽 160 / 领条宽 30（古制统一算法）"
      }
     ],
@@ -775,8 +775,8 @@
     "reference": [
      {
       "name": "剪裁图对照（幅数/前中开口/领条）",
-      "cmd": "（harness 量图：hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/fig_深衣型矩领_剪裁与平铺.jpg）",
-      "where": "hanfu-studio/kit/sources/02-深衣_古制/剪裁与平铺/",
+      "cmd": "（原图未入库：深衣剪裁与平铺图）",
+      "where": "—",
       "last": "2 段（上衣段 390 + 裳段 575）、裳 4 幅一条带左右折、领口宽 160 / 领条宽 30（古制统一算法）"
      }
     ],
@@ -879,8 +879,8 @@
     "reference": [
      {
       "name": "三步图对照",
-      "cmd": "（harness 量图：hanfu-studio/kit/sources/03-原始直领交襟衣_古制/三步图/fig_原始直领交襟衣_三步.png）",
-      "where": "hanfu-studio/kit/sources/03-原始直领交襟衣_古制/三步图/",
+      "cmd": "（原图未入库：原始直领交襟衣三步图）",
+      "where": "—",
       "last": "前中开口 160 贯通、领条＝平行弦的等带宽 30（立起≡带宽）"
      }
     ],
@@ -985,8 +985,8 @@
     "reference": [
      {
       "name": "三步图对照",
-      "cmd": "（harness 量图：hanfu-studio/kit/sources/03-原始直领交襟衣_古制/三步图/fig_原始直领交襟衣_三步.png）",
-      "where": "hanfu-studio/kit/sources/03-原始直领交襟衣_古制/三步图/",
+      "cmd": "（原图未入库：原始直领交襟衣三步图）",
+      "where": "—",
       "last": "前中开口 160 贯通、领条＝平行弦的等带宽 30（立起≡带宽）"
      }
     ],
