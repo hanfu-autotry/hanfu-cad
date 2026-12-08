@@ -43,10 +43,13 @@ def render(svg, png, scale=1.0):
         # Edge headless 截图高度会带 6~7% 误差（标题栏/边距）→ 强制按 viewBox 比例重采样
         try:
             from PIL import Image
-            im = Image.open(tmp_png)
-            if im.size != (W, H):
-                im = im.resize((W, H), Image.LANCZOS)
-                im.save(tmp_png)
+            # ★ 2026-12-08 修：PIL 是懒加载，Image.open 的句柄不关就 os.replace 不了
+            #   （Windows 会报 WinError 32，截图已出却替换失败、留下 *.tmp.png）。
+            #   改成 with，句柄在 replace 之前一定关掉；重采样在内存里做完再落盘。
+            with Image.open(tmp_png) as _im0:
+                _im = _im0.resize((W, H), Image.LANCZOS) if _im0.size != (W, H) else None
+            if _im is not None:
+                _im.save(tmp_png)
         except Exception as e:
             print("  重采样跳过：", e)
         os.replace(tmp_png, png)

@@ -46,7 +46,7 @@ def collar_seam(d, n=64):
     两条合起来恒等于领条长 2×(l 弧) + 后领段；**在后中 x=0 剖开**画成两半，
     避免沿中缝交叠绕成自交（交领的 V 口在 (0,y0)，整圈画必然打结）。
     """
-    mt = geo.pieces(d)[2]["meta"]
+    mt = [p for p in geo.pieces(d) if p["name"].startswith("续衽")][0]["meta"]
     ox, oy, R = mt["l_circle"]
     P0, PK = mt["P0"], mt["P"]
     aH = math.atan2(P0[1] - oy, P0[0] - ox)
@@ -80,7 +80,7 @@ def collar_band(d, n=96, mirror=False):
     后中：  Γ_in 取水平段 (P.x, L) → (−P.x, L)（穿过 x = 0）；Γ_out 取顶点 (0, L+C)（两半在此共点）
     P→顶点：∀s ∈ {±1} : 线段 [ (s·P.x, L), (0, L+C) ]
     """
-    mt = geo.pieces(d)[2]["meta"]
+    mt = [p for p in geo.pieces(d) if p["name"].startswith("续衽")][0]["meta"]
     ox, oy, R = mt["l_circle"]
     A, P, H1, H = mt["P0"], mt["P"], mt["H1"], mt["H"]
     C = geo.solve_collar_w(mt)
@@ -132,9 +132,11 @@ def collar_band(d, n=96, mirror=False):
 
 def write(d, out_svg):
     global COLLAR_W
-    COLLAR_W = geo.solve_collar_w(geo.pieces(d)[2]["meta"])   # 领宽反解（B 落中缝）
     pcs = geo.pieces(d)
-    front, nei, xur, nei_xur, back = [p["cmds"] for p in pcs[:5]]
+    xur_pc = [p for p in pcs if p["name"].startswith("续衽")][0]
+    COLLAR_W = geo.solve_collar_w(xur_pc["meta"])              # 领宽反解（B 落中缝）
+    # 片表已合成「衣身（前后连裁）」，平铺图仍按前后分开画
+    front, nei, xur, nei_xur, back = [p["cmds"] for p in geo.flat_parts(d)]
     # 后片与前后片共用坐标（侧缝/接袖缝重合），直接叠画成虚线，表示在后层
     back_shift = [list(c) if c[0] == "Z" else [c[0]] + [list(pt) for pt in c[1:]] for c in back]
 

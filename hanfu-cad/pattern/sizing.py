@@ -114,7 +114,7 @@ def _vendor_params(sex="女", size="M", ease="合体"):
         "L": float(L), "W_HEM": round(2 * x_arm * 1.40, 1), "EASE": 1.0,
         "X_ARM": round(x_arm, 1), "Y_ARM": round(L * 0.64, 1), "X_SHLD": round(x_arm, 1),
         "SLEEVE_LEN": 265.0, "CUFF": float(cuff), "NECK": 190.0,
-        "OV": 270.0, "HEM_RISE": 60.0, "TILT_DEG": 0.8, "COL_W": COL_W,
+        "OV": 270.0, "HEM_RISE": 60.0, "TILT_DEG": 0.0, "COL_W": COL_W,
     }
 
 
@@ -144,7 +144,7 @@ def _artifact_params(sex="女", size=None, height=None, bust=None, ease="合体"
         "NECK": round(BASE["NECK"] + db * GRADE["N_per_b"], 1),
         "OV": round(OV * k, 1),
         "HEM_RISE": BASE["HEM_RISE"],
-        "TILT_DEG": 0.8,
+        "TILT_DEG": 0.0,
     }
     return p
 

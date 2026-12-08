@@ -43,8 +43,10 @@ def build(q, out):
             "装领条：领条宽 %.0f 压在前襟边上，中间露出后片 %.0f；"
             "后领立起 %.0f（＝带宽），顶边 %.0f 比底 %.0f 短"
             % (q["COLLAR_W"], show_back, q["NECK_H"], 2 * geo.trap_top_half(q), q["NECK_W"]),
-            "后片（半·模板派生）×2：长度＝衣身长 %.0f，腋深固定 %.1f，摆弧不动；"
-            "不挖领，对襟左右各一片前片" % (q["L"], geo.ARM_DEPTH),
+            "衣身（前后连裁·右半）×1 ＋ 左半（镜像）×1：后片上下颠倒与前片沿共边（袖上缘＋肩线）"
+            "合二为一，折线在片内；后中两片拼合（不另画）",
+            "衣身长度 %.0f，腋深固定 %.1f，摆弧不动；前襟＝弦 P→Q（开领宽 %.0f）"
+            % (q["L"], geo.ARM_DEPTH, q["NECK_W"]),
         ])
     return dict(svg=info["svg"], pieces_json=info["side"], canvas=info["size"],
                 pieces=len(info["pieces"]),

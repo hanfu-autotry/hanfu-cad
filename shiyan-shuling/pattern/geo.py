@@ -46,19 +46,51 @@ SIZE = "M"              # 厂商表为男装，默认中码
 L_VENDOR = 770.0        # 厂商基准 M 模板原衣长（衣长改动已撤销）
 
 
+# ── 袖上缘抬到肩线（用户 2026-12-08 22:1x 令）────────────────────────
+# 用户：「上边缘（包括袖口）应该是和肩线共线的直线」「全部抬到 770」。
+# 模板的上缘在袖口端有一段塌陷（袖口上角 y=746.3、折点 y=766.58，比肩线低 3.4），
+# 合片后 x=530 处冒出一个 +3.42 的凸台，把袖口切成 793.7 / 746.3 两段。
+# 处理：把「|x| ≥ 500 且 y > 700」的点（含三次贝塞尔控制点，即折点那一小段）全部抬到 y=L，
+#       于是袖口上角 =(550, 770)、折点 =(530, 770)，上缘成为 y=770 的一条直线。
+SLEEVE_TOP_XMIN = 500.0
+SLEEVE_TOP_YLO = 700.0
+
+
+def _flatten_sleeve_top(cmds, y=None, xmin=SLEEVE_TOP_XMIN, ylo=SLEEVE_TOP_YLO):
+    """把袖上缘（含袖口上角、折点及其中间控制点）全部抬到肩线 y=L。"""
+    y = float(TPL["params"]["L"]) if y is None else float(y)
+    out = []
+    for c in cmds:
+        if c[0] == "Z":
+            out.append(["Z"])
+            continue
+        pts = []
+        for q in c[1:]:
+            x, yy = q[0], q[1]
+            if abs(x) >= xmin and yy > ylo:
+                yy = y
+            pts.append([x, yy])
+        out.append([c[0]] + pts)
+    return out
+
+
 def front_piece():
-    """只读地取模板前片（深拷贝，绝不写回模板）"""
+    """只读地取模板前片（深拷贝，绝不写回模板）；袖上缘已抬到肩线。"""
     for p in TPL["pieces"]:
         if p["name"] == "前片":
-            return json.loads(json.dumps(p))
+            q = json.loads(json.dumps(p))
+            q["cmds"] = _flatten_sleeve_top(q["cmds"])
+            return q
     raise KeyError("模板里没有「前片」")
 
 
 def back_piece():
-    """只读地取模板「后片半」（深拷贝，绝不写回模板）"""
+    """只读地取模板「后片半」（深拷贝，绝不写回模板）；袖上缘已抬到肩线。"""
     for p in TPL["pieces"]:
         if p["name"] == "后片半":
-            return json.loads(json.dumps(p))
+            q = json.loads(json.dumps(p))
+            q["cmds"] = _flatten_sleeve_top(q["cmds"])
+            return q
     raise KeyError("模板里没有「后片半」")
 
 
@@ -90,6 +122,11 @@ U_LAP = _unit((H[0] - V[0], H[1] - V[1]))   # 门襟边单位方向：V → H
 LEN_TOP = math.dist(V, S)                     # 285
 LEN_LAP = math.dist(V, H)                     # √(770²+135²) = 781.74…
 THETA   = math.degrees(math.atan2(LAP_DX, L))    # 9.9443°
+# 续衽左缘方向（2026-12-09 用户定）：**平行于原生前片外缘**，但在**续衽那一侧**取镜像方向 ——
+#   「如果是右片续衽，应该相对垂线向左偏，反之同理」。
+#   原生前片外缘 V(0,770)→H(135,0) 的方向为 (+0.17269, −0.98498)（向下偏右）；
+#   续衽在 x<0 一侧（右片外襟），取 (−0.17269, −0.98498)（向下偏左），与 ming 的 HH1 同向（越往下越外）。
+XUREN_EDGE_DIR = (-U_LAP[0], U_LAP[1])
 ANGLE_V = 90.0 + THETA                       # 顶边与门襟边在 V 处夹角 = 99.9443°
 
 # 模板布纹：build.py 硬编码的 9.3° 方向，与厂商基准门襟边不平行。
@@ -132,7 +169,10 @@ def construct_from_neckline(Q, d):
     r2 = line_param(V, U_LAP, Q, d)
     if r1 is None or r2 is None:
         return None
-    return dict(a=r1[0], b=r2[0], P1=P1(r1[0]), P2=P2(r2[0]))
+    P2v = P2(r2[0])
+    # 2026-12-07 第 1 步（用户令）：把领口弧的**下端点 P₂ 移到中缝 x=0**，圆心角可随之变。
+    P2v = (0.0, P2v[1])
+    return dict(a=r1[0], b=r2[0], P1=P1(r1[0]), P2=P2v)
 
 
 # ---- 第 1 步数据：符号点，value 一律 null ----
@@ -252,7 +292,10 @@ BACK_NECK_HALF = back_neck_half()          # 95.0，模板「后片半」实测
 def points_resolved(a=BACK_NECK_HALF, b=FRONT_NECK_DROP):
     """把两个赋值代入第 1 步的参数化定义，得到两点的确定坐标。
     P1(a)/P2(b) 的定义本身一个字都没改。"""
-    return dict(a=a, b=b, P1=P1(a), P2=P2(b),
+    _p2 = P2(b)
+    # 2026-12-07 第 1 步（用户令）：领口弧的**下端点 P₂ 移到中缝 x=0**（圆心角随端点变）。
+    _p2 = (0.0, _p2[1])
+    return dict(a=a, b=b, P1=P1(a), P2=_p2,
                 constraint="VP₂ = 5cm；VP₁ = 后领口半宽 %.0f（后片 2×%.0f = %.0f 为准）"
                            % (a, a, 2.0 * a),
                 implies="a = %.0f（由后领口反推）, b = %.0f" % (a, b))
@@ -311,49 +354,97 @@ def mirror_cmds(cmds):
     return out
 
 
-# ---- 第 3 步修正（用户 2026-11-11 11:48 令）：P₁P₂ 改为「圆心角 60°」的圆弧 ----
-# 「P1P2 为圆心角 60 度的弧」⇒ 端点 P₁/P₂ 不动（第 2 步 a=b=50 未改），弦长 c 不变；
-#   由 c = 2R·sin(60°/2) = R（sin30°=1/2）⇒ **R = c = 76.5732mm**，不再是 VP₁=50。
-#   弦心距 d = R·cos30° = 66.3143mm；矢高 = R−d = 10.2589mm；弧长 = R·π/3 = 80.1873mm。
-#   两个候选圆心在弦中垂线上 M ± d·n；取「弧中点 y 较小」的一支 ⇒ **凹向下摆**
-#   （承第 3 步 23:23 口径），圆心 C=(21.967982, 796.154590)。
-#   左片圆心 = 右片关于 x=0 镜像 (-21.967982, 796.154590)，两段弧**不共圆**，
-#   在中缝 x=0 处相交于 y≈722.8002（几何必然，非 bug）。
-#   右片极角 −160.027853° → −100.027853°，扫角精确 60°；左片镜像、扫角 −60°。
-#   采样折线只是出图离散化，不是新增控制点；裁片 cmds 一处未改。
-ARC_SWEEP_DEG = 60.0
+# ---- 第 3 步修正 ②（用户 2026-12-08 20:53 令）：领口弧改画法 ——「圆心落在过 P₁ 的水平线上」----
+# 用户口径（原文）：「P1P2位置不要动，我们更改弧线的绘制模式，P1向左半径r距离得到O_f，
+#                    然后画圆经过P2，从而得到P1P2弧。O_f的坐标x<0」
+#
+# 落成解析式（端点 P₁、P₂ 一个都不动）：
+#   「P₁ 向左量半径 r 得到 O_f」的几何含义＝ **O_f→P₁ 是水平方向**（半径落在 P₁ 的
+#   水平线上）⇒ 弧在 P₁ 处的切线严格竖直。于是 O_f 的纵坐标就是 y₁，横坐标由
+#   「同一个圆既过 P₁ 又过 P₂」解析解出：
+#       O_f = (ox, y₁) ,  h = y₁ − y₂
+#       |O_f−P₁|² = |O_f−P₂|²   ⇒   ox = (x₂² + h² − x₁²) / (2·(x₂ − x₁))
+#   半径 R = |ox − x₁|（r 不再自由，被这两点锁死）。**「圆心角 60°」这个自由参数就此取消**：
+#   弧＝两点 ＋ 圆心所在直线 y=y₁，唯一确定。
+#   实算：O_f = (−34.7345, 770)、R = 60.2655、圆心角 125.1948°、弧长 131.6838、弦 107.0068。
+#
+#   ⚠ 一个必须讲清的事实：解出来的 O_f 落在 P₁ 的**右**侧（−95 < −34.73 < 0）。
+#     以 P₁ 左侧距 r 的点为圆心、半径 r 的圆，最右只到 x = x₁ = −95，
+#     永远够不到 P₂(x=0)；所以「O_f 在 P₁ 左侧」与「圆过 P₂」不能同时成立，
+#     满足「O_f 在 P₁ 水平线上且过 P₁P₂」的圆只有这一个（x<0 成立，只是不在 P₁ 左侧）。
+#
+#   弧取劣弧（125.19° < 180°，从 P₁ 的极角 180° 逆时针经 270° 到 P₂ 的 305.19°）。
+#   由此 P₂ 处切线与水平成 35.19°、与竖直成 54.81°；弧在 x=−34.73 处下探到
+#   y = 709.7345，**比 P₂ 低 11.0167mm** —— 左右镜像后前中会形成一个 11mm 的小尖。
 ARC_SAMPLES = 64
+# 半径 r 旋钮（用户 2026-12-08 21:0x：「P1向左半径r距离得到O_f」「O_f不必与P1等高」
+#                       「P2 和 P1 都必定在右半圆上」）
+#   r = |O_f P₁| = |O_f P₂| ⇒ O_f 必在弦 P₁P₂ 的**垂直平分线**上；「O_f 在左边」取左上一支。
+#   「P₁、P₂ 都在右半圆上」⇔ O_f.x ≤ 0 ⇔ **r ≥ ARC_R_MIN**（=116.25099）。
+#   旋钮默认 None ⇒ 取临界值 ARC_R_MIN：O_f.x=0（仍满足 x≤0 的边界），
+#   P₂ 恰好落在圆的最低点、P₂ 处切线水平 ⇒ 左右两条弧合成**同一个圆**，前中没有折角。
+# 2026-12-08 21:4x 用户令：「可以调大 R 使得产物美观」
+#   r 由 120 调到 **180**（圆整值）：弦高 8.36、弧长 108.65、P2 端面偏左上 10.07°。
+#   r 越大：领口越平（极限＝弦 107.0068）、P2 端面越斜（极限 27.40°）、领条越短。
+ARC_RADIUS = 180.0         # 旋钮：半径 r（None ⇒ 取下限 ARC_R_MIN）；小于下限会破坏「在右半圆」         # 旋钮：半径 r（None ⇒ 取下限 ARC_R_MIN）；小于下限会破坏「在右半圆」
 
 
-def _arc_geometry():
-    """由「端点 P₁/P₂ + 圆心角 60°」解析出圆心/半径/极角。纯公式，不量图。"""
+def arc_family(r_min_only=True):
+    """领口弧的一族解：返回 (下半界的 O_f, R, 垂直平分线方向 u)，供出图/核对。"""
     r = points_resolved()
-    p0, p1 = tuple(r["P1"]), tuple(r["P2"])
+    p1 = (-r["P1"][0], r["P1"][1])                   # 右片视角：P₁ 在 x>0
+    p2 = (r["P2"][0], r["P2"][1])
+    c = math.dist(p1, p2)
+    M = ((p1[0] + p2[0]) / 2.0, (p1[1] + p2[1]) / 2.0)
+    u = (-(p2[1] - p1[1]) / c, (p2[0] - p1[0]) / c)  # 垂直平分线方向
+    if u[0] > 0.0:
+        u = (-u[0], -u[1])                           # 取向左（x 减小）那支
+    s = -M[0] / u[0]                                 # 令 O_f.x = 0 的参量
+    R = math.hypot(c / 2.0, s)
+    return (M[0] + s * u[0], M[1] + s * u[1]), R, u
+
+
+ARC_R_MIN_CENTER, ARC_R_MIN, ARC_BISECTOR = arc_family()
+
+
+def _arc_geometry(r=None):
+    """由「端点 P₁/P₂ 不动 ＋ |O_f P₁|＝|O_f P₂|＝r」解析出圆心/半径/极角。
+
+    O_f 取弦 P₁P₂ 垂直平分线上**向左**那一支（x 减小、y 增大）。
+    r 不给 ⇒ 用旋钮 ARC_RADIUS，再不然取下限 ARC_R_MIN（O_f.x=0）。
+    纯公式，不量图。"""
+    rr = points_resolved()
+    p0, p1 = tuple(rr["P1"]), tuple(rr["P2"])
     c = math.dist(p0, p1)
-    half = math.radians(ARC_SWEEP_DEG / 2.0)
-    R = c / (2.0 * math.sin(half))          # 60° ⇒ R = c
-    d = R * math.cos(half)                  # 弦心距
-    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    R = ARC_R_MIN if r is None else float(r)
+    if ARC_RADIUS is not None and r is None:
+        R = float(ARC_RADIUS)
     M = ((p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0)
-    n = (-dy / c, dx / c)
-    cands = [(M[0] + d * n[0], M[1] + d * n[1]),
-             (M[0] - d * n[0], M[1] - d * n[1])]
-
-    def apex(C):
-        return (C[0] + (R / d) * (M[0] - C[0]),
-                C[1] + (R / d) * (M[1] - C[1]))
-
-    # 凹向下摆 ⇒ 弧中点在弦下方（y 较小）
-    C = min(cands, key=lambda q: apex(q)[1])
+    u = (-(p1[1] - p0[1]) / c, (p1[0] - p0[0]) / c)   # 内部（镜像侧）坐标 ⇒ 取 x 增大那支
+    if u[0] < 0.0:
+        u = (-u[0], -u[1])
+    half = c / 2.0
+    if R < half - 1e-9:
+        raise ValueError("半径 r=%.4f 小于半弦 %.4f，过 P₁P₂ 的圆不存在" % (R, half))
+    s = math.sqrt(max(0.0, R * R - half * half))
+    C = (M[0] + s * u[0], M[1] + s * u[1])
+    R = math.hypot(p0[0] - C[0], p0[1] - C[1])
+    d = math.dist(C, M)
     a0 = math.atan2(p0[1] - C[1], p0[0] - C[0])
     a1 = math.atan2(p1[1] - C[1], p1[0] - C[0])
-    da = (a1 - a0 + math.pi) % (2.0 * math.pi) - math.pi   # 劣弧（60°）
+    da = (a1 - a0 + math.pi) % (2.0 * math.pi) - math.pi   # 劣弧
+
+    def apex():
+        return (C[0] + (R / d) * (M[0] - C[0]), C[1] + (R / d) * (M[1] - C[1]))
+
     return dict(P1=list(p0), P2=list(p1), chord=c, R=R, chord_dist=d,
-                center=list(C), apex=list(apex(C)),
+                center=list(C), apex=list(apex()),
                 start_deg=math.degrees(a0), end_deg=math.degrees(a1),
                 sweep_deg=math.degrees(da),
                 arc_length=R * abs(da), sagitta=R - d,
-                midpoint=list(M), normal=list(n))
+                midpoint=list(M), normal=list(u),
+                construction="O_f 在弦 P₁P₂ 的垂直平分线上、向左一支，|O_f P₁|=|O_f P₂|=r；"
+                             "r 取 ARC_RADIUS（下限 %.4f 保证 P₁P₂ 都在右半圆上）" % ARC_R_MIN)
 
 
 _ARC = _arc_geometry()
@@ -365,12 +456,13 @@ ARC_LENGTH = _ARC["arc_length"]
 ARC_START_DEG = _ARC["start_deg"]
 ARC_END_DEG = _ARC["end_deg"]
 ARC_SWEEP = _ARC["sweep_deg"]
+ARC_SWEEP_DEG = abs(ARC_SWEEP)
 
 
 def arc_polyline(n=ARC_SAMPLES):
-    """右片新领口圆弧的解析采样点列 P₁ → P₂（圆心 ARC_CENTER、R=ARC_R、凹向下摆）。
-    极角从 ARC_START_DEG 扫 60°；只是等角离散化供出图，不引入任何新控制点。
-    首末点直接取解析端点 P₁/P₂，避免 cos/sin 的浮点尾差。"""
+    """右片新领口圆弧的解析采样点列 P₁ → P₂（圆心 ARC_CENTER、R=ARC_R）。
+    极角从 ARC_START_DEG 扫过 ARC_SWEEP（≈125.19°）；只是等角离散化供出图，
+    不引入任何新控制点。首末点直接取解析端点 P₁/P₂，避免 cos/sin 的浮点尾差。"""
     a0 = math.radians(ARC_START_DEG)
     da = math.radians(ARC_SWEEP)
     pts = [[ARC_CENTER[0] + ARC_R * math.cos(a0 + da * i / n),
@@ -386,14 +478,15 @@ def segment_p1p2():
     length/chord = 两点直线距离（弦长）；samples 是出图采样折线，不是几何控制点。"""
     a, b = _ARC["P1"], _ARC["P2"]
     return dict(
-        shape="圆弧（用户 2026-11-11 11:48 令：P1P2 为圆心角 60° 的弧；凹向下摆）",
+        shape="圆弧（用户 2026-12-08 20:53 令：圆心 O_f 在过 P₁ 的水平线上、圆过 P₁P₂；"
+              "P₁ 处切线竖直，弧＝劣弧 %.4f°）" % abs(ARC_SWEEP),
         P1=list(a), P2=list(b),
         length=_ARC["chord"], chord=_ARC["chord"],
         radius=ARC_R, center=list(ARC_CENTER),
         sweep_deg=ARC_SWEEP, start_deg=ARC_START_DEG, end_deg=ARC_END_DEG,
         arc_length=ARC_LENGTH, sagitta=ARC_SAGITTA,
         chord_dist=ARC_CHORD_DIST, apex=list(_ARC["apex"]),
-        sagitta_dir="向下摆（圆心在弦右上，弧向左下鼓）",
+        sagitta_dir="圆心在 P₁ 右侧、弦之上；弧自 P₁ 竖直向下起，经最低点 (−34.73, 709.73) 升到 P₂",
         unit_dir=list(_unit((b[0] - a[0], b[1] - a[1]))),
         midpoint=list(_ARC["midpoint"]),
         samples=arc_polyline(),
@@ -691,6 +784,24 @@ def _bezier_radial_error(ctrl, n=BEZIER_SAMPLES):
     return mx
 
 
+
+ARC_NSEG = 3          # 领口弧 → 三次贝塞尔的段数（125.19° 单段径向误差 6.13mm，3 段 0.007mm）
+
+
+def _cub_green(segs):
+    """多段三次贝塞尔 ∫(x dy − y dx) 之和（每段解析积分）。"""
+    return sum(_bezier_green(c) for c in segs)
+
+
+def _cub_rev(segs):
+    """多段贝塞尔的走向反转：段序倒过来，且每段内部控制点倒过来。"""
+    return [list(reversed(c)) for c in reversed(segs)]
+
+
+def _arc_radial_error(segs):
+    return max(_bezier_radial_error(c) for c in segs)
+
+
 def collar_regions():
     """第 5 步核心：领子按衣片分三块，各自「形状 + 边缘曲线 + 积分面积」。
     纯解析，不量图、不引入新参数；右襟块严格取左襟块关于 x=0 的镜像。"""
@@ -698,8 +809,8 @@ def collar_regions():
     P1, P2, P1p, P2p = (tuple(cp[k]) for k in ("P1", "P2", "P1p", "P2p"))
     A, B, Ap = (tuple(cp[k]) for k in ("A", "B", "Ap"))
     ta = math.radians(ARC_END_DEG)      # P₂ 极角
-    tb = math.radians(ARC_START_DEG)    # P₁ 极角 ⇒ Δθ = −60°
-    cub = arc_to_cubic(ta, tb)[0]
+    tb = math.radians(ARC_START_DEG)    # P₁ 极角 ⇒ Δθ = −125.19°
+    cub = arc_to_cubic(ta, tb, ARC_NSEG)   # 多段（每段 41.7°，径向误差 0.007mm）
 
     def L(a, b, name):
         return dict(kind="L", a=a, b=b, name=name)
@@ -721,7 +832,8 @@ def collar_regions():
     def mirror_edge(e):
         if e["kind"] == "L":
             return L(mirror_x(e["a"]), mirror_x(e["b"]), e["name"] + "（镜像）")
-        return C([mirror_x(q) for q in e["ctrl"]], e["name"] + "（镜像）")
+        return C([[mirror_x(q) for q in seg] for seg in e["ctrl"]],
+                 e["name"] + "（镜像）")
 
     # ③ 前片右襟领子 ＝ ① 镜像
     e_right = [mirror_edge(e) for e in e_left]
@@ -729,7 +841,7 @@ def collar_regions():
     def green(edges):
         I = 0.0
         for e in edges:
-            I += _line_green(e["a"], e["b"]) if e["kind"] == "L" else _bezier_green(e["ctrl"])
+            I += _line_green(e["a"], e["b"]) if e["kind"] == "L" else _cub_green(e["ctrl"])
         return 0.5 * abs(I)
 
     def to_cmds(edges, start):
@@ -738,8 +850,8 @@ def collar_regions():
             if e["kind"] == "L":
                 cmds.append(["L", list(e["b"])])
             else:
-                c = e["ctrl"]
-                cmds.append(["C", list(c[1]), list(c[2]), list(c[3])])
+                for c in e["ctrl"]:
+                    cmds.append(["C", list(c[1]), list(c[2]), list(c[3])])
         cmds.append(["Z"])
         return cmds
 
@@ -749,8 +861,9 @@ def collar_regions():
             d.update(a=list(e["a"]), b=list(e["b"]),
                      length=math.dist(e["a"], e["b"]), equation="L 直线段（幂基一次）")
         else:
-            d.update(ctrl=[list(q) for q in e["ctrl"]],
-                     equation="C 三次贝塞尔（k=4/3·tan(Δθ/4)，端点精确）")
+            d.update(ctrl=[[list(q) for q in seg] for seg in e["ctrl"]],
+                     nseg=len(e["ctrl"]),
+                     equation="C 三次贝塞尔（k=4/3·tan(Δθ/4)，端点精确；分段数 nseg）")
         return d
 
     def build(name, edges, start, role, mirror_of=None):
@@ -788,8 +901,9 @@ def collar_regions():
         arc_approx=dict(
             sweep_deg=ARC_SWEEP_DEG, R=ARC_R, chord=cp["arc"]["neckline_chord"],
             k=4.0 / 3.0 * math.tan((tb - ta) / 4.0),
-            control_points=[list(q) for q in cub],
-            max_radial_error_mm=_bezier_radial_error(cub),
+            nseg=len(cub),
+            control_points=[list(q) for q in cub[0]],
+            max_radial_error_mm=_arc_radial_error(cub),
             analytic_arc_length=ARC_LENGTH,
         ),
         regions=regions,
@@ -989,15 +1103,15 @@ def collar_band():
     Ap_r2 = _refl_pt(_refl_pt(Ap, P1, A), P1p_r, Ap_r)
 
     ta, tb = math.radians(ARC_END_DEG), math.radians(ARC_START_DEG)
-    cub_r = arc_to_cubic(ta, tb)[0]                     # P₂→P₁
-    cub_l = [mirror_x(q) for q in cub_r]                # P₂′→P₁′（段 3 原弧）
-    cub3 = [_refl_pt(_refl_pt(q, P1, A), P1p_r, Ap_r)
-            for q in reversed(cub_l)]                   # P₁′→P₂′（反射两次）
+    cub_r = arc_to_cubic(ta, tb, ARC_NSEG)               # P₂→P₁（多段）
+    cub_l = [[mirror_x(q) for q in seg] for seg in cub_r]          # P₂′→P₁′
+    cub3 = [[_refl_pt(_refl_pt(q, P1, A), P1p_r, Ap_r)
+             for q in seg] for seg in _cub_rev(cub_l)]  # P₁′→P₂′（反射两次）
 
     edges = [
-        dict(kind="C", a=P2, b=P1, ctrl=cub_r, name="下缘 段① 右 60° 弧 P₂→P₁"),
+        dict(kind="C", a=P2, b=P1, ctrl=cub_r, name="下缘 段① 领口弧 P₂→P₁"),
         dict(kind="L", a=P1, b=P1p_r, name="下缘 段② 后颈直线 P₁→P₁′"),
-        dict(kind="C", a=P1p_r, b=P2p_r, ctrl=cub3, name="下缘 段③ 左 60° 弧 P₁′→P₂′"),
+        dict(kind="C", a=P1p_r, b=P2p_r, ctrl=cub3, name="下缘 段③ 领口弧 P₁′→P₂′"),
         dict(kind="L", a=P2p_r, b=Bp_r, name="端头 段③ P₂′→B′"),
         dict(kind="L", a=Bp_r, b=Ap_r, name="上缘 段③ B′→A′"),
         dict(kind="L", a=Ap_r, b=A, name="上缘 段② A′→A"),
@@ -1010,8 +1124,8 @@ def collar_band():
         if e["kind"] == "L":
             cmds.append(["L", list(e["b"])])
         else:
-            c = e["ctrl"]
-            cmds.append(["C", list(c[1]), list(c[2]), list(c[3])])
+            for c in e["ctrl"]:
+                cmds.append(["C", list(c[1]), list(c[2]), list(c[3])])
     cmds.append(["Z"])
 
     joints = [math.dist(edges[i - 1]["b"], edges[i]["a"]) for i in range(len(edges))]
@@ -1019,7 +1133,7 @@ def collar_band():
 
     I = 0.0
     for e in edges:
-        I += _line_green(e["a"], e["b"]) if e["kind"] == "L" else _bezier_green(e["ctrl"])
+        I += _line_green(e["a"], e["b"]) if e["kind"] == "L" else _cub_green(e["ctrl"])
     area_signed = 0.5 * I
 
     pts = sheet.sample(cmds, BEZIER_SAMPLES)
@@ -1098,22 +1212,181 @@ def collar_band():
     )
 
 
+# ── 领条：照 ming-gaojiaoling 的「领缘条」算法移植（2026-12-08 用户令）──────
+# ming 的做法（geo.py 第 749–774 行）：
+#   领缘条＝**一条矩形**，长＝领口周长（左右两段 L 弧＋后领段），
+#   裁宽＝成品宽 ×2（沿中线对折），对折线画在 width/2 处，布纹沿条长。
+#   长度不是量出来的，是**由领口线反推**——所以领条永远跟领口等长。
+# 本版竖领的适配：
+#   · 领口周长 ＝ 右 60° 弧（P2→P1）＋ 后领口直线（P1→P1′，=2×95）＋ 左 60° 弧（P1′→P2）
+#     ＝ 2×ARC_LENGTH ＋ 190 ＝ 414.1144；
+#   · 成品宽沿用本版口径 COLLAR_H＝30 ⇒ 裁宽 60，对折线在 30；
+#   · 四条边都装领/相接（缝份 10），对折线进 FOLD 图层（ming 把上缘标成 fold，这里不沿用：
+#     那条边其实也要缝到领口另一侧）。
+# ── 上领条（ming 式原位装领）2026-12-08 21:2x 用户令 ─────────────────
+# 用户：「仿照 ming-gaojiaoling 方法上领条……过 P2 点外边缘应当往左上」。
+# ming 的做法（ming/flat.py 的 collar_band，见 out/平铺线稿_预览.png）：
+#   内缘 ＝ 领口线 L 本身（前弧段 ＋ 后领口段）；
+#   外缘 ＝ 前弧段的同心圆 R−C（法向等宽 C），到颈侧点后**直线连到后中顶点 (0, L+C)**；
+#   端面 ＝ 端点处沿衣片边线截外缘（ming 用 HH1）。
+#   领条整体画在**衣片外侧**（不在领洞里）：前弧段往圆心 o 那一侧、后段往上。
+# 本版照此办理（C = COLLAR_H = 30）：
+#   内缘：P2 →(R 弧)→ P1 → 后领口直线 y=L → 后中
+#   外缘：P2o = O + (R−30)·(P2−O)/R → (半径 90 的弧)→ P1o →(直线)→ (0, L+30)
+#   端面：P2 → P2o（沿 P2 的半径）
+#         实算 P2o = (0.4839, 750.7474)（内部镜像侧）；右片视角镜像后 = (−0.4839, 750.7474)
+#         ⇒ 端面自 P2 起偏**左上** 0.92°，正合用户「过 P2 点外边缘往左上」。
+#   后中：两半在 x=0、y∈[L, L+30] 正好共边（内缘到 (0,L)、外缘到 (0,L+30)）。
+#   注：外缘从 P1o 到 (0,L+30) 是直线 ⇒ 后领口这一段领宽由 30 略收窄到 30（中点约 25），
+#       与 ming 的「颈侧点收窄、后中收成顶点」同一手法；换来的好处是整条领条不自交。
+def collar_band_2d(w=None, n=48):
+    """ming 式上领条的两半（内部镜像侧坐标）。返回点列、关键点、面积。"""
+    w = COLLAR_H if w is None else float(w)
+    O = ARC_CENTER
+    R = ARC_R
+    R2 = R - w
+    rr = points_resolved()
+    P1 = tuple(rr["P1"])
+    P2 = tuple(rr["P2"])
+    y_back = L + w
+    a0 = math.atan2(P1[1] - O[1], P1[0] - O[0])
+    a1 = math.atan2(P2[1] - O[1], P2[0] - O[0])
+    sw = (a1 - a0 + math.pi) % (2.0 * math.pi) - math.pi
+    inner = [(O[0] + R * math.cos(a0 + sw * i / n), O[1] + R * math.sin(a0 + sw * i / n))
+             for i in range(n + 1)]
+    inner[0] = list(P1)
+    inner[-1] = list(P2)
+    u2 = ((P2[0] - O[0]) / R, (P2[1] - O[1]) / R)
+    P2o = (O[0] + R2 * u2[0], O[1] + R2 * u2[1])
+    P1o = (O[0] + R2 * math.cos(a0), O[1] + R2 * math.sin(a0))
+    outer = [(O[0] + R2 * math.cos(a0 + sw * i / n), O[1] + R2 * math.sin(a0 + sw * i / n))
+             for i in range(n + 1)]
+    outer[0] = list(P1o)
+    outer[-1] = list(P2o)
+    apex = (0.0, y_back)
+    poly = ([tuple(q) for q in reversed(inner)]        # P2 → P1
+            + [(0.0, L), apex]                          # 后领口内缘 → 后中顶点
+            + [tuple(q) for q in outer])                # P1o →(直线)→ … → P2o
+    # 闭合边 P2o → P2 ＝ 端面
+    area = _shoelace(poly)
+    half = dict(poly=poly, inner=inner, outer=outer,
+                P1=P1, P2=P2, P2o=P2o, P1o=P1o, apex=apex,
+                area=area, end_face=[list(P2), list(P2o)],
+                end_face_len=math.dist(P2, P2o),
+                back_in=[list(P1), [0.0, L]], back_out=[list(P1o), list(apex)])
+    left = dict(half)
+    left["poly"] = [(-q[0], q[1]) for q in half["poly"]]
+    left["inner"] = [[-q[0], q[1]] for q in half["inner"]]
+    left["outer"] = [[-q[0], q[1]] for q in half["outer"]]
+    left["P1"] = (-P1[0], P1[1])
+    left["P2"] = (-P2[0], P2[1])
+    left["P2o"] = (-P2o[0], P2o[1])
+    left["P1o"] = (-P1o[0], P1o[1])
+    left["apex"] = [-apex[0], apex[1]]
+    left["end_face"] = [[-P2[0], P2[1]], [-P2o[0], P2o[1]]]
+    left["back_in"] = [[-P1[0], P1[1]], [0.0, L]]
+    left["back_out"] = [[-P1o[0], P1o[1]], [-apex[0], apex[1]]]
+    return dict(w=w, R=R, R2=R2, O=O, y_back=y_back, halves=[half, left],
+                area_half=area, area_total=2.0 * area,
+                area_rect=collar_neck_length() * w,
+                end_face_len=half["end_face_len"], P2o=list(P2o), P1o=list(P1o),
+                apex=apex)
+
+# ── 上领条 ②（shenyi 古制式：连续等距 ＋ 后领带 miter 转角）2026-12-08 21:5x 用户令 ──
+# 用户：「参考 shenyi（古制）系列的领条算法，让领条连续等距，在这种情况下，
+#        后片两边应该有转角，而不是现在这样与前分离」。
+#
+# shenyi 的口径（hanfu-shenyi/pattern/collar.py）：
+#   领条 ＝ 与襟缘**平行的等宽带**；到肩线处**转折**成后领带；
+#   「顶半宽由 miter 闭式解出」⇒ 转角处不是随便切一刀，而是两条等距边的交点。
+# 本版照此办理（带宽 w = COLLAR_H = 30）：
+#   ＊ 前弧带：内缘＝领口弧（R），外缘＝同心 R−w；
+#   ＊ 后领带：内缘＝后领口直线 y=L，外缘＝平行线 y=L+w；
+#   ＊ **转角**：后领带上缘的两个端点 = 偏心圆（圆心 O_f、半径 R−w）与 y=L+w 的交点，
+#        半宽 xm 由 miter 闭式解出：xm = O_f.x + √((R−w)² − (L+w−O_f.y)²)；
+#        从 P1(95,770) 到 (xm, L+w) 的那条斜边就是「转角边」（后片两侧的转角）。
+#   实算：xm = 81.9997（内部镜像侧 −81.9997），后领带下宽 190、上宽 163.999。
+#   领条展开长不变：2×(R 弧长) + 190 = 407.2972。
+def collar_band_shenyi(w=None, n=96):
+    """shenyi 式连续等距领条（内部镜像侧坐标）：前弧带 ＋ 后领带梯形，miter 转角。"""
+    w = COLLAR_H if w is None else float(w)
+    O = ARC_CENTER
+    R = ARC_R
+    R2 = R - w
+    ytop = L + w
+    dy = ytop - O[1]
+    dx = math.sqrt(max(0.0, R2 * R2 - dy * dy))
+    xm = O[0] - dx                       # 内部侧取 x 较小的一支（＝右片视角的 +82）
+    rr = points_resolved()
+    P1 = tuple(rr["P1"])
+    P2 = tuple(rr["P2"])
+    P1p = (-P1[0], P1[1])
+    a1 = math.atan2(P1[1] - O[1], P1[0] - O[0])
+    a2 = math.atan2(P2[1] - O[1], P2[0] - O[0])
+    sw = (a2 - a1 + math.pi) % (2.0 * math.pi) - math.pi
+    inner = [(O[0] + R * math.cos(a1 + sw * i / n), O[1] + R * math.sin(a1 + sw * i / n))
+             for i in range(n + 1)]
+    inner[0] = list(P1)
+    inner[-1] = list(P2)
+    outer = [(O[0] + R2 * math.cos(a1 + sw * i / n), O[1] + R2 * math.sin(a1 + sw * i / n))
+             for i in range(n + 1)]
+    sec = [tuple(q) for q in inner] + [tuple(q) for q in reversed(outer)]
+    sec_l = [(-q[0], q[1]) for q in sec]
+    trap = [P1, (xm, ytop), (-xm, ytop), P1p]
+    return dict(w=w, R=R, R2=R2, ytop=ytop, miter_half=xm,
+                top_w=2.0 * abs(xm), bot_w=2.0 * BACK_NECK_HALF,
+                corner_r=(xm, ytop), corner_l=(-xm, ytop),
+                slant_r=[list(P1), [xm, ytop]], slant_l=[[-P1[0], P1[1]], [-xm, ytop]],
+                sector_r=sec, sector_l=sec_l, trapezoid=[list(q) for q in trap],
+                arc_len=ARC_LENGTH, outer_arc_len=ARC_LENGTH * R2 / R,
+                length=2.0 * ARC_LENGTH + 2.0 * BACK_NECK_HALF,
+                note="前弧带（R−w 同心）＋ 后领带梯形，转角＝偏心圆∩y=L+w 的 miter 交点")
+
+def collar_neck_length():
+    """领口周长（与领口同一套几何）：2×弧长 ＋ 后领口。"""
+    return 2.0 * ARC_LENGTH + 2.0 * BACK_NECK_HALF
+
+
+def collar_strip(w=None):
+    """竖领领条（ming 领缘条算法的移植）：矩形条，长＝领口周长，宽＝2×成品宽。"""
+    w = COLLAR_H if w is None else float(w)
+    Ln = collar_neck_length()
+    cut_w = 2.0 * w
+    corner = [(0.0, 0.0), (Ln, 0.0), (Ln, cut_w), (0.0, cut_w)]
+    s_sh1 = ARC_LENGTH                       # 肩点 P1（右）
+    s_mid = ARC_LENGTH + BACK_NECK_HALF      # 后中
+    s_sh2 = ARC_LENGTH + 2.0 * BACK_NECK_HALF  # 肩点 P1′
+    return dict(width=w, cut_w=cut_w, length=Ln, corner=corner,
+                fold=[[0.0, w], [Ln, w]],
+                neck=dict(arc=ARC_LENGTH, back=2.0 * BACK_NECK_HALF,
+                          total=Ln, check=abs(Ln - (2.0 * ARC_LENGTH + 190.0))),
+                notches=[[0.0, 0.0], [s_sh1, 0.0], [s_mid, 0.0], [s_sh2, 0.0], [Ln, 0.0]],
+                marks=[[[0.0, w], [Ln, w]]],
+                cmds=[["M", list(corner[0])], ["L", list(corner[1])],
+                      ["L", list(corner[2])], ["L", list(corner[3])], ["Z"]],
+                edge_kind=["seam", "seam", "seam", "seam"],
+                note="矩形领条：长 %.2f（＝领口周长 2×%.3f＋190）／裁宽 %.0f（成品 %.0f，中线对折）"
+                     % (Ln, ARC_LENGTH, cut_w, w))
+
+
 def collar_band_piece(band=None):
-    """领条＝**一片**带状平面裁片（qty=1）；grain 沿用模板「领缘条」[1,0]。"""
-    b = band or collar_band()
-    tpl_collar = next(p for p in TPL["pieces"] if p["name"] == "领缘条")
-    e = b["edges"]
-    back_seg = next(x for x in e if x.get("name", "").startswith("下缘 段②"))
-    return {
-        "name": b["name"], "qty": 1,
-        "cmds": json.loads(json.dumps(b["cmds"])),
-        "grain": list(tpl_collar["grain"]),
-        "notches": [[round(back_seg["a"][0], 4), round(back_seg["a"][1], 4)],
-                    [round(back_seg["b"][0], 4), round(back_seg["b"][1], 4)]],
-        "marks": [], "aux": [], "points": [], "dims": [],
-        "note": "A=%.2f mm²" % b["area_total"],
-        "links": [], "dashed": [],
-    }
+    """领条裁片：ming 领缘条算法的移植（矩形、长＝领口周长、宽＝2×30、中线对折）。"""
+    st = collar_strip() if band is None else band
+    p = dict(name="领条", qty=1,
+             cmds=json.loads(json.dumps(st["cmds"])),
+             grain=[1.0, 0.0],
+             edge_kind=list(st["edge_kind"]),
+             fold=[list(st["fold"])],
+             notches=[list(q) for q in st["notches"]],
+             marks=[], aux=[], points=[], links=[], dashed=[],
+             dims=[("L", [0.0, 0.0], [st["length"], 0.0], "领条长 %.2f（＝领口周长）" % st["length"]),
+                   ("L", [st["length"], 0.0], [st["length"], st["cut_w"]],
+                    "裁宽 %.0f ＝ 2×%.0f" % (st["cut_w"], st["width"]))],
+             note=st["note"])
+    p["meta"] = dict(length=st["length"], width=st["width"], cut_w=st["cut_w"],
+                     arc=st["neck"]["arc"], back=st["neck"]["back"],
+                     area=st["length"] * st["cut_w"])
+    return p
 
 
 def _with_seam(p):
@@ -1124,141 +1397,731 @@ def _with_seam(p):
     return p
 
 
+# ── 前后连裁（2026-12-07，照 ming / zhidui / tang 的同一口径）──────────
+def merged_body_piece():
+    """前片（右）镜像到 +x ＋ 后片（右·半）上下颠倒，沿共边（袖上缘＋肩线）
+    去掉缝份、合二为一。片＝右半；左半镜像得到。门襟缘边/领条另出，不并进来。"""
+    fr = next(p for p in sheet_pieces_step3() if p["name"].startswith("前片（右）"))["cmds"]
+    bk = back_piece()["cmds"]
+    F = mirror_cmds(fr)
+    B = [[c[0]] + [[q[0], q[1]] for q in c[1:]] if c[0] != "Z" else ["Z"] for c in bk]
+
+    # 袖上缘拉平：已在 front_piece()/back_piece() 里由 _flatten_sleeve_top 统一抬到 y=L
+    # （下面这条判据只对未抬平的旧数据兜底，正常不再触发）
+    for chain in (F, B):
+        for c in chain:
+            if c[0] == "C" and abs(c[3][0] - 530.0) < 1e-6 and abs(c[3][1] - (L - 3.4)) < 0.5:
+                c[3][1] = L
+
+    def mir(p):
+        return [round(p[0], 4), round(2.0 * L - p[1], 4)]
+
+    def mseg(c):
+        return ["Z"] if c[0] == "Z" else [c[0]] + [mir(q) for q in c[1:]]
+
+    def rev(c, start):
+        return ["L", [start[0], start[1]]] if c[0] == "L" else \
+               ["C", list(c[2]), list(c[1]), [start[0], start[1]]]
+
+    # 2026-12-07 第 2 步（用户令）：门襟边改为**过 P₂ 的竖线、止于下摆**（x=0，不再有越中量）
+    # 2026-12-08：门襟下端＝**中缝下端点 (0,0)**。动点 J 与「前片外缘 P2–J–左缘」
+    # 属于**续衽**（另出一片、沿这条中缝缝上来），不改变原生前片的左缘。
+    i_flap = next(i for i, c in enumerate(F) if c[0] == "L" and abs(c[1][0] + 135.0) < 1e-6)   # 门襟 L
+    F[i_flap][1] = [0.0, 0.0]
+    F[i_flap - 1][1] = [F[i_flap - 1][1][0], F[i_flap - 1][1][1]]
+    i_hem = i_flap + 1                                                                          # 摆 C
+    startsF = [tuple(F[0][1])] + [tuple(F[i][-1]) for i in range(0, len(F) - 1)]
+    startsB = [tuple(B[0][1])] + [tuple(B[i][-1]) for i in range(0, len(B) - 1)]
+
+    cmds = [["M", list(F[i_flap][1])]]                    # ① 门襟下角 (-135,0)
+    cmds.append(["L", list(F[i_flap - 1][1])])            # ② 门襟边（反向）
+    for i in range(i_flap - 2, -1, -1):                   # ③ 领口弧（反向，含起点 F[0]）
+        cmds.append(["L", list(F[i][1])])
+    cmds.append(["L", [0.0, L]])                          # ④ 后领口
+    cmds.append(["L", [0.0, 2.0 * L]])                    # ⑤ 后中缝
+    for i in range(1, 6):                                 # ⑥ 后摆/侧/腋/袖底 → 袖口下角
+        cmds.append(mseg(B[i]))
+    cmds.append(mseg(B[6]))                               # ⑦ 后袖口
+    _i8 = len(cmds)
+    cmds.append(mseg(B[7]))                               # ⑧ 后袖口上角 → 折点
+    _i9 = len(cmds)
+    cmds.append(rev(F[i_flap + 7], startsF[i_flap + 7]))  # ⑨ 前袖口上角（反向）
+    cmds.append(rev(F[i_flap + 6], startsF[i_flap + 6]))  # ⑩ 前袖口
+    for i in (i_flap + 5, i_flap + 4, i_flap + 3, i_flap + 2, i_hem):
+        cmds.append(rev(F[i], startsF[i]))                # ⑪ 前袖底→腋→侧→摆
+    cmds.append(["Z"])
+
+    ek = (["seam"]                                    # 门襟边
+          + ["seam"] * (i_flap - 1)                   # 领口弧（F[i_flap-2..0] 反向）
+          + ["seam", "seam"]                          # 后领口 / 后中缝
+          + ["free", "seam", "seam", "seam", "seam"]  # 后摆 / 侧 / 腋 / 袖底×2
+          + ["free", ("free", 0.0), ("free", 0.0), "free"]   # 后袖口 / 上角（折点，不放缝份）/ 前上角 / 前袖口
+          + ["seam", "seam", "seam", "seam", "free"]) # 前袖底×2 / 腋 / 侧 / 前摆
+    # 2026-12-08：袖上缘（含袖口、折点）全部抬到 y=L 后，⑧⑨ 退化成 y=L 上「出去再回来」
+    # 的一段零宽凸台 ⇒ 直接删掉两段，袖口边变成 (550, L) → (550, 626.3) 一条连续竖线。
+    if all(abs(q[1] - L) < 1e-9 for c in (cmds[_i8], cmds[_i9]) for q in c[1:]):
+        del cmds[_i9]
+        del cmds[_i8]
+        del ek[_i9 - 1]
+        del ek[_i8 - 1]
+    n = sum(1 for c in cmds if c[0] in ("L", "C"))
+    assert len(ek) == n, "边表 %d ≠ 可画段 %d" % (len(ek), n)
+
+    fold = [[[550, L], [285, L], [95, L]]]        # 折线延伸到袖口端 (550, L)
+    p = dict(name="衣身（前后连裁·右半）", qty=1, cmds=cmds, edge_kind=ek,
+             grain=[0, 1], notches=[], fold=fold,
+             dims=[("L", [0.0, 0.0], [0.0, 2.0 * L], "前后总长 %.0f" % (2.0 * L))],
+             note="前后连裁：袖上缘＋肩线＝折线（无肩缝）；后中与镜像片拼合")
+    p = _with_seam(p)
+    left = json.loads(json.dumps(p))
+    left["cmds"] = mirror_cmds(p["cmds"])
+    left["cmds_cut"] = mirror_cmds(p["cmds_cut"])     # 毛样直接镜像，不重算（重算会在折点尖角处崩）
+    left["name"] = "衣身（前后连裁·左半·镜像）"
+    left["fold"] = [[[-q[0], q[1]] for q in mk] for mk in fold]
+    left["dims"] = []
+    left["note"] = "右半的镜像；后中与右半拼合（后中缝不另画）"
+    return p, left
+
+
 def sheet_pieces_step6():
     """完整裁片图：前片 2 + 后片 2 + 领条 1（一条带状，三段）+ 门襟缘边 1（qty=2）= **6 片**。
 
     门襟缘边为试验竖领**通用构件**（见 placket_facing_piece），2026-11-23 并入定稿片表，
     使 studio 视图与排料/DFF 都能看到它；几何只读、不影响其余 5 片。
     """
-    pieces = sheet_pieces_step3()
+    # 2026-12-07 前后连裁：前片（右）＋ 后片（右·半）合二为一 → 衣身右半 ＋ 左半（镜像）
+    body, body_l = merged_body_piece()
+    body["notches"] = [[BACK_NECK_HALF, L]]
 
-    rb = back_piece()
-    rb["name"] = "后片（右·半）"
-    rb["qty"] = 1
-    rb["marks"] = []
-    rb["aux"] = []
-    rb["points"] = []
-    rb["dims"] = []
-    rb["note"] = ""
-    # 肩颈点刀口：后领口末端 (后领口半宽, 顶边)，与领条后段端头、前片领口弧起点三方对位
-    rb["notches"] = [list(n) for n in rb["notches"]] + [[BACK_NECK_HALF, L]]
-    lb = json.loads(json.dumps(rb))
-    lb["name"] = "后片（左·半·镜像）"
-    lb["cmds"] = mirror_cmds(rb["cmds"])
-    lb["grain"] = [-rb["grain"][0], rb["grain"][1]]
-    lb["notches"] = [[-n[0], n[1]] for n in rb["notches"]]
-    pieces += [rb, lb]
-
-    pieces.append(collar_band_piece())
-    pieces.append(placket_facing_piece())
-
-    # 分边缝份（接布 10 / 自由边 20 / 折边 0），边序＝可画段顺序（Z 也算一段）
-    ek = {
-        "领条": ["seam", "seam", "seam", "seam", "free", "free", "free", "seam"],
-        "门襟缘边": ["fold", "seam", "seam", "seam"],
-    }
-    for p in pieces:
-        key = next((k for k in ek if p["name"].startswith(k)), None)
-        if key:
-            p["edge_kind"] = ek[key]
-        elif p["name"].startswith(("前片", "后片")):
-            p["edge_kind"] = _ek_panel(p["cmds"])
-    return [_with_seam(p) for p in pieces if p.get("edge_kind")]
+    cb = collar_band_piece()          # 领条：ming 领缘条算法移植（矩形，长＝领口周长）
+    pf = placket_facing_piece()
+    pf["edge_kind"] = ["fold", "seam", "seam", "seam"]
+    out = [body, body_l, _with_seam(cb), _with_seam(pf)]
+    # 2026-12-08 收尾：续衽（外襟）——J=(0,0) 时退化为零宽，此版没有续衽
+    xu = xuren_piece()
+    if xu is not None:
+        out += [xu[0], xu[1]]
+    return out
 
 
 
-# ---- 试验竖领通用构件：门襟缘边（facing along the lap edge）--------------------
-# 用户 2026-11-23 令：「补充一个试验竖领通用的东西：门襟缘边，宽度同后领条宽。」
-# 口径（不量图、无新数）：
-#   · 宽度 ≡ 后领条宽 ≡ COLLAR_H = 30mm（领子四条宽度边同为 30mm，见 collar_points）。
-#   · 外边＝门襟边 V→H（右片）；内边＝整条沿 U_LAP 的**内法向**等距偏 30mm。
-#   · 左右镜像同步（内襟 H′→V′ 同理）。
-# 这是通用构件，不绑变体：v1 与各变体都可调；本函数只出几何，不回写任何模板。
-def placket_facing(width=COLLAR_H):
-    """门襟缘边：沿门襟边 V→H 向衣身内偏 `width` 的等宽带（右片）。
+# ---- 试验竖领通用构件：门襟缘边（wrap the lap edge with a rectangular strip）----
+# 用户 2026-11-23：「补充一个试验竖领通用的东西：门襟缘边，宽度同后领条宽。」
+# 用户 2026-12-07：「确保门襟缘边算法——无论门襟如何改变，都是沿门襟缝好包裹边缘的矩形布条。」
+#
+# 口径（纯解析，不量图、不读模板常数）：
+#   · **缝从当前几何取**：lap_seam_points() 直接沿连裁衣身走——门襟下角 H → 领口下端点 P₂。
+#     门襟怎么改（竖／斜／带弧），这条缝就怎么改；缘边的长度**只**由它决定。
+#   · **条永远是矩形**：长 L ＝ 门襟缝展开长，宽 W ＝ (外+内)×COLLAR_H ＝ 60。
+#     门襟变，只有 L 变；矩形性质与门襟形状无关（带弧时 L 取弧长，条仍是直条）。
+#   · **对折边 ＝ 门襟缝本身**：条对折后 30 落在门襟外、30 落在门襟内，
+#     两半把布边夹在中间 ⇒ 「包裹边缘」的几何本义。对折处不加缝份（fold＝0）。
+#   · 布纹 ∥ 条长（带状片一律如此，承 2026-11-23 口径）。
+PLACKET_OUT = 1          # 门襟外侧占几个「领条宽」
+PLACKET_IN = 1           # 门襟内侧占几个「领条宽」
+PLACKET_W = COLLAR_H * (PLACKET_OUT + PLACKET_IN)   # 60
+PLACKET_END_ALLOW = 0.0  # 两端余量（默认 0：净长正好等于门襟缝长）
+PLACKET_ARC_N = 16       # 门襟缝若带弧，采样段数（只影响展长精度）
+PLACKET_NSEG = 4         # 矩形四条边（cmds 用 4 点 + Z）
 
-    返回 outer/inner 两条边、四个端点和可直接落 cmds 的闭合带；
-    `width` 默认取后领条宽 COLLAR_H，调用方不必另报数。
+
+def lap_seam_points(body=None):
+    """门襟缝（右半片）的实际折线：门襟下角 H → 领口下端点 P₂。
+
+    不从常数 V/H 取，也不从模板取——**直接从当前连裁衣身**读：
+    merged_body_piece() 的第 0 段（M＝门襟下角）起，逐段走到 P₂ 为止。
+    所以门襟几何一改，这里的缝与长度自动跟着改。
     """
-    n_in = (U_LAP[1], -U_LAP[0])          # 内法向：与 U_LAP 垂直、指向衣身（−x）
-    Vo, Ho = V, H
-    Vi = (Vo[0] + width * n_in[0], Vo[1] + width * n_in[1])
-    Hi = (Ho[0] + width * n_in[0], Ho[1] + width * n_in[1])
-    Vi_m, Hi_m = mirror_x(Vi), mirror_x(Hi)
+    # 2026-12-08 收尾（用户令）：门襟缘边**只包 P2–J 这一段**，
+    # 过 J 的左缘（2026-12-09 前为「垂线」）不包。J=(0,0) 时 P2–J 就是那条竖线，长度仍是 720.7512。
+    _e = lap_edge()
+    _p2 = tuple(points_resolved()["P2"])
+    _pts = [_p2, tuple(_e["J"])]
+    _out = [_pts[0]]
+    for q in _pts[1:]:
+        if math.dist(_out[-1], q) > 1e-9:
+            _out.append(q)
+    return _out
+
+
+def _lap_seam_from_body(body=None):
+    if body is None:
+        body, _unused_left = merged_body_piece()
+    cmds = body["cmds"]
+    _p2 = tuple(points_resolved()["P2"])
+    pts = [tuple(cmds[0][1])]
+    for c in cmds[1:]:
+        if c[0] == "L":
+            pts.append(tuple(c[1]))
+        elif c[0] == "C":
+            p0 = pts[-1]
+            p1, p2c, p3 = tuple(c[1]), tuple(c[2]), tuple(c[3])
+            for i in range(1, PLACKET_ARC_N + 1):
+                t = i / float(PLACKET_ARC_N)
+                mt = 1.0 - t
+                pts.append((mt ** 3 * p0[0] + 3 * mt * mt * t * p1[0]
+                            + 3 * mt * t * t * p2c[0] + t ** 3 * p3[0],
+                            mt ** 3 * p0[1] + 3 * mt * mt * t * p1[1]
+                            + 3 * mt * t * t * p2c[1] + t ** 3 * p3[1]))
+        else:
+            break
+        if math.dist(pts[-1], _p2) < 1e-6:
+            break
+    return pts
+
+
+def lap_seam_length(pts=None, body=None):
+    """门襟缝展开长（直边＝直线长；带弧＝折线长）。"""
+    q = list(pts) if pts is not None else lap_seam_points(body)
+    return sum(math.dist(q[i], q[i + 1]) for i in range(len(q) - 1))
+
+
+# ── 襟点 J：门襟边下端的**动点**（2026-12-08 用户令）──────────────────────
+# 用户：「在 P2 由旋钮传参固定的情况下，让点（现在过 P2 垂线交于下摆的那个点）可以移动
+#        （不限在下摆上。例外襟也就是右片，范围是左片整个区域）」
+# 本步**只构造这个点**：位置由参数给，合法范围＝**左片**（对面那半片）的区域；
+# 边的接法（门襟边怎么连、中缝、续衽）与缘边一概不动。
+# 两个旋钮（2026-12-08 用户令：J 的位置由两个旋钮调控）
+KNOB_XUR = 0.0            # 越中量：J 向 −x 移动多少毫米（0 ＝ 不越中）
+KNOB_JY = 0.0             # J 的高度：毫米（0 ＝ 落在下摆上）
+LAP_END = (0.0, 0.0)      # 兼容旧名：＝P₂ 垂线与下摆的交点（默认）
+LAP_END_FRONT_Y = L       # 前片段的上界（y ≤ L 为前襟，其上为后片部分）
+# 2026-12-08 用户令：「区域限定在前襟」⇒ 默认只在前襟那一段（y ≤ L）里跑。
+LAP_END_REGION = "front"
+
+
+def lap_end(j=None):
+    """襟点 J：门襟边的下端。
+
+    不给参数时由**两个旋钮**算：J = (−KNOB_XUR, KNOB_JY)。
+    默认 KNOB_XUR=KNOB_JY=0 ⇒ J=(0,0)＝P₂ 垂线与下摆的交点（第 2 步那个点）。
+    """
+    if j is not None:
+        return (float(j[0]), float(j[1]))
+    return (-float(KNOB_XUR), float(KNOB_JY))
+
+
+def lap_end_region(part=None, body=None):
+    """襟点 J 的允许区域＝**左片**（对面那半片）的轮廓。
+
+    part="all"   → 整片（连裁后含后片部分，y 0…2L）
+    part="front" → 只取前襟那一段（y ≤ L）
+    返回闭合点列（首尾不重复），供点是否在内、以及出图用。
+    """
+    part = LAP_END_REGION if part is None else part
+    if body is None:
+        body, _l = merged_body_piece()
+    poly = [(-q[0], q[1]) for q in _sample_closed(body["cmds"])]
+    if part == "all":
+        return poly
+    if part != "front":
+        raise ValueError("part 只能是 'all' 或 'front'")
+    try:
+        from shapely.geometry import Polygon as _Pg, box as _box
+        g = _Pg(poly).buffer(0).intersection(_box(-1e6, -1e6, 1e6, LAP_END_FRONT_Y))
+        if g.is_empty:
+            return []
+        rings = [g] if g.geom_type == "Polygon" else list(g.geoms)
+        best = max(rings, key=lambda r: r.area)
+        return [(float(x), float(y)) for x, y in best.exterior.coords[:-1]]
+    except Exception:
+        return [(x, y) for x, y in poly if y <= LAP_END_FRONT_Y + 1e-9]
+
+
+def lap_end_ok(p=None, part=None, tol=0.0):
+    """J 是否落在允许区域内（**含边界**；tol>0 允许外扩 tol 毫米）。"""
+    q = lap_end(p)
+    poly = lap_end_region(part)
+    if not poly:
+        return False
+    try:
+        from shapely.geometry import Polygon as _Pg, Point as _Pt
+        return _Pg(poly).buffer(0).buffer(tol).covers(_Pt(q))     # covers：含边界
+    except Exception:
+        inside = False
+        for i in range(len(poly)):
+            x0, y0 = poly[i]
+            x1, y1 = poly[(i + 1) % len(poly)]
+            if (y0 > q[1]) != (y1 > q[1]):
+                xx = x0 + (q[1] - y0) * (x1 - x0) / (y1 - y0)
+                if xx > q[0]:
+                    inside = not inside
+        return inside
+
+
+# ── P2–J：门襟边，**直线**一等实体（2026-12-08 用户定：参照 ming 的 L 的处理）──
+# 与 ming 的对应关系：
+#   ming 的 L（领口线）＝圆 (o,R) 上的弧，由它派生 P1′＝L∩中缝、Γ_C＝R−C 等；
+#   ming 的前片外缘＝heel→P2 的一条**直线**，用 u_edge＝_unit(heel,P2p) 表达，
+#     续衽左缘 HH1 ∥ 它、P0＝HH1∩L 圆、按弧长比例 _t_p0 切边表。
+#   本版型的 P2–J 就是同一类东西：**一条直线**（端点 P2 由旋钮固定、J 是动点），
+#   也按同样方式「处理」——给单位方向 u、长度、与中缝/领口弧的交点、等距平行线、
+#   以及沿线分割参数，供后面的缘边、续衽、中缝各自取用。
+def lap_edge(j=None):
+    """门襟边 P2→J（直线）及其派生量。
+
+    返回 dict：
+      P2, J        端点（P2 由旋钮定；J 是动点，范围见 lap_end_ok）
+      u            单位方向（P2→J）
+      length       |P2J|
+      deg          相对竖直向下（−y）的偏角，正值向 −x（越中）
+      mid_hit      与中缝 x=0 的**另一个**交点（一般 None：线段只在中缝上有一点＝P2）
+      neck_hits    与领口弧圆的交点（除 P2 外；一般 None）
+      parallel(d)  向衣身内侧等距 d 的平行线（d 默认 30＝缘边宽），返回两点
+      inside_frac  线段落在「前襟·左片」区域内的比例（1.0 ＝ 整段都在里面）
+      ok           J 是否合法（在允许区域内）
+    """
+    import math as _m
+    P2_ = tuple(points_resolved()["P2"])
+    J_ = lap_end(j)
+    dx, dy = J_[0] - P2_[0], J_[1] - P2_[1]
+    n = _m.hypot(dx, dy)
+    if n < 1e-9:
+        raise ValueError("襟点 J 与 P2 重合，门襟边无长度")
+    u = (dx / n, dy / n)
+    deg = _m.degrees(_m.atan2(-u[0], -u[1]))      # 与「竖直向下」的夹角，向 −x 为正
+
+    # 与中缝 x=0 的交点（除起点 P2 外）
+    mid_hit = None
+    if abs(u[0]) > 1e-12:
+        t = -P2_[0] / u[0]
+        if 1e-9 < t < 1.0 - 1e-9:
+            mid_hit = (P2_[0] + u[0] * t, P2_[1] + u[1] * t)
+
+    # 与领口弧圆的交点（除 P2 外）
+    neck_hits = []
+    try:
+        arc = _arc_geometry()
+        ox, oy = arc["center"]
+        R = arc["R"]
+        fx, fy = P2_[0] - ox, P2_[1] - oy
+        b = 2.0 * (fx * u[0] + fy * u[1])
+        c = fx * fx + fy * fy - R * R
+        disc = b * b - 4.0 * c
+        if disc >= 0.0:
+            for t in ((-b + _m.sqrt(disc)) / 2.0, (-b - _m.sqrt(disc)) / 2.0):
+                if 1e-6 < t <= 1.0 + 1e-9:
+                    neck_hits.append((P2_[0] + u[0] * t, P2_[1] + u[1] * t))
+    except Exception:
+        pass
+
+    # 向衣身内侧的平行线（右半片：内侧＝+x 那侧）
+    nrm = (u[1], -u[0])
+    try:
+        if not lap_end_ok((P2_[0] + nrm[0] * 5.0, P2_[1] + nrm[1] * 5.0), "all"):
+            nrm = (-nrm[0], -nrm[1])
+    except Exception:
+        pass
+
+    def parallel(d=COLLAR_H):
+        return [(P2_[0] + nrm[0] * d, P2_[1] + nrm[1] * d),
+                (J_[0] + nrm[0] * d, J_[1] + nrm[1] * d)]
+
+    # 线段落在前襟·左片区内的比例
+    inside = 0.0
+    try:
+        from shapely.geometry import Polygon as _Pg, LineString as _Ls
+        poly = _Pg(lap_end_region("front")).buffer(0)
+        seg = _Ls([P2_, J_])
+        L = seg.length or 1.0
+        inside = poly.intersection(seg).length / L
+    except Exception:
+        inside = float("nan")
+
+    return dict(P2=P2_, J=J_, u=u, length=n, deg=deg,
+                mid_hit=mid_hit, neck_hits=neck_hits,
+                nrm=nrm, parallel=parallel, inside_frac=inside,
+                ok=lap_end_ok(J_))
+
+
+# ── 续衽片（2026-12-08 用户令）────────────────────────────────────────
+# 用户：「前片外缘的构造：过 J 作垂线交于下摆。垂线 ＋ P2J 就是前片外缘。
+#        过 P2 的垂线就是中缝——缝合续衽（P2-J-垂线-中缝 所围）与原生前片。」
+#        「下摆：对于外襟（右片续衽）就是其下摆的延长线，反之同理」（下摆重合）。
+#
+# **2026-12-09 用户令**：「原先 J 作垂线交下摆，现在改为和 ming-gaojiaoling 一样的作平行线交下摆；
+#   P2J 不动，改的就是 J 作垂线交下摆的那条垂线；平行的对象是**原生前片外缘**（＝模板门襟边 V→H，U_LAP）」。
+#   ming 的做法（ming/geo.py 611–621）：续衽左缘 HH1 过 H、平行于原左外缘 u_edge，与下摆交于 H1。
+#   本版照此：③ 改为「过 J 平行于原生前片外缘的直线」，与左半下摆交于 F；
+#   方向取**续衽那一侧**（x<0 的右片外襟 ⇒ 向下偏左，越往下越外），左片镜像自动「反之同理」。
+#
+# 所以续衽＝由四条边围成的区域（右片续衽在 x<0 一侧）：
+#   ① 中缝   (0,0) → P2      ＝ x=0，与原生前片的左缘共边（缝上去）
+#   ② 外缘   P2 → J          ＝ 直线（lap_edge）
+#   ③ 左缘   J → F           ＝ 过 J 且 **∥ 原生前片外缘（U_LAP）** 的直线，F＝它与下摆的交点
+#   ④ 下摆   F → (0,0)       ＝ **前片下摆的延长**（镜像过来的同一段三次曲线）
+#   （③ 在 2026-12-08 版里是「过 J 的垂线」，已作废。）
+# 下摆一段直接取前片下摆曲线的子段（de Casteljau 切），不是另画一条。
+def front_hem_cubic():
+    """前片（右半）下摆的三次曲线：返回 ((P0,C1,C2,P3), 方向) —— 从 x 大处走到 (0,0)。"""
+    body, _l = merged_body_piece()
+    cur = None
+    for c in body["cmds"]:
+        if c[0] in ("M", "L"):
+            cur = tuple(c[1])
+        elif c[0] == "C":
+            p3 = tuple(c[3])
+            if cur is not None and abs(p3[0]) < 1e-9 and abs(p3[1]) < 1e-9:
+                return (tuple(cur), tuple(c[1]), tuple(c[2]), p3)
+            cur = p3
+        elif c[0] == "Z":
+            break
+    raise ValueError("连裁衣身里找不到前摆三次曲线（末段应终于 (0,0)）")
+
+
+def left_hem_cubic():
+    """左半片的下摆＝前片下摆的**延长**：关于 x=0 镜像并反向 ⇒ 从 (0,0) 走到 −x 侧。"""
+    P0, C1, C2, P3 = front_hem_cubic()
+    # 反向＋镜像：新起点＝原终点的镜像 (0,0)，新终点＝原起点的镜像 (−399,60)
+    return ((0.0, 0.0), (-C2[0], C2[1]), (-C1[0], C1[1]), (-P0[0], P0[1]))
+
+
+def _bz_pt(c, t):
+    P0, C1, C2, P3 = c
+    mt = 1.0 - t
+    a, b, cc, d = mt ** 3, 3 * mt * mt * t, 3 * mt * t * t, t ** 3
+    return (a * P0[0] + b * C1[0] + cc * C2[0] + d * P3[0],
+            a * P0[1] + b * C1[1] + cc * C2[1] + d * P3[1])
+
+
+def _bz_split(c, t):
+    """de Casteljau 在 t 处切开：返回 (前段, 后段)，每段都是 (P0,C1,C2,P3)。"""
+    P0, C1, C2, P3 = c
+    a = (P0[0] + (C1[0] - P0[0]) * t, P0[1] + (C1[1] - P0[1]) * t)
+    b = (C1[0] + (C2[0] - C1[0]) * t, C1[1] + (C2[1] - C1[1]) * t)
+    e = (C2[0] + (P3[0] - C2[0]) * t, C2[1] + (P3[1] - C2[1]) * t)
+    ab = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    be = (b[0] + (e[0] - b[0]) * t, b[1] + (e[1] - b[1]) * t)
+    m = (ab[0] + (be[0] - ab[0]) * t, ab[1] + (be[1] - ab[1]) * t)
+    return (P0, a, ab, m), (m, be, e, P3)
+
+
+def hem_point_at_x(x, cubic=None):
+    """左半片下摆上 x 坐标＝给定值的点（x 单调，二分）。返回 (点, t)。"""
+    c = cubic or left_hem_cubic()
+    if not (c[3][0] - 1e-9 <= x <= 1e-9):
+        raise ValueError("x=%.3f 超出下摆曲线的范围 [%.1f, 0]" % (x, c[3][0]))
+    lo, hi = 0.0, 1.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if _bz_pt(c, mid)[0] > x:
+            lo = mid
+        else:
+            hi = mid
+    t = 0.5 * (lo + hi)
+    return _bz_pt(c, t), t
+
+
+def hem_hit_dir(origin, d, cubic=None):
+    """从 origin 沿方向 d 的射线与左半下摆（三次曲线）的交点。
+
+    返回 (交点, 曲线参数 s, 射线参数 t)。下摆 x 单调，叉积只过一次零 ⇒ 扫 + 二分求根。
+    """
+    c = cubic or left_hem_cubic()
+    n = math.hypot(d[0], d[1]) or 1.0
+    dx, dy = d[0] / n, d[1] / n
+
+    def f(s):
+        b = _bz_pt(c, s)
+        return (b[0] - origin[0]) * dy - (b[1] - origin[1]) * dx
+
+    N = 2000
+    s_prev, f_prev = 0.0, f(0.0)
+    for i in range(1, N + 1):
+        sp = i / float(N)
+        fp = f(sp)
+        if (f_prev <= 0.0 <= fp) or (fp <= 0.0 <= f_prev):
+            lo, hi = s_prev, sp
+            for _ in range(80):
+                mid = 0.5 * (lo + hi)
+                if (f(lo) <= 0.0) == (f(mid) <= 0.0):
+                    lo = mid
+                else:
+                    hi = mid
+            ss = 0.5 * (lo + hi)
+            b = _bz_pt(c, ss)
+            t = (b[0] - origin[0]) * dx + (b[1] - origin[1]) * dy
+            if t > 0.0:
+                return b, ss, t
+        s_prev, f_prev = sp, fp
+    raise ValueError("射线 d=%s 与下摆没有交点" % (d,))
+
+
+def xuren_piece(j=None, name="续衽"):
+    """续衽裁片（右片的外襟侧，落在 x<0）：中缝＋外缘(P2–J)＋左缘(∥原生前片外缘)＋下摆延长。
+
+    J 在中缝上（J.x=0）时区域退化为零宽，返回 None（＝此版没有续衽）。
+    """
+    e = lap_edge(j)
+    P2_, J_ = e["P2"], e["J"]
+    if abs(J_[0]) < 1e-6:
+        return None
+    if not e["ok"]:
+        raise ValueError("襟点 J %s 不在允许区域内（前襟·左片）" % (J_,))
+    hem = left_hem_cubic()
+    # 2026-12-09：③ 由「过 J 的垂线」改为「过 J ∥ 原生前片外缘（取续衽那一侧的镜像方向 XUREN_EDGE_DIR）」⇒ 与下摆交于 F
+    F, t0, _t_ray = hem_hit_dir(J_, XUREN_EDGE_DIR, hem)
+    if J_[1] <= F[1] + 1e-9:
+        raise ValueError("襟点 J 在下摆之下（Jy=%.3f ≤ Fy=%.3f）" % (J_[1], F[1]))
+    head, _tail = _bz_split(hem, t0)          # head：(0,0) → F 那一段
+    # ④ 下摆：F → (0,0)，即 head 反向（控制点对调）
+    cmds = [["M", [0.0, 0.0]],
+            ["L", [P2_[0], P2_[1]]],           # ① 中缝
+            ["L", [J_[0], J_[1]]],             # ② 外缘 P2→J
+            ["L", [F[0], F[1]]],               # ③ 左缘 J→F（∥ 原生前片外缘）
+            ["C", [head[2][0], head[2][1]], [head[1][0], head[1][1]],
+                  [head[0][0], head[0][1]]],   # ④ 下摆 F→(0,0)（反向）
+            ["Z"]]
+    # 中缝接前片 10；P2–J 上缘边（缘边只包这一段）⇒ 接布 10；
+    # 左缘、下摆不包缘边 ⇒ 自由边 20
+    ek = ["seam", "seam", "free", "free"]
+    pts = _sample_closed(cmds)
+    area = _shoelace(pts)
+    p = dict(name=name, qty=1, cmds=cmds, edge_kind=ek, grain=[0, 1],
+             notches=[[0.0, 0.0]], dims=[], aux=[], marks=[], dashed=[],
+             note="中缝接前片；外缘＝P2–J＋过 J 平行原生前片外缘的左缘；下摆＝前片下摆的延长")
+    p["meta"] = dict(J=list(J_), F=list(F), P2=list(P2_), t_hem=t0,
+                     len_mid=math.dist((0.0, 0.0), P2_), len_edge=e["length"],
+                     len_drop=J_[1] - F[1], len_left=math.dist(J_, F), area=area, deg=e["deg"])
+    p = _with_seam(p)
+    left = json.loads(json.dumps(p))
+    left["cmds"] = mirror_cmds(p["cmds"])
+    left["cmds_cut"] = mirror_cmds(p["cmds_cut"])
+    left["name"] = name + "（左·镜像）"
+    left["meta"]["J"] = [-J_[0], J_[1]]
+    left["meta"]["F"] = [-F[0], F[1]]
+    left["notches"] = [[-0.0, 0.0]]
+    return p, left
+
+
+def placket_facing(width=None, sides=(PLACKET_OUT, PLACKET_IN),
+                   end_allow=PLACKET_END_ALLOW, seam=None):
+    """门襟缘边几何：一条**矩形**布条。
+
+    局部坐标（片自身）：s 沿条长 0→L；t 沿条宽 0→W。
+      · t = 0 的一边 ＝ **对折边 ＝ 门襟缝**（对折处正包住门襟的布边，不另加缝份）；
+      · t = W 的一边 ＝ 自由边（折后离门襟缝 30mm，两面各一条）；
+      · s = 0 / s = L 两端 ＝ 下摆端 / 领口端。
+    长 L ＝ 门襟缝展开长（＋2×end_allow），宽 W ＝ (外+内)×width。
+
+    **朝向（2026-12-08 回滚）**：条向门襟缝的**内侧**（右半片的 +x）展开 ——
+    对折边贴在门襟缝上，两层布都伸进自己那半片 30；这是用户 2026-12-08
+    「还是上一版好（方向向内）」确认的口径，向外那版已回滚。
+    """
+
+    w = COLLAR_H if width is None else float(width)
+    o, i = sides
+    W = w * (o + i)
+    pts = list(seam) if seam is not None else lap_seam_points()
+    L_seam = lap_seam_length(pts=pts)
+    L = L_seam + 2.0 * end_allow
+    corner = [(0.0, 0.0), (L, 0.0), (L, W), (0.0, W)]
     return dict(
-        width=width,
-        width_source="COLLAR_H（后领条宽，领子四条宽度边同为 30mm）",
-        normal_in=list(n_in),
-        outer=[list(Vo), list(Ho)],
-        inner=[list(Vi), list(Hi)],
-        inner_mirror=[list(Vi_m), list(Hi_m)],
-        # 闭合带裁片（4 条直线；供后续步骤并入，当前 STEP 1 只画线稿）
-        cmds=[["M", list(Vo)], ["L", list(Ho)], ["L", list(Hi)],
-              ["L", list(Vi)], ["Z"]],
-        note="门襟缘边：外边 V→H（门襟边），内边等距内偏 %.1fmm；宽＝后领条宽" % width,
-    )
+        kind="wrap", width=w, sides=[o, i], W=W, L=L, len_seam=L_seam,
+        end_allow=end_allow, corner=corner,
+        fold_edge=[corner[0], corner[1]],      # 对折边（＝门襟缝，fold 0）
+        free_edge=[corner[3], corner[2]],      # 自由边
+        ends=[[corner[0], corner[3]], [corner[1], corner[2]]],
+        cmds=[["M", list(corner[0])], ["L", list(corner[1])],
+              ["L", list(corner[2])], ["L", list(corner[3])], ["Z"]],
+        seam=[list(p) for p in pts],
+        side="in",                           # 条伸向门襟缝内侧（自己那半片）
+        note="矩形布条：长 %.2f（＝门襟缝长）／宽 %.1f（%.0f 外 ＋ %.0f 内）；对折边即门襟缝"
+             % (L, W, w * o, w * i))
 
 
-def placket_facing_piece(facing=None):
-    """门襟缘边＝**领条类带状裁片**：一条带状平面片（右），左片镜像同步。
+def _garment_ref():
+    """「衣身侧」参考多边形＝前片（右半）∪ 续衽 —— 缘边要往这一侧包。"""
+    from shapely.geometry import Polygon as _Pg
+    body, _l = merged_body_piece()
+    poly = _Pg(_sample_closed(body["cmds"])).buffer(0)
+    try:
+        xu = xuren_piece()
+        if xu is not None:
+            poly = poly.union(_Pg(_sample_closed(xu[0]["cmds"])).buffer(0))
+    except Exception:
+        pass
+    return poly
 
-    与 collar_band_piece() 同规格：cmds 只含 M/L/C/Z、note 记面积；qty=2（左右两片
-    全等镜像，同裁片不同朝向）。纯解析、不回写模板。
 
-    布纹口径（2026-11-23 修正）：**grain ∥ 条长＝门襟边方向 U_LAP**。
-    依据模板「领缘条」1740×70 的 grain=[1,0] 恰好平行其长轴 —— 即「带状片布纹沿条长」。
-    缘边长 781.745、方向 −80.06°，若照抄 [1,0] 就成了布纹横穿 30mm 条宽（横裁走形），
-    故此处按同一规则取向，不照抄数值。
+def _normal_points_outside(p, n, d=6.0, ref=None):
+    """p + d·n 是否落在「衣身侧」之外（用来给内侧法向定方向）。"""
+    try:
+        from shapely.geometry import Point as _Pt
+        poly = ref if ref is not None else _garment_ref()
+        q = (p[0] + n[0] * d, p[1] + n[1] * d)
+        return not poly.covers(_Pt(q))
+    except Exception:
+        return False
+
+
+def placket_band(seam=None, facing=None):
+    """把缘边按「对折边贴住门襟缝」摊回衣身坐标系（出图／核对包裹范围用）。
+
+    条向门襟缝**内侧**（右半片的 +x）展开，两半都在自己那半片里。
+    返回 quads（每段一个矩形块，净宽 W）、fold_line（＝门襟缝）、
+    free_line（自由边落位）、area（＝L×W）。
     """
-    f = facing or placket_facing()
-    # 面积：格林线积分（直线段解析精确）＋ 鞋带公式独立交叉验证
+    f = facing or placket_facing(seam=seam)
+    pts = [tuple(q) for q in (seam if seam is not None else f["seam"])]
+    W = f["W"]
+    quads, free_pts = [], []
+    _ref = _garment_ref()
+    for a, b in zip(pts[:-1], pts[1:]):
+        d = (b[0] - a[0], b[1] - a[1])
+        n = math.hypot(*d)
+        if n < 1e-9:
+            continue
+        u = (d[0] / n, d[1] / n)
+        # 内侧法向：与方向垂直的两支里取「指向衣身」那支（与缝合方向正反无关）
+        nrm = (u[1], -u[0])
+        if _normal_points_outside(a, nrm, ref=_ref):
+            nrm = (-nrm[0], -nrm[1])
+        q = [tuple(a), tuple(b),
+             (b[0] + W * nrm[0], b[1] + W * nrm[1]),
+             (a[0] + W * nrm[0], a[1] + W * nrm[1])]
+        quads.append(q)
+        free_pts.append([q[2], q[3]])
+    return dict(facing=f, quads=quads, fold_line=pts, free_line=free_pts,
+                W=W, L=f["L"], area=f["L"] * W)
+
+
+def _sample_closed(cmds, n=24):
+    """cmds → 闭合折线点列（C 按 n 等分采样）；只用于面积／相交核对，不参与出图。"""
+    out, cur = [], None
+    for c in cmds:
+        if c[0] in ("M", "L"):
+            cur = tuple(c[1])
+            out.append(cur)
+        elif c[0] == "C":
+            p0, p1, p2, p3 = cur, tuple(c[1]), tuple(c[2]), tuple(c[3])
+            for i in range(1, n + 1):
+                t = i / float(n)
+                mt = 1.0 - t
+                out.append((mt ** 3 * p0[0] + 3 * mt * mt * t * p1[0]
+                            + 3 * mt * t * t * p2[0] + t ** 3 * p3[0],
+                            mt ** 3 * p0[1] + 3 * mt * mt * t * p1[1]
+                            + 3 * mt * t * t * p2[1] + t ** 3 * p3[1]))
+            cur = p3
+    return out
+
+
+def placket_coverage(band=None):
+    """缘边摊开后落在哪：返回 (落在「衣身侧」的比例, 落到衣身外的比例, 带面积)。
+
+    「衣身侧」＝前片（右半）∪ 续衽 —— 缘边就是往这一侧包的。
+    J=(0,0) 时没有续衽，衣身侧＝前片，比例仍是 0.9986（缺口＝条端头越过下摆弧的边角）。
+    """
+    from shapely.geometry import Polygon as _Pg
+    from shapely.ops import unary_union as _union
+    b = band or placket_band()
+    ref = _garment_ref()
+    bd = _union([_Pg(q).buffer(0) for q in b["quads"]])
+    a = bd.area or 1.0
+    inside = bd.intersection(ref).area / a
+    return (inside, 1.0 - inside, a)
+
+
+def placket_facing_piece(facing=None, width=None, name="门襟缘边"):
+    """门襟缘边裁片：矩形条，qty=2（左右各一，全等）。
+
+    边序（与 cmds 的可画段一一对应）：0 对折边(=门襟缝, fold) / 1 领口端 /
+    2 自由边 / 3 下摆端。布纹 ∥ 条长 ⇒ 片内坐标下就是 x 轴 [1,0]。
+    """
+    f = facing or placket_facing(width=width)
+    L, W = f["L"], f["W"]
     pts = [tuple(c[1]) for c in f["cmds"] if c[0] in ("M", "L")]
     I = sum(_line_green(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts)))
     area_green = abs(0.5 * I)
     area_shoelace = _shoelace(pts)
-    return {
-        "name": "门襟缘边", "qty": 2,
-        "cmds": json.loads(json.dumps(f["cmds"])),
-        "grain": [U_LAP[0], U_LAP[1]],
-        "notches": [], "marks": [], "aux": [], "points": [], "dims": [],
-        "note": "A=%.2f mm²" % area_green,
-        "links": [], "dashed": [],
-        "_verify": dict(area_green=area_green, area_shoelace=area_shoelace,
-                        width=f["width"], base=LEN_LAP,
-                        closed=(pts[0] == pts[-1] or True),  # Z 隐式闭合
-                        cmds_only_MLCZ=all(c[0] in ("M", "L", "C", "Z") for c in f["cmds"])),
-    }
+    p = dict(
+        name=name, qty=2,
+        cmds=json.loads(json.dumps(f["cmds"])),
+        grain=[1.0, 0.0],
+        edge_kind=["fold", "seam", "seam", "seam"],
+        fold=[[list(f["fold_edge"][0]), list(f["fold_edge"][1])]],
+        notches=[[0.0, 0.0], [L, 0.0]],          # 两端对折边上的刀口
+        marks=[],
+        dims=[("L", [0.0, 0.0], [L, 0.0], "门襟缝长 %.2f（对折边）" % L),
+              ("L", [L, 0.0], [L, W], "条宽 %.1f ＝ %.0f 外 ＋ %.0f 内"
+                                     % (W, f["width"] * f["sides"][0], f["width"] * f["sides"][1]))],
+        aux=[], points=[], links=[], dashed=[],
+        note="矩形布条：长 %.2f ＝ 门襟缝长 %.2f ／宽 %.1f；对折边＝门襟缝（fold 0），"
+             "布纹 ∥ 条长" % (L, f["len_seam"], W),
+    )
+    p["_verify"] = dict(area_green=area_green, area_shoelace=area_shoelace,
+                        L=L, W=W, len_seam=f["len_seam"],
+                        cmds_only_MLCZ=all(c[0] in ("M", "L", "C", "Z") for c in f["cmds"]),
+                        fold_len=math.dist(*f["fold_edge"]))
+    return p
 
 
-def placket_facing_selftest(facing=None, piece=None):
-    """门襟缘边裁片自检：面积三算法一致、宽＝30、平行带、镜像、只 M/L/C/Z。"""
+def placket_facing_selftest(facing=None, piece=None, verbose=True):
+    """门襟缘边自检：矩形、长＝当前门襟缝、宽＝2×领条宽、对折边＝缝、镜像、qty。
+
+    第 5 项是**算法不变量**：拿三条完全不同的门襟缝（竖／斜／折线）各做一条缘边，
+    要求「全是矩形、同宽、长只跟缝长走」——这就是「无论门襟如何改变」的机器证明。
+    """
     f = facing or placket_facing()
     p = piece or placket_facing_piece(f)
     v = p["_verify"]
     oks = []
 
-    def ck(name, cond, extra=""):
+    def ck(nm, cond, extra=""):
         good = bool(cond)
         oks.append(good)
-        print("  %s %s %s" % ("PASS" if good else "FAIL", name, extra))
+        if verbose:
+            print("  %s %s %s" % ("PASS" if good else "FAIL", nm, extra))
         return good
 
-    ck("★ 宽＝后领条宽 COLLAR_H 30mm", abs(f["width"] - COLLAR_H) < 1e-9, "%gmm" % f["width"])
-    ck("★ 面积＝格林＝鞋带＝底×高",
+    c = [tuple(q) for q in f["corner"]]
+    e = [math.dist(c[i], c[(i + 1) % 4]) for i in range(4)]
+    dots = [sum((c[(i + 1) % 4][k] - c[i][k]) * (c[(i + 2) % 4][k] - c[(i + 1) % 4][k])
+                for k in (0, 1)) for i in range(4)]
+    ck("★ 是矩形（四角 90°、对边等长）",
+       all(abs(d) < 1e-9 for d in dots) and abs(e[0] - e[2]) < 1e-9 and abs(e[1] - e[3]) < 1e-9,
+       "%.2f × %.2f" % (e[0], e[1]))
+    ck("★ 长 ＝ 当前门襟缝长（未加余量时严格相等）",
+       abs(f["L"] - f["len_seam"] - 2.0 * f["end_allow"]) < 1e-9,
+       "L=%.4f 缝=%.4f" % (f["L"], f["len_seam"]))
+    ck("★ 宽 ＝ (外+内)×领条宽 ＝ %.0f" % PLACKET_W, abs(f["W"] - PLACKET_W) < 1e-9,
+       "%.1f" % f["W"])
+    ck("★ 对折边长度 ＝ 长（折线整条贴住门襟缝）",
+       abs(v["fold_len"] - f["L"]) < 1e-9, "%.4f" % v["fold_len"])
+    ck("★ 面积＝格林＝鞋带＝长×宽",
        abs(v["area_green"] - v["area_shoelace"]) < 1e-6 and
-       abs(v["area_green"] - v["base"] * v["width"]) < 1e-6,
-       "%.3f mm²" % v["area_green"])
-    ck("★ 两端宽各 30mm、内外边平行（长＝门襟边 781.745）",
-       abs(math.dist(f["outer"][0], f["inner"][0]) - f["width"]) < 1e-9 and
-       abs(math.dist(f["outer"][1], f["inner"][1]) - f["width"]) < 1e-9 and
-       abs(math.dist(f["inner"][0], f["inner"][1]) - LEN_LAP) < 1e-9)
-    ck("★ 左片＝右片镜像", f["inner_mirror"] == [list(mirror_x(q)) for q in f["inner"]])
+       abs(v["area_green"] - f["L"] * f["W"]) < 1e-6, "%.1f mm²" % v["area_green"])
     ck("★ cmds 只含 M/L/C/Z", v["cmds_only_MLCZ"])
-    # 布纹沿条长：grain ∥ U_LAP（叉积 0），且与端宽方向（内法向）垂直
-    g = p["grain"]
-    cross = g[0] * U_LAP[1] - g[1] * U_LAP[0]
-    dot_n = g[0] * f["normal_in"][0] + g[1] * f["normal_in"][1]
-    ck("★ grain ∥ 条长 (U_LAP)、⊥ 条宽", abs(cross) < 1e-9 and abs(dot_n) < 1e-9,
-       "grain=(%.3f,%.3f)" % (g[0], g[1]))
     ck("★ qty=2（左右各一）", p["qty"] == 2)
+
+    # —— 朝向：条必须摊在门襟缝**外侧**，压住对面那半片 ——
+    try:
+        ins, outs, ba = placket_coverage()
+    except Exception as exc:                     # shapely 缺席时跳过，不假装通过
+        ck("★ 朝向＝门襟缝内侧（往衣身侧包）", False, "shapely 不可用：%s" % exc)
+    else:
+        ck("★ 朝向＝门襟缝内侧：≈100% 落在衣身侧（前片∪续衽）",
+           ins > 0.995,
+           "衣身侧 %.4f ／外 %.4f（带 %.0f mm²；缺口＝条端头越过下摆弧的边角）"
+           % (ins, outs, ba))
+
+    # —— 算法不变量：门襟怎么改，条都是同宽的矩形 ——
+    syn = {
+        "竖直": [(0.0, 0.0), (0.0, 720.7512)],
+        "斜 10°": [(0.0, 0.0), (127.0, 720.7512)],
+        "折线": [(0.0, 0.0), (70.0, 360.0), (0.0, 720.7512)],
+    }
+    rows = []
+    for k, s in syn.items():
+        ff = placket_facing(seam=s)
+        cc = [tuple(q) for q in ff["corner"]]
+        ee = [math.dist(cc[i], cc[(i + 1) % 4]) for i in range(4)]
+        dd = [sum((cc[(i + 1) % 4][j] - cc[i][j]) * (cc[(i + 2) % 4][j] - cc[(i + 1) % 4][j])
+                  for j in (0, 1)) for i in range(4)]
+        rows.append((k, abs(ee[0] - lap_seam_length(pts=s)) < 1e-9, ff["W"],
+                     all(abs(t) < 1e-9 for t in dd)))
+    ck("★ 不变量：门襟竖/斜/折 → 都是矩形、同宽、长＝缝长",
+       all(ok and abs(w - PLACKET_W) < 1e-9 and rect for _k, ok, w, rect in rows),
+       "/".join("%s:%.1f×%.1f" % (k, wh, lap_seam_length(pts=s))
+                for (k, _o, wh, _r), s in zip(rows, syn.values())))
     return sum(oks), len(oks) - sum(oks)

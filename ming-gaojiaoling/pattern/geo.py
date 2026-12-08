@@ -263,7 +263,7 @@ def jiexiu_params(d):
         X_ARM=d["X_ARM"], Y_ARM=d["Y_ARM"], X_SHLD=d["X_SH"],
         SLEEVE_LEN=d["SLV"], JS=d["JS"], CUFF=d["CUF"], WRIST=d["CUF"],
         NECK=d["NECKW"], OV=2.0 * d["XUREN"], HEM_RISE=d["RISE"],
-        TILT_DEG=0.8, COL_W=d["COL_W"], SEAM_H=d["SEAM_H"],
+        TILT_DEG=0.0, COL_W=d["COL_W"], SEAM_H=d["SEAM_H"],   # 2026-12-07 袖上缘 0°：前后连裁要一条直线折线
     )
 
 
@@ -397,6 +397,79 @@ def _with_seam(p):
     p["cmds_cut"] = seam.cmds_of(cut)
     p["seam_info"] = dict(ok=ok, msgs=msgs, segments=info["segments"])
     return p
+
+
+_LAST = {}
+
+
+def flat_parts(d):
+    """平铺线稿要的 5 条轮廓（前片／内襟／续衽／内襟续衽／后片）——与片表同源。
+
+    片表已合成「衣身（前后连裁）」一片，但平铺图仍是前后分开画（成衣态），
+    所以要拿到合成前的两条轮廓。
+    """
+    pieces(d)
+    return [_LAST[k] for k in ("front", "nei", "xur", "nei_xur", "back")]
+
+
+def merged_body(front, back, d):
+    """前后连裁：**后片上下颠倒**（关于肩线 y=L 镜像）与前片**共边对齐**，
+    去掉共边（肩线＋袖上缘）的缝份，**合二为一**成一条闭合轮廓。
+
+    片＝右半：前中缝 → 前领口 → 过肩 → 后领口 → 后中缝 → 后身 → 后袖口
+    → 袖口（跨折点）→ 前袖口 → 前身 → 前摆 → 前中缝。
+    后中缝不另画：左半由本片镜像得到，两片在后中拼合。
+    """
+    Y = float(d["L"])
+    F, B = front["cmds"], back["cmds"]
+    assert F[0][0] == "M" and F[-1][0] == "Z" and len(F) == 13, "前片 cmds 结构变了：%d 段" % len(F)
+    assert B[0][0] == "M" and B[-1][0] == "Z" and len(B) == 10, "后片 cmds 结构变了：%d 段" % len(B)
+
+    def mir(q):
+        return [round(q[0], 4), round(2.0 * Y - q[1], 4)]
+
+    def seg(c):
+        return ["Z"] if c[0] == "Z" else [c[0]] + [mir(q) for q in c[1:]]
+
+    cmds = [["M", [0.0, 0.0]]]
+    cmds.append(["L", list(F[0][1])])            # ① 前中缝（原 Z）
+    cmds += [list(c) for c in F[1:5]]            # ② 前领口 4 段弧
+    cmds.append(["L", list(B[7][1])])            # ③ 过肩领口段：前领口点 → 后领口点
+    cmds.append(["L", list(B[8][1])])            # ④ 后领口 → 后中
+    cmds.append(["L", mir([0.0, 0.0])])          # ⑤ 后中缝（后片镜像后的 Z）
+    cmds.append(seg(B[1]))                       # ⑥ 后摆
+    cmds.append(seg(B[2]))                       # ⑥ 后侧缝
+    cmds.append(seg(B[3]))                       # ⑥ 后腋弧
+    cmds.append(seg(B[4]))                       # ⑥ 后袖底 → 后袖口下角
+    cmds.append(["L", list(F[7][1])])            # ⑦ 袖口：后 → 跨折点 → 前袖口下角
+    cmds.append(list(F[8]))                      # ⑧ 前袖底
+    cmds.append(list(F[9]))                      # ⑧ 前腋弧
+    cmds.append(list(F[10]))                     # ⑧ 前侧缝
+    cmds.append(list(F[11]))                     # ⑧ 前摆
+    cmds.append(["Z"])
+
+    ek = (["seam"]                # ① 前中缝（接续衽）
+          + ["seam"] * 4          # ② 前领口（装领条）
+          + ["seam"]              # ③ 过肩领口段
+          + ["seam"]              # ④ 后领口
+          + ["seam"]              # ⑤ 后中缝（与镜像片拼合）
+          + ["free"]              # ⑥ 后摆
+          + ["seam"]              # ⑥ 后侧缝
+          + ["seam"]              # ⑥ 后腋弧
+          + ["seam"]              # ⑥ 后袖底
+          + ["free"]              # ⑦ 袖口（前后合成一条）
+          + ["seam"]              # ⑧ 前袖底
+          + ["seam"]              # ⑧ 前腋弧
+          + ["seam"]              # ⑧ 前侧缝
+          + ["free"])             # ⑧ 前摆
+    assert len(ek) == sum(1 for c in cmds if c[0] in ("L", "C")), "边表与可画段数对不上"
+
+    fold = [list(F[4][-1]), list(F[5][1]), list(F[6][1])]     # 折线：领口点 → 肩点 → 袖口上角
+    return dict(name="衣身（前后连裁·右半）", qty=1, cmds=cmds,
+                edge_kind=ek, grain=[0, 1], notches=[],
+                fold=[fold],          # 折线（虚线画）：肩线＋袖上缘＝前后片共边，不是缝
+                dims=[("L", [0.0, 0.0], [0.0, 2.0 * Y], "前后总长 %.0f" % (2.0 * Y))],
+                note="前后连裁：肩线＋袖上缘＝折线（无肩缝、无袖上缝）；后中与镜像片拼合")
 
 
 def pieces(d):
@@ -657,13 +730,21 @@ def pieces(d):
                       edge_kind=["free", "seam", "seam", "seam", "free",
                                  "seam", "seam", "seam", "seam"],
                       note="jiexiu 模板原样；×2 镜像")
-    nei_piece = mirror_piece(dict(wai_front))
+    nei_piece = mirror_piece(dict(wai_front))     # 只给平铺线稿用，不进片表
     nei_piece["name"] = "内襟（前片镜像）"
     nei_piece["qty"] = 1
     nei_xur = mirror_piece(dict(xur_piece))
     nei_xur["name"] = "内襟续衽（续衽镜像）"
     nei_xur["qty"] = 1
-    out = [wai_front, nei_piece, xur_piece, nei_xur, back_piece]
+    # 2026-12-07 前后连裁：前片 ＋ 后片（上下颠倒、共边对齐、去共边缝份）合二为一
+    body = merged_body(wai_front, back_piece, d)
+    # 左半不再靠 qty=2 表示，而是**镜像单独成一片**（图上两片都在，后中边一一对应）
+    body_l = mirror_piece(dict(body))
+    body_l["name"] = "衣身（前后连裁·左半·镜像）"
+    body_l["qty"] = 1
+    body_l["note"] = "右半的镜像；后中与右半拼合（后中缝不另画）"
+    _LAST.update(front=wai_front, nei=nei_piece, xur=xur_piece, nei_xur=nei_xur, back=back_piece)
+    out = [body, body_l, xur_piece, nei_xur]
 
     # 06 领缘条（高交领·全衣一条，用户 2026-11-08 定）
     # 约束：领宽恒＝AA′＝PB＝97.05141（B 落在中缝而重合，故左右两段连成一条带子）。
@@ -702,6 +783,7 @@ def mirror_piece(p):
     p["cmds"] = mx(p["cmds"])
     p["notches"] = [[-n[0], n[1]] for n in p.get("notches") or []]
     p["marks"] = [[[-q[0], q[1]] for q in mk] for mk in (p.get("marks") or [])]
+    p["fold"] = [[[-q[0], q[1]] for q in mk] for mk in (p.get("fold") or [])]
     p["aux"] = [[[-q[0], q[1]] for q in mk] for mk in (p.get("aux") or [])]
     p["dims"] = [(dm[0], [-dm[1][0], dm[1][1]], [-dm[2][0], dm[2][1]], dm[3])
                  for dm in (p.get("dims") or [])]

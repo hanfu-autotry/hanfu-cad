@@ -630,7 +630,7 @@ def front_body_cmds(d, n=32):
     """
     P, Pp = neck_points(d)
     C, r = neck_circle(d)
-    right = back_cmds(d)
+    right = _merged_back(d)          # 后领口由前定、袖上缘拉平 —— 前片跟着同源
     out = [["M", list(right[0][1])]]
     for c in right[1:]:
         if c[0] == "L" and abs(c[1][1] - d["L"]) < 1e-6 and c[1][0] < 100.0:
@@ -768,6 +768,105 @@ def _with_seam(p):
     return p
 
 
+# ── 前后连裁（2026-12-07，照 ming / zhidui 的同一口径）────────────────
+def _mir_x(cmds):
+    return [["Z"] if c[0] == "Z" else [c[0]] + [[-p[0], p[1]] for p in c[1:]] for c in cmds]
+
+
+def _rev(c, start):
+    if c[0] == "L":
+        return ["L", [start[0], start[1]]]
+    return ["C", list(c[2]), list(c[1]), [start[0], start[1]]]
+
+
+def _merged_back(d):
+    """后片：**领口宽由前定**（＝P.x）、**袖上缘拉平到 y=L**（模板带 0.8° 下垂）。"""
+    L = float(d["L"])
+    P = neck_points(d)[0]
+    bk = [(["Z"] if c[0] == "Z" else [c[0]] + [[q[0], q[1]] for q in c[1:]])
+          for c in back_cmds(d)]
+    for c in bk:
+        if c[0] != "L":
+            continue
+        x, y = c[1]
+        if abs(y - L) < 1e-6 and 0.0 < x < 100.0:       # 后领口点 → 由前定
+            c[1][0] = P[0]
+        elif abs(y - L) < 3.0 and x > 300.0:            # 袖上缘外端 → 拉平
+            c[1][1] = L
+    # 2026-12-08 用户令（与 shuling 同口径）：「上边缘（包括袖口）应该是和肩线共线的直线」。
+    # 模板在袖口端还有 R=20 的圆角（端点落在 L−1.85，是 C 段而不上面的 L 段判据管不到），
+    # 这里把「y > L−25 且 |x| > 300」的点（含该圆角的控制点）全部抬到 y=L。
+    for c in bk:
+        if c[0] == "Z":
+            continue
+        for q in c[1:]:
+            if q[1] > L - 25.0 and abs(q[0]) > 300.0:
+                q[1] = L
+    return bk
+
+
+def merged_body(d=None):
+    """前后连裁：后片上下颠倒（关于肩线 y=L 镜像）与前片沿共边（袖上缘＋肩线）
+    对齐、去掉共边缝份、合二为一。片＝右半，左半镜像得到。"""
+    d = d or derive(CASE)
+    Y = float(d["L"])
+    B = _merged_back(d)
+    F = front_body_cmds(d)
+    P = neck_points(d)[0]
+    i_p = next(i for i, c in enumerate(F)
+               if c[0] == "L" and abs(c[1][0] - P[0]) < 1e-6 and abs(c[1][1] - P[1]) < 1e-6)
+    i_cf = next(i for i, c in enumerate(F)
+                if c[0] == "L" and abs(c[1][0]) < 1e-9 and abs(c[1][1]) < 1e-9)
+    arc = list(range(i_p + 1, i_cf))
+
+    def mir(p):
+        return [round(p[0], 4), round(2.0 * Y - p[1], 4)]
+
+    def mseg(c):
+        return ["Z"] if c[0] == "Z" else [c[0]] + [mir(q) for q in c[1:]]
+
+    starts = [tuple(B[0][1])] + [tuple(B[i][-1]) for i in range(0, 4)]
+    arc_end = F[arc[-1]][1]
+    cmds = [["M", [0.0, 0.0]], ["L", [0.0, arc_end[1]]]]        # ① 前中缝
+    for i in reversed(arc[:-1]):                                 # ② 圆领弧（反向）
+        cmds.append(["L", list(F[i][1])])
+    cmds.append(["L", list(P)])
+    cmds += [["L", [0.0, Y]],                                    # ③ 后领口
+             ["L", mir([0.0, 0.0])],                             # ④ 后中缝
+             mseg(B[1]), mseg(B[2]), mseg(B[3]), mseg(B[4]),     # ⑤ 后摆 → 袖口下角
+             ["L", list(B[4][-1])],                              # ⑥ 袖口（跨折点）
+             _rev(B[4], starts[4]), _rev(B[3], starts[3]),
+             _rev(B[2], starts[2]), _rev(B[1], starts[1]),       # ⑦ 前身回去
+             ["Z"]]
+
+    ek = (["seam"] + ["seam"] * len(arc) + ["seam", "seam"]      # 前中缝 / 领弧 / 后领 / 后中
+          + ["free", "seam", "seam", "seam"]                     # 后摆 / 侧 / 腋弧 / 袖底
+          + ["free"]                                              # 袖口
+          + ["seam", "seam", "seam", "free"])                     # 前袖底 / 腋弧 / 侧 / 前摆
+    assert len(ek) == sum(1 for c in cmds if c[0] in ("L", "C")), \
+        "边表 %d ≠ 可画段 %d" % (len(ek), sum(1 for c in cmds if c[0] in ("L", "C")))
+
+    fold = [[[round(B[5][-1][0], 4), Y], [round(B[6][-1][0], 4), Y], [round(P[0], 4), Y]]]
+    return dict(name="衣身（前后连裁·右半）", qty=1, cmds=cmds, edge_kind=ek,
+                grain=[0, 1], notches=[], fold=fold,
+                dims=[("L", [0.0, 0.0], [0.0, 2.0 * Y], "前后总长 %.0f" % (2.0 * Y))],
+                note="前后连裁：袖上缘＋肩线＝折线（无肩缝）；后中与镜像片拼合")
+
+
+def merged_pair(d=None):
+    body = _with_seam(merged_body(d))
+    left = dict(body)
+    left["cmds"] = _mir_x(body["cmds"])
+    left["cmds_cut"] = _mir_x(body["cmds_cut"])
+    left["name"] = "衣身（前后连裁·左半·镜像）"
+    left["fold"] = [[[-p[0], p[1]] for p in mk] for mk in (body.get("fold") or [])]
+    left["notches"] = [[-n[0], n[1]] for n in (body.get("notches") or [])]
+    left["dims"] = [(d0[0], [-d0[1][0], d0[1][1]], [-d0[2][0], d0[2][1]], d0[3])
+                    for d0 in (body.get("dims") or [])]
+    left["note"] = "右半的镜像；后中与右半拼合（后中缝不另画）"
+    return body, left
+
+
 def sheet_pieces(d):
     """裁片图片表（照 `ming-gaojiaoling/pattern/geo.pieces()` 的同一套口径）。
 
@@ -800,22 +899,16 @@ def sheet_pieces(d):
     for c in _bk[1:]:
         back_half.append([c[0]] + ([list(q) for q in c[1:]] if c[0] != "Z" else []))
 
-    return [_with_seam(p) for p in [
-        dict(name="领条", qty=1, cmds=collar_cmds, grain=[1, 0], notches=[],
+    # 2026-12-07 前后连裁：前片原生 / 后片半 → 衣身右半 ＋ 衣身左半（镜像）
+    body, body_l = merged_pair(d)
+    return [_with_seam(dict(name="领条", qty=1, cmds=collar_cmds, grain=[1, 0], notches=[],
              marks=[[[0.0, cw], [cl, cw]]],
              edge_kind=["seam", "seam", "fold", "seam"],
              dims=[("L", [0.0, 0.0], [cl, 0.0], "领条长 %.1f（开放·不闭合）" % cl),
                    ("L", [cl, 0.0], [cl, 2.0 * cw], "裁宽 %.0f（成品 %.0f）" % (2.0 * cw, cw))],
-             note="三段连续，不闭合；裁宽＝成品×2，沿点划线对折"),
-        dict(name="前片原生", qty=2, cmds=front, grain=[0, 1],
-             edge_kind=_ek_body(_mx(front)),
-             notches=[[0.0, 0.0], [round(P[0], 4), round(P[1], 4)]]
-                     + [[round(q[0], 4), round(q[1], 4)]
-                        for q in back_notches(d) if abs(q[0]) > 1e-9],
-             marks=[],
-             dims=[("L", [0.0, 0.0], [0.0, d["L"]], "后中长 %.0f" % d["L"])],
-             note="外襟衣身；左缘＝前中缝"),
-        dict(name="前片续衽", qty=2, cmds=xur, grain=[0, 1],
+             note="三段连续，不闭合；裁宽＝成品×2，沿点划线对折")),
+            body, body_l,
+            _with_seam(dict(name="前片续衽", qty=2, cmds=xur, grain=[0, 1],
              edge_kind=_ek_xur(xur),
              notches=[[round(Q0[0], 4), round(Q0[1], 4)],
                       [round(Q1[0], 4), round(Q1[1], 4)]],
@@ -824,12 +917,4 @@ def sheet_pieces(d):
              # 文字会压在片上（第一版就是这样）。改成下摆那条横边。
              dims=[("L", [0.0, 0.0], [round(Q1[0], 4), 0.0],
                     "下摆段 %.0f" % abs(Q1[0]))],
-             note="越中拼在中缝左侧"),
-        dict(name="后片（半·模板原样）", qty=2, cmds=back_half,
-             grain=list(TPL.get("grain") or [0, 1]), edge_kind=_ek_body(_mx(front)),
-             notches=[[round(q[0], 4), round(q[1], 4)]
-                      for q in back_notches(d)],
-             marks=[],
-             dims=[("L", [0.0, 0.0], [0.0, d["L"]], "后中长 %.0f" % d["L"])],
-             note="模板后片半＋衣身长派生（摆弧不动、腋深锁死）；×2 镜像"),
-    ]]
+             note="越中拼在中缝左侧"))]

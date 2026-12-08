@@ -88,9 +88,23 @@ def shift_cmds(cmds, dy):
 
 
 def back_cmds(q=None):
-    """模板后片半 → 按当前衣身长派生（默认 L 时与原模板逐位相同）。"""
+    """模板后片半 → 按当前衣身长派生。
+
+    2026-12-07：**后领口宽由前定**——取实际口径 NECK_W（开领宽），
+    不再用模板里那 190（模板 NECK/2 = 95），于是 前领口点 = 后领口点。
+    """
     q = q or params()
-    return shift_cmds(tpl_piece("后片半")["cmds"], float(q["L"]) - _TPL_L)
+    L = float(q["L"])
+    cmds = shift_cmds(tpl_piece("后片半")["cmds"], L - _TPL_L)
+    x_neck = float(q["NECK_W"]) / 2.0
+    for c in cmds:
+        if c[0] == "L" and abs(c[1][1] - L) < 1e-9 and 0.0 < c[1][0] < 0.5 * float(q.get("X_SH", 560.0)):
+            c[1][0] = x_neck
+    # 2026-12-07：袖上缘拉平（＝0°）。模板带的 0.8° 下垂会让前后袖上缘在袖口差 6.8mm、合不拢。
+    for c in cmds:
+        if c[0] == "C" and abs(c[3][1] - L) < 6.0 and c[3][0] > 0.5 * float(q.get("X_SH", 560.0)):
+            c[3][1] = L
+    return cmds
 
 
 def back_notches(q=None):
@@ -295,6 +309,107 @@ def step2_pieces(q=None):
     return [collar, back, front]
 
 
+# ── 前后连裁（2026-12-07）────────────────────────────────────────────
+def _mir_x(cmds):
+    return [["Z"] if c[0] == "Z" else [c[0]] + [[-p[0], p[1]] for p in c[1:]] for c in cmds]
+
+
+def _rev(c, start):
+    """一段 L/C 反向：反向后的起点＝原终点，终点＝start。"""
+    if c[0] == "L":
+        return ["L", [start[0], start[1]]]
+    return ["C", list(c[2]), list(c[1]), [start[0], start[1]]]
+
+
+def merged_body(q=None):
+    """前后连裁：后片**上下颠倒**（关于肩线 y=L 镜像）与前片沿共边
+    （袖上缘＋肩线）对齐、去掉共边缝份、**合二为一**。片＝右半，左半镜像得到。
+
+    后中缝不另画：两片在后中拼合；前襟仍是弦 P→Q（开领宽）。
+    """
+    q = q or params()
+    Y = float(q["L"])
+    B = back_cmds(q)
+    P = (slit_half(q), Y)                    # 前襟上端（前片 Z 弦的起点）
+    NECK_B = tuple(B[9][1])                  # 后领口点 (95, 825)
+    CB_TOP = tuple(B[10][1])                 # (0, 825)
+
+    def mir(p):
+        return [round(p[0], 4), round(2.0 * Y - p[1], 4)]
+
+    def mseg(c):
+        return ["Z"] if c[0] == "Z" else [c[0]] + [mir(p) for p in c[1:]]
+
+    starts = ([tuple(B[0][1])] + [tuple(B[i][-1]) for i in range(0, 5)]
+              + [tuple(B[5][-1]), tuple(B[6][-1])])   # starts[i]＝B[i] 的起点
+    bridge = math.dist(P, NECK_B) > 1e-9
+    cmds = [["M", [0.0, 0.0]],
+            ["L", list(P)]]                  # ① 前襟（原 Z）
+    if bridge:                               # ② 领口过肩段（前领口点 → 后领口点；由前定后通常为 0）
+        cmds.append(["L", list(NECK_B)])
+    cmds += [["L", list(CB_TOP)],            # ③ 后领口
+            ["L", mir([0.0, 0.0])],          # ④ 后中缝
+            mseg(B[1]),                      # ⑤ 后摆
+            mseg(B[2]),                      # ⑥ 后侧缝
+            mseg(B[3]),                      # ⑦ 后腋弧
+            mseg(B[4]),                      # ⑧ 后袖底
+            mseg(B[5]),                      # ⑨ 后袖底（第二段）→ 袖口下角
+            mseg(B[6]),                      # ⑩ 后袖口
+            mseg(B[7]),                      # ⑪ 后袖口上角圆角 → 折点
+            _rev(B[7], starts[7]),           # ⑫ 前袖口上角圆角
+            _rev(B[6], starts[6]),           # ⑬ 前袖口
+            _rev(B[5], starts[5]),           # ⑭ 前袖底（反向回去）
+            _rev(B[4], starts[4]),
+            _rev(B[3], starts[3]),
+            _rev(B[2], starts[2]),
+            _rev(B[1], starts[1]),
+            ["Z"]]
+
+    ek = ["seam"]                                   # 前襟
+    if bridge:
+        ek.append("seam")                           # 领口桥（前后领口点不重合时才有）
+    ek += ["seam", "seam",                          # 后领 / 后中
+           "free",                                   # 后摆
+           "seam", "seam", "seam", "seam",           # 后侧 / 腋弧 / 袖底×2
+           "free", "free",                           # 后袖口 / 后上角圆角
+           "free", "free",                           # 前上角圆角 / 前袖口
+           "seam", "seam", "seam", "seam",           # 前袖底×2 / 腋弧 / 侧缝
+           "free"]                                   # 前摆
+    assert len(ek) == sum(1 for c in cmds if c[0] in ("L", "C")), \
+        "边表 %d ≠ 可画段 %d" % (len(ek), sum(1 for c in cmds if c[0] in ("L", "C")))
+
+    fold = [[[825.0, 801.3], [805.0, 821.6], [560.0, 825.0], [list(NECK_B)[0], 825.0]]]
+    return dict(name="衣身（前后连裁·右半）", qty=1, cmds=cmds, edge_kind=ek,
+                grain=[0, 1], notches=[], fold=fold,
+                dims=[("L", [0.0, 0.0], [0.0, 2.0 * Y], "前后总长 %.0f" % (2.0 * Y))],
+                note="前后连裁：袖上缘＋肩线＝折线（无肩缝）；后中与镜像片拼合")
+
+
+def _reverse_cmds(cmds):
+    """整条闭合轮廓反向（保持点集不变，只换走向）——镜像后用它把绕向转回来。"""
+    segs = [c for c in cmds if c[0] in ("L", "C")]
+    starts = [tuple(cmds[0][1])] + [tuple(segs[i][-1]) for i in range(len(segs) - 1)]
+    out = [["M", list(segs[-1][-1])]]
+    for i in range(len(segs) - 1, -1, -1):
+        out.append(_rev(segs[i], starts[i]))
+    out.append(["Z"])
+    return out
+
+
+def merged_pair(q=None):
+    """左右两片：右半 ＋ 左半（镜像；毛样也直接镜像，不重算缝份）。"""
+    body = _with_seam(merged_body(q))
+    left = dict(body)
+    left["cmds"] = _mir_x(body["cmds"])
+    left["cmds_cut"] = _mir_x(body["cmds_cut"])
+    left["name"] = "衣身（前后连裁·左半·镜像）"
+    left["fold"] = [[[-p[0], p[1]] for p in mk] for mk in (body.get("fold") or [])]
+    left["notches"] = [[-n[0], n[1]] for n in (body.get("notches") or [])]
+    left["dims"] = [(d[0], [-d[1][0], d[1][1]], [-d[2][0], d[2][1]], d[3]) for d in body.get("dims") or []]
+    left["note"] = "右半的镜像；后中与右半拼合（后中缝不另画）"
+    return body, left
+
+
 def _with_seam(p):
     net, cut, info = seam.allow_polygon(p["cmds"], p["edge_kind"])
     ok, msgs = seam.self_check(net, cut, p["edge_kind"])
@@ -319,6 +434,17 @@ def sheet_pieces(pieces=None, step=1, q=None):
 
     q = q or params()
     x_cut = slit_half(q)
+
+    # 2026-12-07 前后连裁：第 2 步（定稿）出 领条 ＋ 衣身右半 ＋ 衣身左半（镜像）
+    if step == 2:
+        CL, CW = collar_size(q)
+        body, body_l = merged_pair(q)
+        collar = dict(collar_piece(q), edge_kind=["seam", "seam", "fold", "seam"],
+                      dims=[("L", [0.0, 0.0], [CL, 0.0], "领条长 %.0f" % CL),
+                            ("L", [CL, 0.0], [CL, 2.0 * CW], "裁宽 %.0f（成品 %.0f）" % (2.0 * CW, CW))],
+                      note="后领段 %.0f＝开领宽；裁宽＝成品×2，沿点划线对折" % q["NECK_W"])
+        return [_with_seam(collar), body, body_l]
+
     out = []
     for p in (pieces or base_pieces(q)):
         nm = p["name"]

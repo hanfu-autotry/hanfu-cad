@@ -38,11 +38,13 @@ def pts_of(cmds, n=24):
 
 def main():
     d = geo.derive(geo.CASE)
-    CW_ = geo.solve_collar_w(geo.pieces(d)[2]["meta"])   # 反解领宽
+    xur_pc = [p for p in geo.pieces(d) if p["name"].startswith("续衽")][0]
+    CW_ = geo.solve_collar_w(xur_pc["meta"])   # 反解领宽
     L, HALF, Y_ARM = d["L"], d["HALF"], d["Y_ARM"]
     XC = d["X_SH"] + d["SLV"]                      # 接袖缝（衣身袖止点）
     rows = []
-    for pc in geo.pieces(d):
+    # 片表已合成「衣身（前后连裁）」一片；尺寸不变量仍按合成前的前/后轮廓对账
+    for pc in geo.flat_parts(d):
         nm = pc["name"]
         pts = pts_of(pc["cmds"])
         ymax = max(p[1] for p in pts)
@@ -81,7 +83,7 @@ def main():
             prev = pt
         return tot
 
-    cm = geo.pieces(d)[0]["cmds"]
+    cm = geo.flat_parts(d)[0]["cmds"]
     ci = max(i for i, c in enumerate(cm) if c[0] == "C")   # 最后一段 C ＝ 下摆左段
     hemL = cm[ci]
     A = None
@@ -97,7 +99,7 @@ def main():
 
     # ── 续衽 H / HH1（2026-11-18 新构造）──
     print("\n── 续衽 H / HH1 新构造 ──")
-    pc = geo.pieces(d)[2]
+    pc = [p for p in geo.pieces(d) if p["name"].startswith("续衽")][0]
     mt = pc["meta"]
     Hp, H1p, P2p, heel = mt["H"], mt["H1"], mt["P2p"], mt["heel"]
     ox, oy, R = mt["l_circle"]
@@ -126,7 +128,8 @@ def main():
         return abs(a) / 2.0
 
     a_new = area(pc["cmds"])
-    a_old = area(geo.pieces(geo.derive(dict(geo.CASE, XUR_H=0.0)))[2]["cmds"])
+    _d0 = geo.derive(dict(geo.CASE, XUR_H=0.0))
+    a_old = area([p for p in geo.pieces(_d0) if p["name"].startswith("续衽")][0]["cmds"])
     # 中缝边竖直：起点＝P1(0,715)、末点＝(0,0)，两点 x 都必须是 0（Z 从末点回到起点）
     _last = pc["cmds"][-2]
     _lastp = _last[3] if _last[0] == "C" else _last[1]
@@ -167,7 +170,7 @@ def main():
             cur = tuple(c[3]); i += 1
         return pts
 
-    dR_f = max(abs(math.hypot(q[0] - ox, q[1] - oy) - R) for q in arc_pts(geo.pieces(d)[0]["cmds"], 1))
+    dR_f = max(abs(math.hypot(q[0] - ox, q[1] - oy) - R) for q in arc_pts(geo.flat_parts(d)[0]["cmds"], 1))
     checks.append(("前片上缘在 L 圆上（半径差）", dR_f, 0.05, "mm"))
 
     checks.append(("P1′ ＝ L ∩ 中缝（x=0 且在 R 上）",

@@ -381,6 +381,16 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
             s.append('  <path d="%s"/>' % d_)
     s.append('</g>')
 
+    # 对折线（虚线）：肩线这类「前后片共边」，不是缝，只标折
+    s.append('<g id="FOLD" stroke="#d97706" stroke-width="1.8" fill="none" stroke-dasharray="28 12">')
+    for p in placed:
+        for mk in p.get("fold") or []:
+            d_ = "M %.1f %.1f" % (mk[0][0] + p["_ox"], p["_oy"] - mk[0][1])
+            for q in mk[1:]:
+                d_ += " L %.1f %.1f" % (q[0] + p["_ox"], p["_oy"] - q[1])
+            s.append('  <path d="%s"/>' % d_)
+    s.append('</g>')
+
     # 辅助实线（l' 之类，实线但细）
     s.append('<g id="AUX_PATH" stroke="%s" stroke-width="1.3" fill="none">' % GRAY)
     for p in placed:
@@ -496,6 +506,7 @@ def write_sheet(d, sheet, out_svg, title, subtitle, notes):
                         box=[round(v, 1) for v in p["_box"]],
                         cmds=p["cmds"], cmds_cut=p.get("cmds_cut"),
                         grain=p["grain"], marks=p.get("marks") or [],
+                        fold=[[[round(q[0], 4), round(q[1], 4)] for q in mk] for mk in (p.get("fold") or [])],
                         edge_kind=("custom" if callable(p.get("edge_kind"))
                                    else p.get("edge_kind")),
                         seam_info=p.get("seam_info"),
