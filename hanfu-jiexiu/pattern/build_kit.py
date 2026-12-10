@@ -32,13 +32,24 @@ def _merged_body(pieces, L):
     front = next(p for p in pieces if p["name"] == "前片")
     back = next(p for p in pieces if p["name"].startswith("后片"))
     def flip(cs):
-        return [["Z"] if c[0] == "Z" else [c[0]] + [[q[0], 2.0 * L - q[1]] for q in c[1:]] for c in cs]
+        # 后片半与衣身片不在同一侧：既沿肩线镜像（y），又要左右镜像（x），否则后片左右颠倒
+        return [["Z"] if c[0] == "Z" else [c[0]] + [[-q[0], 2.0 * L - q[1]] for q in c[1:]] for c in cs]
     def poly(cs):
         return Polygon([tuple(q) for q in _sh.sample(cs, 48)]).buffer(0)
     u = unary_union([poly(front["cmds"]), poly(flip(back["cmds"]))])
     if u.geom_type == "MultiPolygon":
         u = max(u.geoms, key=lambda g: g.area)
     pts = [list(q) for q in u.exterior.coords]
+    # 右边缘沿对折线平移（保持平行）：
+    #   前片右边缘（折线处 x=50 → 0，下摆处 x=135 → 85）＝把这段直线整体左移 50
+    #   后片右边缘（x=0 的竖直边，y 800…1600）＝整体右移 50
+    for q in pts:
+        if abs(q[1] - L) < 0.01 and abs(q[0] - 50.0) < 0.01:
+            q[0] -= 50.0
+        elif q[1] < 0.01 and abs(q[0] - 135.0) < 0.01:
+            q[0] -= 50.0
+        elif abs(q[0]) < 0.01 and q[1] >= L - 0.01:
+            q[0] += 50.0
     cmds = [["M", pts[0]]] + [["L", q] for q in pts[1:]] + [["Z"]]
     # 边工艺：贴下摆的段 free，其余 seam（袖口/门襟后续再细分）
     import math

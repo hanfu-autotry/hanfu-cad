@@ -65,7 +65,7 @@ _HX_ = float(P.get("H_X", -270.0))
 _UX_ = (NECK_W / 2.0) * ((L_BODY - JS) / L_BODY)          # F 的 x
 _FY_ = L_BODY - JS                                    # F 的 y
 _HF_ = math.hypot(_UX_ - _HX_, _FY_)
-_XC_EARLY = abs(_HX_) + COLLAR_W / (_FY_ / _HF_)      # 自由边 ∩ 下摆 距前中的量
+_XC_EARLY = abs(_HX_)                                  # 裳首尾＝H/H′（不是领条自由边）
 SHANG_L_EARLY = 2 * (FAB_W * N_PANEL / 4.0 + _XC_EARLY) + FAB_W * N_PANEL / 2.0
 # ── 硬约束（肩线以上只能是等腰梯形/三角形；下摆预算 OH + 领宽 ≤ 幅宽）──
 _A_ = NECK_W / 2.0
@@ -397,9 +397,9 @@ s.append('</g>')
 
 
 # ── 裳：独立裁片，沿下摆走一圈 —— 外襟 → 后片 → 内襟 ─────────────────
-#   首尾 ＝ 领条外缘与下摆的两个交点（不是衣身宽、不是通袖）
+#   首尾 ＝ 过 H / H′ 的两条竖线（2026-12-10 定；旧口径「领条外缘∩下摆」作废）
 #   外襟段与内襟段各在胸下走一次，所以总长 > 围
-_XC = abs(_r_start[0])                    # 交点到前中的量
+_XC = abs(_H_PT[0])                       # H 到前中的量（裳的首尾）
 _SEG_F = HALF_S / 2.0 + _XC               # 外襟段 / 内襟段
 _SEG_B = HALF_S                           # 后片段
 SHANG_L = 2 * _SEG_F + _SEG_B             # 总长
@@ -410,18 +410,17 @@ s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
     X(-X_SPLIT), Y(0.0), X(X_SPLIT), Y(0.0),
     X(X_SPLIT), Y(-SHANG_H), X(-X_SPLIT), Y(-SHANG_H)))
 s.append('</g>')
-# 前中重叠段（外襟段与内襟段叠在一起）
-s.append('<path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z" stroke="%s" '
-         'stroke-width="2" stroke-dasharray="12 8" fill="none"/>' % (
-             X(_r_start[0]), Y(0.0), X(_l_start[0]), Y(0.0),
-             X(_l_start[0]), Y(-SHANG_H), X(_r_start[0]), Y(-SHANG_H), GRAY))
+# 片的两端：过 H（首）/ H′（尾）的竖线（旧「前中重叠虚线」作废）
+for _qx in (_H_PT[0], _Hp_PT[0]):
+    s.append('<path d="M %.1f %.1f L %.1f %.1f" stroke="%s" stroke-width="1.6" fill="none"/>' % (
+        X(_qx), Y(0.0), X(_qx), Y(-SHANG_H), GRAY))
 s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="24" fill="%s" '
-         'text-anchor="end">成衣缝合后（贴摆一圈，前中虚线＝两层，重叠 %.1f）</text>' % (
-             X(-X_SPLIT) - 24, Y(-SHANG_H / 2) + 8, BLACK, abs(_l_start[0] - _r_start[0])))
+         'text-anchor="end">成衣缝合后（贴摆一圈；两条细线过 H / H′＝该片起点边 / 终点边）</text>' % (
+             X(-X_SPLIT) - 24, Y(-SHANG_H / 2) + 8, BLACK))
 
 # ② 单独片：1:1 展开的条带，画在布面下方
 # 下摆上的首尾两点
-for _qx, _tag in ((_r_start[0], "首"), (_l_start[0], "尾")):
+for _qx, _tag in ((_H_PT[0], "首"), (_Hp_PT[0], "尾")):
     s.append('<path d="M %.1f %.1f L %.1f %.1f" stroke="%s" stroke-width="2.4" fill="none"/>' % (
         X(_qx), Y(0.0) - 14, X(_qx), Y(0.0) + 14, BLACK))
     s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="26" fill="%s" '

@@ -197,8 +197,10 @@ def make_flat():
     whole = half + list(reversed([(-x, y) for x, y in half]))
     L = max(y for _, y in whole)
     HW = max(x for x, _ in whole)
-    V, Hh = geo.V, geo.H
-    Hm = (-Hh[0], 0.0)
+    V = geo.V
+    _J = geo.lap_end()                       # 襟点 J（默认 (−135, 60)）
+    Hh = (abs(_J[0]), _J[1])                 # 右襟端点＝J 的镜像
+    Hm = (-Hh[0], Hh[1])
     R1, R2 = RIGHT["P1"], RIGHT["P2"]
     L1, L2 = LEFT["P1"], LEFT["P2"]
 
@@ -228,6 +230,9 @@ def make_flat():
     # 3 前片门襟边：自 P₂ 起（V→P₂ 已被领口弧切掉，不存在）
     s.append(seg(R2, Hh, 3.0))
     s.append(seg(L2, Hm, 3.0))
+    # 3b 续衽 ×2 轮廓（虚线示位；裁片另出，见第 6 步）
+    for _pc in geo.xuren_piece():
+        s.append(poly_seg(sheet.sample(_pc["cmds"], 24), 1.6, "14 9", GRAY))
     # 4 新领口：左右镜像同步的两条**圆弧**（解析采样折线，红色实线）
     s.append(poly_seg(RIGHT["samples"], 4.2, color=RED))
     s.append(poly_seg(LEFT["samples"], 4.2, color=RED))
@@ -247,7 +252,8 @@ def make_flat():
         s += dot(p, lab, dx, dy, col)
 
     # 6 图上说明（都在衣外或空白区）
-    s.append(tx(OX + Hh[0] + 34, OY - L * 0.46, "前片门襟边（模板原边）", 21, INK))
+    s.append(tx(OX + Hh[0] + 34, OY - L * 0.46, "前片门襟边（P₂→J）", 21, INK))
+    s.append(tx(OX - 60, OY - Hh[1] + 30, "续衽（虚线示位）", 19, GRAY, "end"))
     s.append(tx(OX - 26, OY - L * 0.34, "后中缝", 20, GRAY, "end"))
     s.append(tx(56, 300, "后片整片外轮廓（后片半 ×2 镜像）", 21, GRAY))
     s.append(tx(OX + 200, OY - L + 108,

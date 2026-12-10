@@ -25,6 +25,57 @@ import sizing          # noqa: E402
 import sheet           # noqa: E402   （垫片 → hanfu-kit/pattern_kit.py）
 
 
+def _merged_body(pieces, L):
+    """前后连裁（照 jiexiu 的 build_kit 同一口径）：衣身片沿肩线镜像，同时左右镜像，
+    与后片半合并成一条闭合轮廓；片＝右半，整块 ×2。"""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    import sheet as _sh
+
+    front = next(p for p in pieces if p["name"] == "前片")
+    back = next(p for p in pieces if p["name"].startswith("后片"))
+
+    def flip(cs):
+        # 后片半与衣身片不在同一侧：既沿肩线镜像（y），又左右镜像（x），否则后片左右颠倒
+        return [["Z"] if c[0] == "Z" else [c[0]] + [[-q[0], 2.0 * L - q[1]] for q in c[1:]] for c in cs]
+
+    def poly(cs):
+        return Polygon([tuple(q) for q in _sh.sample(cs, 48)]).buffer(0)
+
+    u = unary_union([poly(front["cmds"]), poly(flip(back["cmds"]))])
+    if u.geom_type == "MultiPolygon":
+        u = max(u.geoms, key=lambda g: g.area)
+    pts = [list(q) for q in u.exterior.coords]
+
+    # 右边缘沿对折线平移（保持平行）：前片右边缘 → 后片右边缘的位置，后片右边缘 → 前片右边缘的位置
+    # 与 jiexiu 同步：平移量固定 50（前片右边缘整体左移 50、后片右边缘整体右移 50）
+    # 折线处 banbi 的「前片顶边右端」与「后片底边右端」是同一个点（x=0），
+    # 必须先把它拆成两个点（前 −50 / 后 +50），否则台阶只有一侧、后片边缘接不上。
+    D = 50.0
+    idx = [i for i, q in enumerate(pts) if abs(q[1] - L) < 0.01 and abs(q[0]) < 0.01]
+    if idx:
+        i0 = idx[0]
+        pts[i0] = [D, L]                     # 折线处：后片右边缘端点 → +50
+        pts.insert(i0 + 1, [-D, L])          # 折线处：前片右边缘端点 → −50（台阶 100）
+    for q in pts:
+        if q[1] < L - 0.5 and q[0] > 50.0:
+            q[0] -= D                        # 前片右边缘整段（折线端已处理，这里管下摆端）
+        elif abs(q[0]) < 0.01 and q[1] > L + 0.01:
+            q[0] += D                        # 后片右边缘：整段平行右移
+
+    cmds = [["M", pts[0]]] + [["L", q] for q in pts[1:]] + [["Z"]]
+    ek = []
+    ys = [q[1] for q in pts]
+    ymin, ymax = min(ys), max(ys)
+    for i in range(1, len(pts)):
+        m = 0.5 * (pts[i - 1][1] + pts[i][1])
+        ek.append("free" if (m < ymin + 6.0 or m > ymax - 6.0) else "seam")
+    return dict(name="衣身（前后连裁·右半）", qty=2, cmds=cmds, edge_kind=ek,
+                grain=[0, 1], notches=[],
+                dims=[("L", [0.0, 0.0], [0.0, 2.0 * L], "前后总长 %.0f" % (2.0 * L))],
+                note="前后连裁：沿肩线镜像 ＋ 左右镜像；右边缘按对折线平移；×2 左右镜像"), u.area
+
+
 def main():
     ap = argparse.ArgumentParser(description="banbi · kit 格式子程序")
     ap.add_argument("--sex", default="男", choices=["女", "男"])
@@ -78,6 +129,10 @@ def main():
     os.environ["HANFU_OUT"] = sink
     import build                                    # noqa: E402  本体（导入即执行）
     pieces = build.PIECES
+
+    # —— 前后连裁：用连裁衣身替换「前片 ＋ 后片半」（其余小件原样）——
+    body, body_area = _merged_body(pieces, float(p["L"]))
+    pieces = [body] + [q for q in pieces if not (q["name"] == "前片" or q["name"].startswith("后片"))]
 
     os.makedirs(a.out, exist_ok=True)
     tag = a.size or "%dx%d" % (a.height, a.bust)

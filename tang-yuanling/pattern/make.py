@@ -21,6 +21,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import geo
 import sheet
+import mono
 
 _U0 = geo.xuren_dir(geo.derive(geo.CASE))
 BASE = dict(
@@ -55,18 +56,18 @@ def build(d, out):
         "唐圆领 · 裁片图 · %s" % (d.get("name") or "本案"),
         "底片＝ming-gaojiaoling 模板后片　｜　含缝份（接布 10／自由边 20）　mm　｜　后片不挖领",
         [
-            "前片原生（中缝右边）×2：圆领＝以 PP′ 为直径的下半圆，P 沿顶边右移 %.0f，"
-            "r＝%.0f；肩/袖/腋圆角/摆沿用模板，侧缝随衣身长 %.0f 伸缩"
-            % (d["P_SHIFT"], r, d["L"]),
+            "衣身（前后连裁·右半 / 左半·镜像）×1＋1：圆领＝以 PP′ 为直径的下半圆，P 沿顶边右移 %.0f，"
+            "r＝%.0f；前后片沿肩线对折（无肩缝），后中缝与镜像片拼合；"
+            "腋深固定 %.1f、摆弧不动，侧缝随衣身长 %.0f 伸缩"
+            % (d["P_SHIFT"], r, geo.ARM_DEPTH, d["L"]),
             "前片续衽（中缝左边）×2：左缘＝过 P′(%.1f, %.1f) 的直线（倾角 %.1f°），"
             "下端＝左缘∩下摆；面积＝½∮(x dy−y dx)＝%.1f"
             % (Pp[0], Pp[1], X["tilt_deg"], X["integral"]["area"]),
-            "后片（半·模板派生）×2：长度＝衣身长 %.0f，腋深固定 %.1f，摆弧不动；"
-            "不挖后领，后中缝是拼幅缝，故半片 ×2" % (d["L"], geo.ARM_DEPTH),
             "领条（全衣一条）×1：长＝∫ds＝2πr+2r＝%.1f，宽＝%.0f，开放不闭合；"
             "内襟＝前片镜像、内襟续衽＝续衽镜像；共 %d 片（红线十字＝刀口，绿箭头＝直丝）"
             % (cl, cw, n_pieces),
         ])
+    mono.to_mono(info["svg"])      # 口径：白底纯墨、不填色（按线型分层）
     return dict(svg=info["svg"], pieces_json=info["side"], canvas=info["size"],
                 pieces=len(info["pieces"]), n_pieces=n_pieces,
                 grid=[dict(name=p["name"], qty=p["qty"],
