@@ -28,7 +28,7 @@
 
 两套底层逻辑不同，**不硬合并**：几何留在各自项目里，壳只认「脚本 ＋ 参数 ＋ 产物」。
 
-已注册版型（`hanfu-studio/patterns.json`，共 11 个）：
+已注册版型（`hanfu-studio/patterns.json`，共 12 个）：
 
 | id | 口径 | 项目 | 脚本 | 号型 |
 |---|---|---|---|---|
@@ -38,14 +38,20 @@
 | `shenyiv3` | 古制 | `hanfu-shenyi` | `pattern/build_v3.py` | V3 |
 | `zhiling` | 古制 | `hanfu-shenyi` | `pattern/build.py` | V1 |
 | `zhilingv1b` | 古制 | `hanfu-shenyi` | `pattern/build_v1b.py` | V1B（双长） |
+| `zhilingv1c` | 古制 | `hanfu-shenyi` | `pattern/build_v1c.py` | V1C（衣身 480 ＋ 接襕 345） |
 | `shenyiv4` | 古制 | `hanfu-shenyi` | `pattern/build_v4.py` | V4 ／ V4B |
 | `minggaojiaoling` | 默认 | `ming-gaojiaoling` | `pattern/make.py` | 本案 |
 | `tangyuanling` | 默认 | `tang-yuanling` | `pattern/make.py` | 本案 |
 | `zhilingduijin` | 默认 | `hanfu-zhidui` | `pattern/make.py` | 本案 |
 | `shiyanshuling` | 默认 | `shiyan-shuling` | `pattern/make.py` | 本案（试验） |
 
-> `shiyanshuling` 是**试验版型**：定稿几何（第 6 步），**暂无旋钮**（不造假滑杆）；
-> 改版型走改 `pattern/*.py` 或重新派生。模板 `pattern/_tpl.pieces.json`（`shuling-v1`）。说明见 `shiyan-shuling/使用说明.md`。
+> `shiyanshuling` 是**试验版型**：定稿几何（第 6 步），**已挂 4 个旋钮**——领口弧半径 `ARC_R`、
+> 领条宽 `COLLAR_W`、续衽越中量 `XUR`、襟点高 `JY`（在 `geo.py` 加载期按旋钮重算，不造假滑杆）。
+> 模板 `pattern/_tpl.pieces.json`（`shuling-v1`）。说明见 `shiyan-shuling/使用说明.md`。
+
+> `zhilingv1c` 是 2026-12-11 在古制-V1 系列下新建的派生版型：单幅长上限 100cm ⇒ 衣身 480，
+> 下摆另接**接襕**（净 2000×345）把总衣长补回 825；领条用缘边算法沿接襕两边各延长 345 ⇒ 1823.24。
+> 说明见 `hanfu-shenyi/V1C_使用说明.md`。
 
 ## 父-子关系（别改口径）
 

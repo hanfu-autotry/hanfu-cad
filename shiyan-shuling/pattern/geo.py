@@ -40,6 +40,55 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TPL_PATH = os.path.join(HERE, "_base_vendor_L770.pieces.json")
 TPL = json.load(open(TPL_PATH, encoding="utf-8"))
 
+# ── 旋钮（studio 的 patterns.json knobs；子程序用 HANFU_PARAMS 收覆盖）──────────
+# 父程序 make.py 在 import 之前把 --params 写进 HANFU_PARAMS；这里在**模块加载时**
+# 一次性解析，后面的常数（ARC_RADIUS / COLLAR_H / KNOB_XUR / KNOB_JY）全部由它派生，
+# 所以改旋钮＝按同一套解析式重新算一遍，不是「先画好再挪数」。
+# 值域与 patterns.json 的 knobs 一一对应；CLI 传越界值直接报错，不静默夹紧。
+KNOB_DEFS = {
+    "ARC_R":    dict(label="领口弧半径 r", default=180.0, min=120.0, max=400.0),
+    "COLLAR_W": dict(label="领条宽（＝立起高）", default=30.0, min=20.0, max=60.0),
+    "XUR":      dict(label="续衽越中量", default=135.0, min=0.0, max=300.0),
+    "JY":       dict(label="襟点 J 高度", default=60.0, min=40.0, max=400.0),
+}
+
+
+def _read_knobs():
+    """HANFU_PARAMS → 旋钮值；未知键 / 越界都在加载期报错（不造假滑杆）。"""
+    raw = os.environ.get("HANFU_PARAMS") or "{}"
+    try:
+        ov = json.loads(raw)
+    except ValueError:
+        raise SystemExit("HANFU_PARAMS 不是合法 JSON：%r" % raw)
+    if not isinstance(ov, dict):
+        raise SystemExit("HANFU_PARAMS 必须是 JSON 对象")
+    bad = sorted(set(ov) - set(KNOB_DEFS))
+    if bad:
+        raise SystemExit("未知旋钮 %s；这个版型可用：%s"
+                         % ("、".join(bad), "、".join(sorted(KNOB_DEFS))))
+    out = {}
+    for k, d in KNOB_DEFS.items():
+        v = float(ov.get(k, d["default"]))
+        if not (d["min"] - 1e-9 <= v <= d["max"] + 1e-9):
+            raise SystemExit("旋钮 %s=%.1f 超出范围 [%.0f, %.0f]"
+                             % (k, v, d["min"], d["max"]))
+        out[k] = v
+    return out
+
+
+_KNOB = _read_knobs()
+
+
+def knob(key):
+    """当前旋钮值（模块加载时已按值域校验）。"""
+    return _KNOB[key]
+
+
+def knob_params():
+    """回给父程序做滑杆基准：当前几何真正在用的四个旋钮值。"""
+    return dict(ARC_R=ARC_RADIUS, COLLAR_W=COLLAR_H, XUR=KNOB_XUR, JY=KNOB_JY)
+
+
 # ---- 口径 ----
 PROFILE = "vendor"      # 厂商基准（不是 artifact 文物基准）
 SIZE = "M"              # 厂商表为男装，默认中码
@@ -386,7 +435,7 @@ ARC_SAMPLES = 64
 # 2026-12-08 21:4x 用户令：「可以调大 R 使得产物美观」
 #   r 由 120 调到 **180**（圆整值）：弦高 8.36、弧长 108.65、P2 端面偏左上 10.07°。
 #   r 越大：领口越平（极限＝弦 107.0068）、P2 端面越斜（极限 27.40°）、领条越短。
-ARC_RADIUS = 180.0         # 旋钮：半径 r（None ⇒ 取下限 ARC_R_MIN）；小于下限会破坏「在右半圆」         # 旋钮：半径 r（None ⇒ 取下限 ARC_R_MIN）；小于下限会破坏「在右半圆」
+ARC_RADIUS = knob("ARC_R")   # 旋钮：半径 r（默认 180；下限 ARC_R_MIN，见下方校验）
 
 
 def arc_family(r_min_only=True):
@@ -405,6 +454,10 @@ def arc_family(r_min_only=True):
 
 
 ARC_R_MIN_CENTER, ARC_R_MIN, ARC_BISECTOR = arc_family()
+
+if ARC_RADIUS is not None and ARC_RADIUS < ARC_R_MIN - 1e-6:
+    raise SystemExit("领口弧半径 r=%.3f 小于下限 %.3f：O_f 会落到中缝右侧，"
+                     "P₁/P₂ 不再都在右半圆上" % (ARC_RADIUS, ARC_R_MIN))
 
 
 def _arc_geometry(r=None):
@@ -606,7 +659,7 @@ def sheet_pieces_step3():
 #   B  = P₂ + h·w         = V + 20u = (3.453812, 750.300478)
 #   A  = P₁ + h·mirror(w) = (−44.819281, 799.549284)   ← P₁ 右上方
 #   A′ = mirror_x(A)、B′ = mirror_x(B)；A—A′ = 89.638562mm；A/A′ 在顶边之上 29.549284mm。
-COLLAR_H = 30.0
+COLLAR_H = knob("COLLAR_W")   # 旋钮：领条宽（＝立起高；裁宽＝2×、门襟缘边宽＝2×）
 
 
 def collar_dir():
@@ -1582,8 +1635,8 @@ def lap_seam_length(pts=None, body=None):
 # 本步**只构造这个点**：位置由参数给，合法范围＝**左片**（对面那半片）的区域；
 # 边的接法（门襟边怎么连、中缝、续衽）与缘边一概不动。
 # 两个旋钮（2026-12-08 用户令：J 的位置由两个旋钮调控）
-KNOB_XUR = 135.0          # 越中量：J 向 −x 移动多少毫米（默认 135 ＝ 与门襟越中 135 同量）
-KNOB_JY = 60.0            # J 的高度：毫米（默认 60 ＝ 抬到下摆起翘同高；0 落在摆线上会被判越界）
+KNOB_XUR = knob("XUR")    # 越中量：J 向 −x 移动多少毫米（默认 135 ＝ 与门襟越中 135 同量；0 ⇒ 无续衽）
+KNOB_JY = knob("JY")      # J 的高度：毫米（默认 60 ＝ 抬到下摆起翘同高；0 落在摆线上会被判越界）
 LAP_END = (0.0, 0.0)      # 兼容旧名：＝P₂ 垂线与下摆的交点（默认）
 LAP_END_FRONT_Y = L       # 前片段的上界（y ≤ L 为前襟，其上为后片部分）
 # 2026-12-08 用户令：「区域限定在前襟」⇒ 默认只在前襟那一段（y ≤ L）里跑。

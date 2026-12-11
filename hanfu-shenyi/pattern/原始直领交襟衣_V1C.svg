@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="3400mm" height="4625mm" viewBox="0 0 3400 4625">
+<title>原始直领交襟衣 V1C · 四块布双长（衣身长 / 接袖长）</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g id="CLOTH" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 1200.0 1480.0 L 2200.0 1480.0 L 2200.0 480.0 L 1200.0 480.0 Z"/>
+  <path d="M 1200.0 1303.0 L 700.0 1303.0 L 700.0 657.0 L 1200.0 657.0 Z"/>
+  <path d="M 2200.0 1303.0 L 2700.0 1303.0 L 2700.0 657.0 L 2200.0 657.0 Z"/>
+</g>
+<g id="NET" stroke="#1a4d8f" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">
+  <path d="M 1210.0 1460.0 L 1690.0 1460.0 L 1690.0 500.0 L 1210.0 500.0 Z"/>
+  <path d="M 1710.0 1460.0 L 2190.0 1460.0 L 2190.0 500.0 L 1710.0 500.0 Z"/>
+  <path d="M 720.0 1293.0 L 1190.0 1293.0 L 1190.0 667.0 L 720.0 667.0 Z"/>
+  <path d="M 2210.0 1293.0 L 2680.0 1293.0 L 2680.0 667.0 L 2210.0 667.0 Z"/>
+</g>
+<g id="FOLD" stroke="#b85400" stroke-width="2.6" fill="none" stroke-dasharray="46 16 10 16">
+  <path d="M 660.0 980.0 L 2740.0 980.0"/>
+</g>
+<g id="SEAM" stroke="#1a4d8f" stroke-width="2.2" fill="none" stroke-dasharray="26 10">
+  <path d="M 1700.0 1460.0 L 1700.0 500.0"/>
+  <path d="M 1200.0 1293.0 L 1200.0 667.0"/>
+  <path d="M 2200.0 1293.0 L 2200.0 667.0"/>
+</g>
+<g id="FREEEDGE" stroke="#6f6f6f" stroke-width="1.6" fill="none">
+  <path d="M 1200.0 1460.0 L 1200.0 1293.0"/>
+  <path d="M 1200.0 667.0 L 1200.0 500.0"/>
+  <path d="M 2200.0 1460.0 L 2200.0 1293.0"/>
+  <path d="M 2200.0 667.0 L 2200.0 500.0"/>
+</g>
+<g id="SLIT" stroke="#b3241c" stroke-width="3.4" fill="none">
+  <path d="M 1620.0 980.0 L 1700.0 1460.0"/>
+  <path d="M 1780.0 980.0 L 1700.0 1460.0"/>
+</g>
+<g id="LAPELFOLD" stroke="#1d6b3a" stroke-width="2.4" fill="none" stroke-dasharray="18 12">
+  <path d="M 1649.6 975.1 L 1729.6 1455.1"/>
+  <path d="M 1750.4 975.1 L 1670.4 1455.1"/>
+</g>
+<g id="DIM">
+<path d="M 700.0 400.0 L 2700.0 400.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 700.0 422.0 L 700.0 378.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 2700.0 422.0 L 2700.0 378.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="364.0" font-family="sans-serif" font-size="28" fill="#1a4d8f" text-anchor="middle">通袖 2000 ＝ 4 幅 × 500（幅宽锁死，不动）</text>
+<path d="M 1200.0 1610.0 L 2200.0 1610.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1200.0 1632.0 L 1200.0 1588.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 2200.0 1632.0 L 2200.0 1588.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="1628.0" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="middle">衣身宽 1000（内侧 2 幅）</text>
+<path d="M 580.0 1293.0 L 580.0 980.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 558.0 1293.0 L 602.0 1293.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 558.0 980.0 L 602.0 980.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="556.0" y="1136.5" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="end">袖口高 313</text>
+<path d="M 280.0 1460.0 L 280.0 980.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 258.0 1460.0 L 302.0 1460.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 258.0 980.0 L 302.0 980.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="256.0" y="1220.0" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="end">衣身长 480</text>
+<path d="M 1620.0 890.0 L 1780.0 890.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1620.0 912.0 L 1620.0 868.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1780.0 912.0 L 1780.0 868.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="860.0" font-family="sans-serif" font-size="24" fill="#1a4d8f" text-anchor="middle">剪口 160</text>
+</g>
+<g font-family="sans-serif" fill="#1a1a1a">
+  <text x="170.0" y="96" font-size="52" font-weight="600">四块布 · V1C（衣身长 480 ／ 接袖长 313）</text>
+  <text x="170.0" y="152" font-size="30" fill="#6f6f6f">幅宽 500 不动 · 内侧块 ×2 经向 ＝ 2×衣身长 · 外侧块 ×2 经向 ＝ 2×接袖长 · 四块共用同一条折线 · 沿中缝对称 · 通袖 2000</text>
+  <text x="170.0" y="200" font-size="30" fill="#6f6f6f">现用：衣身长 480（中缝长；受单幅长上限 1000 约束）／接袖长 313（袖口高＝袖根，外侧布毛样 646）｜袖底 y=167 是侧缝与接袖缝的分界</text>
+  <text x="170.0" y="248" font-size="30" fill="#b3241c">第 1 步：单幅长上限 1000（毛样经向）⇒ 衣身长 480；内侧布毛样 1000 ＝ 净 960 ＋ 下摆 2×20｜外侧布毛样 646 未超限</text>
+</g>
+<g font-family="sans-serif" font-size="28" fill="#1a4d8f">
+  <text x="170.0" y="1720.0">┄ 拼幅缝：中缝 x=0（通高）、内外缝 x=±500（只在外侧块那一段）</text>
+</g>
+<g font-family="sans-serif" font-size="28" fill="#b85400">
+  <text x="170.0" y="1768.0">┈ 对折线（肩线）y=480：四块共用一条，外侧块骑在两侧、两头各短 167（短在袖口一头）</text>
+</g>
+<g font-family="sans-serif" font-size="28" fill="#b3241c">
+  <text x="170.0" y="1816.0">— 前中剪开：颈侧点 (±80, 480) → 下摆中点 (0, 0)，两道</text>
+</g>
+<g font-family="sans-serif" font-size="28" fill="#6f6f6f">
+  <text x="170.0" y="1864.0">— 细灰：内侧块布边（外侧块没盖到的上下两段）→ 折后就是侧缝段 y 0…167</text>
+</g>
+<g font-family="sans-serif" font-size="28" fill="#1a4d8f">
+  <text x="170.0" y="1910.0">╌ 净样＝成衣边：幅缝各 10、袖口 20、下摆 20、袖底缝 10、对折 0 ⇒ 成衣通袖 1900（= 2000 − 6×10 − 2×20）</text>
+</g>
+<g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 700.0 2813.0 L 700.0 2500.0 L 2700.0 2500.0 L 2700.0 2813.0 L 2200.0 2813.0 L 2200.0 2980.0 L 1200.0 2980.0 L 1200.0 2813.0 Z"/>
+</g>
+<g id="FSEAM" stroke="#1a1a1a" stroke-width="1.8" fill="none">
+  <path d="M 1200.0 2980.0 L 1200.0 2500.0"/>
+  <path d="M 2200.0 2980.0 L 2200.0 2500.0"/>
+  <path d="M 1700.0 2980.0 L 1700.0 2500.0" stroke-dasharray="24 14"/>
+  <path d="M 1620.0 2500.0 L 1700.0 2980.0" stroke-width="3"/>
+  <path d="M 1780.0 2500.0 L 1700.0 2980.0" stroke-width="3"/>
+  <path d="M 1649.6 2495.1 L 1729.6 2984.9 L 1730.0 2977.5 L 1730.0 3325.0" stroke-width="1.8"/>
+  <path d="M 1750.4 2495.1 L 1670.4 2984.9 L 1670.0 2977.5 L 1670.0 3325.0" stroke-width="1.8"/>
+</g>
+<g id="FCOLLAR" stroke="#1a1a1a" stroke-width="3" fill="none">
+  <path d="M 1620.0 2500.0 L 1645.4 2470.0 L 1754.6 2470.0 L 1780.0 2500.0 Z"/>
+</g>
+<g id="JIELAN" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 1200.0 2980.0 L 1700.0 2980.0 L 1700.0 3325.0 L 1200.0 3325.0 Z"/>
+  <path d="M 1700.0 2980.0 L 2200.0 2980.0 L 2200.0 3325.0 L 1700.0 3325.0 Z"/>
+</g>
+<text x="1778.0" y="3238.4" font-family="sans-serif" font-size="30" fill="#1a1a1a">接襕（前）500 × 345 ×2 ｜ O 处两端不缝合 ｜ 领条沿两边各延长 345</text>
+<g id="PT" font-family="sans-serif" fill="#b3241c">
+  <circle cx="700.0" cy="2500.0" r="9"/>
+  <text x="595.0" y="2445.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">A</text>
+  <circle cx="700.0" cy="2813.0" r="9"/>
+  <text x="595.0" y="2868.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">B</text>
+  <circle cx="1200.0" cy="2813.0" r="9"/>
+  <text x="1138.0" y="2875.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">C</text>
+  <circle cx="1200.0" cy="2980.0" r="9"/>
+  <text x="1122.0" y="3046.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">D</text>
+  <circle cx="2200.0" cy="2980.0" r="9"/>
+  <text x="2278.0" y="3046.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">E</text>
+  <circle cx="2200.0" cy="2813.0" r="9"/>
+  <text x="2262.0" y="2875.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">F</text>
+  <circle cx="2700.0" cy="2813.0" r="9"/>
+  <text x="2805.0" y="2868.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">G</text>
+  <circle cx="2700.0" cy="2500.0" r="9"/>
+  <text x="2805.0" y="2445.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">H</text>
+  <circle cx="1780.0" cy="2500.0" r="9"/>
+  <text x="1858.0" y="2450.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">I</text>
+  <circle cx="1754.6" cy="2470.0" r="9"/>
+  <text x="1790.6" y="2390.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">J</text>
+  <circle cx="1645.4" cy="2470.0" r="9"/>
+  <text x="1609.4" y="2390.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">K</text>
+  <circle cx="1620.0" cy="2500.0" r="9"/>
+  <text x="1542.0" y="2450.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">L</text>
+  <circle cx="1780.0" cy="2500.0" r="9"/>
+  <text x="1858.0" y="2510.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">M</text>
+  <circle cx="1620.0" cy="2500.0" r="9"/>
+  <text x="1542.0" y="2510.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">N</text>
+  <circle cx="1700.0" cy="2980.0" r="9"/>
+  <text x="1700.0" y="3064.0" font-size="34" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#b3241c">O</text>
+</g>
+<g font-family="sans-serif" fill="#1a1a1a">
+  <text x="170.0" y="2260.0" font-size="52" font-weight="600">③ 成衣平铺：衣身 480 ＋ 接襕 345 ＝ 总衣长 825</text>
+  <text x="170.0" y="2314.0" font-size="30" fill="#6f6f6f">平铺 2000（通袖）× 高 825（连襕总长）｜ 袖 500 长 × 袖口 313 高 ｜ 侧缝 y 0…167，接袖缝 y 167…480 ｜ 接襕净 2000 × 345（正面 500×345 ×2）｜ 领条延长至 1823.2</text>
+</g>
+<text x="170.0" y="2366.0" font-family="sans-serif" font-size="27" fill="#b3241c">点位：A–H＝外轮廓八角 ｜ I、L＝领口点 ｜ J、K＝领条梯形上角 ｜ M、N＝与 I、L 同点 ｜ O＝下摆中点（接襕两端）</text>
+<g id="CUT" stroke="#1a1a1a" stroke-width="3" fill="none">
+  <path d="M 170.0 3520.0 L 1993.2 3520.0 L 1993.2 3580.0 L 170.0 3580.0 Z"/>
+  <path d="M 170.0 3550.0 L 1993.2 3550.0" stroke-dasharray="30 8 6 8" stroke-width="1.8"/>
+</g>
+<text x="170.0" y="3486.0" font-family="sans-serif" font-size="34" font-weight="600" fill="#1a1a1a">④ 领条 ×1 ｜ 1823 × 裁宽 60（成品 30，点划线对折）｜ ＝2×(弦 486.6 ＋ 接襕 345) ＋ 开领宽 160；O 处两刀口在 345 / 1478</text>
+<g id="CUT_JL" stroke="#1a1a1a" stroke-width="3" fill="none">
+  <path d="M 170.0 3990.0 L 2210.0 3990.0 L 2210.0 4365.0 L 170.0 4365.0 Z"/>
+</g>
+<g id="NET_JL" stroke="#1a4d8f" stroke-width="1.8" fill="none" stroke-dasharray="16 10">
+  <path d="M 190.0 4000.0 L 2190.0 4000.0 L 2190.0 4345.0 L 190.0 4345.0 Z"/>
+</g>
+<g id="JL_ROUTE" stroke="#b3241c" stroke-width="1.6" fill="none" stroke-dasharray="24 10">
+  <path d="M 690.0 4000.0 L 690.0 4345.0"/>
+  <path d="M 1690.0 4000.0 L 1690.0 4345.0"/>
+</g>
+<g id="JL_PT" font-family="sans-serif" fill="#b3241c">
+  <circle cx="190.0" cy="4000.0" r="7"/>
+  <text x="190.0" y="4034.0" font-size="26" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" fill="#b3241c">O</text>
+  <circle cx="690.0" cy="4000.0" r="7"/>
+  <text x="690.0" y="4034.0" font-size="26" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" fill="#b3241c">E</text>
+  <circle cx="1690.0" cy="4000.0" r="7"/>
+  <text x="1690.0" y="4034.0" font-size="26" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" fill="#b3241c">D</text>
+  <circle cx="2190.0" cy="4000.0" r="7"/>
+  <text x="2190.0" y="4034.0" font-size="26" font-weight="600" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" fill="#b3241c">O</text>
+</g>
+<g id="JL_BAND" stroke="#1d6b3a" stroke-width="1.8" fill="none" stroke-dasharray="18 12">
+  <path d="M 220.0 4000.0 L 220.0 4345.0"/>
+  <path d="M 2160.0 4000.0 L 2160.0 4345.0"/>
+</g>
+<g id="JL_DIM" stroke="#1a4d8f" stroke-width="1.0" fill="#1a4d8f" font-family="sans-serif" font-size="26">
+  <path d="M 170.0 4405.0 L 2210.0 4405.0"/>
+  <path d="M 170.0 4389.0 L 170.0 4421.0"/>
+  <path d="M 2210.0 4389.0 L 2210.0 4421.0"/>
+  <text x="1190.0" y="4443.0" text-anchor="middle" stroke="none">毛样长 2040（净 2000 ＝ 500 ＋ 1000 ＋ 500）</text>
+</g>
+<text x="170.0" y="3956.0" font-family="sans-serif" font-size="34" font-weight="600" fill="#1a1a1a">⑤ 接襕 ×1 ｜ 净 2000 × 345（毛样 2040 × 375）｜ 上缘接衣身下摆、下缘新下摆；O 处两端折光、不缝合 ｜ 两端 30 ＝领条延长段</text>
+<text x="1240.0" y="570.0" font-family="sans-serif" font-size="28" fill="#1a1a1a" text-anchor="start">内侧布 ×2 ｜ 幅宽 500 × 经向 960（对折后 衣身长 480）</text>
+<text x="730.0" y="612.0" font-family="sans-serif" font-size="26" fill="#1a1a1a" text-anchor="start">外侧布 ×2 ｜ 经向 626（对折后 袖口高 313）</text>
+<g id="SCALE" stroke="#1a1a1a" stroke-width="2.4" fill="none">
+  <path d="M 170.0 4515.0 L 170.0 4485.0"/>
+  <path d="M 270.0 4515.0 L 270.0 4499.0"/>
+  <path d="M 370.0 4515.0 L 370.0 4499.0"/>
+  <path d="M 470.0 4515.0 L 470.0 4499.0"/>
+  <path d="M 570.0 4515.0 L 570.0 4499.0"/>
+  <path d="M 670.0 4515.0 L 670.0 4485.0"/>
+  <path d="M 770.0 4515.0 L 770.0 4499.0"/>
+  <path d="M 870.0 4515.0 L 870.0 4499.0"/>
+  <path d="M 970.0 4515.0 L 970.0 4499.0"/>
+  <path d="M 1070.0 4515.0 L 1070.0 4499.0"/>
+  <path d="M 1170.0 4515.0 L 1170.0 4485.0"/>
+  <path d="M 170.0 4515.0 L 1170.0 4515.0"/>
+</g>
+<text x="170.0" y="4561.0" font-family="sans-serif" font-size="26" fill="#1a1a1a">100mm 校验标尺（打印后实测，误差应 ≤0.5mm）</text>
+</svg>
