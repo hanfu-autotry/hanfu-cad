@@ -135,6 +135,19 @@ class SvgDoc:
                                    (float(ch.get("cx", 0)), float(ch.get("cy", 0)),
                                     float(ch.get("r", 0))),
                                    self._style(ch, style), ch.get("id")))
+            elif tag in ("polyline", "polygon"):
+                raw = ch.get("points") or ""
+                nums = [float(v) for v in re.findall(
+                    r"-?\d*\.?\d+(?:[eE][-+]?\d+)?", raw)]
+                pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+                if len(pts) >= 2:
+                    st = self._style(ch, style)
+                    poly = list(pts)
+                    if tag == "polygon" and poly[0] != poly[-1]:
+                        poly.append(poly[0])
+                    st["_d"] = ("M " + " L ".join("%g %g" % q for q in poly)
+                                + (" Z" if tag == "polygon" else ""))
+                    self.items.append((layer, "path", [poly], st, ch.get("id")))
             elif tag == "rect":
                 try:
                     x, y = float(ch.get("x", 0)), float(ch.get("y", 0))
@@ -299,6 +312,7 @@ class SvgView(tk.Frame):
         self._pick_cb = None
         self._scale_cb = None
         self._hidden = set()
+        self._layer_style = {}      # 图层级描边覆盖（净版：NET→黑实线）
         self._drag = None
         self._fitted = False
         self.canvas.bind("<Configure>", self._configure)
@@ -388,6 +402,21 @@ class SvgView(tk.Frame):
 
     def layer_state(self):
         return dict((l, l not in self._hidden) for l in self.layer_names())
+
+    def layer_count(self, name):
+        """该图层有多少个可画对象——用来判断「净样层是不是空的」。"""
+        return sum(1 for it in (self.doc.items if self.doc else []) if it[0] == name)
+
+    def set_layers(self, visible):
+        """一次设置整组图层可见性（视图模式切换用，只重画一次）。"""
+        self._hidden = set(k for k, v in (visible or {}).items() if not v)
+        self._redraw()
+
+    def set_layer_styles(self, styles):
+        """按图层覆盖描边：{"NET": {"stroke": "#1a1a1a", "solid": True, "width": 2.0}}。
+        净版视图要把净样层的蓝虚线变成黑实线，就靠这一层覆盖（不改源 SVG）。"""
+        self._layer_style = dict(styles or {})
+        self._redraw()
 
     def layer_names(self):
         if self._external_scene:
@@ -703,6 +732,14 @@ class SvgView(tk.Frame):
                 sw += 1.6
             dash = _dash(st)
             dash = tuple(max(1, int(v * self.scale)) for v in dash) if dash else None
+            ov = self._layer_style.get(layer)
+            if ov:
+                if ov.get("stroke"):
+                    stroke = ov["stroke"]
+                if ov.get("solid"):
+                    dash = None
+                if ov.get("width"):
+                    sw = max(0.8, float(ov["width"]) * self.scale)
             made = []
             if kind == "path":
                 for poly in data:
@@ -711,9 +748,17 @@ class SvgView(tk.Frame):
                     flat = []
                     for p in poly:
                         flat.extend(self._T(p[0], p[1], comp))
-                    made.append(c.create_line(flat, fill=stroke or "#111111", width=sw,
-                                              capstyle="round", joinstyle="round",
-                                              dash=dash if dash else ()))
+                    closed = (len(poly) >= 3
+                              and abs(poly[0][0] - poly[-1][0]) < 1e-9
+                              and abs(poly[0][1] - poly[-1][1]) < 1e-9)
+                    if closed and fill:
+                        made.append(c.create_polygon(flat, outline=stroke or "",
+                                                     fill=fill, width=sw,
+                                                     joinstyle="round"))
+                    else:
+                        made.append(c.create_line(flat, fill=stroke or "#111111", width=sw,
+                                                  capstyle="round", joinstyle="round",
+                                                  dash=dash if dash else ()))
                     if st.get("_marker_end"):
                         made.extend(self._arrowhead(poly, True, comp, stroke, sw))
                     if st.get("_marker_start"):

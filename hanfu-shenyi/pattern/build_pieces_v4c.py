@@ -28,7 +28,8 @@ P = json.load(open(OUT, encoding="utf-8"))
 R = P["resolved"]
 Q = P["params"]
 
-FAB_W = float(R["FAB_W"])
+IN_W = float(R["IN_W"])
+OUT_W = float(R["OUT_W"])
 L_BODY = float(R["L_BODY"])
 JS = float(R["JS"])
 CLOTH_H = float(R["CLOTH_H"])        # 内侧布净经向 = 2×衣身长
@@ -80,28 +81,28 @@ x = 100.0
 _p = finish(with_seam(dict(
     name="内侧布", qty=2, ox=x, oy=H_CANVAS,
     grain=[0, 1],
-), rect(FAB_W - 2 * SEAM_SA, CLOTH_H, SEAM_SA, HEM_SA),
+), rect(IN_W - 2 * SEAM_SA, CLOTH_H, SEAM_SA, HEM_SA),
     [("hem", HEM_SA), ("seam", SEAM_SA), ("hem", HEM_SA), ("seam", SEAM_SA)]))
 _y_fold = _p["box"][1] + L_BODY                     # 肩线（折线）在毛样坐标里的 y
 _p["notches"] = [[_p["box"][0], _y_fold], [_p["box"][2], _y_fold],
                  [SLIT_HALF, _y_fold]]
-_p["note"] = "幅宽 500 × 净经向 %d（对折后＝衣身长 %d）；左右幅缝各 10、上下下摆各 20" % (
-    round(CLOTH_H), round(L_BODY))
+_p["note"] = "幅宽 %.0f × 净经向 %d（对折后＝衣身长 %d）；左右幅缝各 10、上下下摆各 20" % (
+    IN_W, round(CLOTH_H), round(L_BODY))
 pieces.append(_p)
-x += FAB_W + 130.0
+x += IN_W + 130.0
 
 # ② 外侧布 ×2
 _p = finish(with_seam(dict(
     name="外侧布", qty=2, ox=x, oy=H_CANVAS,
     grain=[0, 1],
-), rect(FAB_W - SEAM_SA - CUFF_SA, OUT_H, SEAM_SA, SEAM_SA),
+), rect(OUT_W - SEAM_SA - CUFF_SA, OUT_H, SEAM_SA, SEAM_SA),
     [("seam", SEAM_SA), ("cuff", CUFF_SA), ("seam", SEAM_SA), ("seam", SEAM_SA)]))
 _y_cuff = _p["box"][1] + JS                         # 袖底＝袖口高的分界
 _p["notches"] = [[_p["box"][0], _y_cuff], [_p["box"][2], _y_cuff]]
-_p["note"] = "幅宽 500 × 净经向 %d（对折后＝接袖长 %d）；内侧幅缝 10、外侧袖口 20、上下袖底缝 10" % (
-    round(OUT_H), round(JS))
+_p["note"] = "幅宽 %.0f × 净经向 %d（对折后＝接袖长 %d）；内侧幅缝 10、外侧袖口 20、上下袖底缝 10" % (
+    OUT_W, round(OUT_H), round(JS))
 pieces.append(_p)
-x += FAB_W + 130.0
+x += OUT_W + 130.0
 
 # ③ 领条 ×1：直条另裁（与 V4B 同法：CUT ＝ NET，不再加缝份）
 _d1 = math.dist(R["H_PT"], R["F_PT"])          # H→F 的弧长（刀口位置）

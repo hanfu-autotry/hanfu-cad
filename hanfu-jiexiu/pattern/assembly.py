@@ -21,12 +21,27 @@ _a = _ap.parse_args()
 if _a.profile is None:
     _a.profile = "artifact" if _a.sex == "女" else "vendor"
 P = sizing.params(sex=_a.sex, size=_a.size, ease=_a.ease, profile=_a.profile)
+# studio 平铺视图：旋钮从 HANFU_PARAMS 覆盖（与 make.py 的 --params 同一套键）
+_ext = json.loads(os.environ.get("HANFU_PARAMS") or "{}")
+if _ext:
+    _bad = sorted(set(_ext) - set(P))
+    if _bad:
+        raise SystemExit("未知参数 %s；本版型可用：%s"
+                         % ("、".join(_bad), "、".join(sorted(P))))
+    P.update({k: float(v) for k, v in _ext.items()})
 TAG = "%s_%s_%s" % (_a.profile, _a.sex, _a.size)
 
-_tmp = tempfile.mkdtemp(prefix="hanfu_asm_")     # 隔离 build.py 的出图副作用
+# 隔离 build.py 的出图副作用；studio 平铺视图会给一个现成目录（HANFU_ASM_TMP），
+# 避免再建临时目录（也给无写权限的受限环境留一条路）。
+_tmp = os.environ.get("HANFU_ASM_TMP") or tempfile.mkdtemp(prefix="hanfu_asm_")
+os.makedirs(_tmp, exist_ok=True)
 os.environ["HANFU_PARAMS"] = json.dumps(P, ensure_ascii=False)   # 服装参数与 make.py 完全一致
 os.environ["HANFU_OUT"] = os.path.join(_tmp, "side.svg")
 import build as B
+import construct as C
+
+# 袖底方向：build 在 kit 收敛后不再导出 _UND_U，用同一个角度重算（几何口径不变）
+UND_U = (math.cos(B._UND_ANG), math.sin(B._UND_ANG))
 os.environ.pop("HANFU_OUT", None)
 shutil.rmtree(_tmp, ignore_errors=True)
 
@@ -40,18 +55,18 @@ BLACK, RED, BLUE, GRAY, TINT = "#1a1a1a", "#c0392b", "#1f5fa8", "#8a8a8a", "#dce
 
 
 def bezpts(seg, t0, t1, n=200):
-    return [B._bez(seg[0], seg[1], seg[2], seg[3], t0 + (t1 - t0) * i / n) for i in range(n + 1)]
+    return [C._bez(seg[0], seg[1], seg[2], seg[3], t0 + (t1 - t0) * i / n) for i in range(n + 1)]
 
 
 Y_SEAM_BOT, SEAM_H = B.Y_SEAM_BOT, B.SEAM_H
 # 袖底缘 = 一条直线：U_ARM（腋下圆角终点）→ 接袖根 → 腕口下角
 UND_ARC = [B.U_ARM]
 # 腋下 R45 圆角（build 里真实的 G1 blend）
-_d_side = B._unit((HALF, HEM_RISE), (X_ARM, Y_ARM))
-_A_a = B._off((X_ARM, Y_ARM), _d_side, -70.0)
-_bc = B.blend(_A_a, _d_side, B.U_ARM, B._UND_U)
+_d_side = C._unit((HALF, HEM_RISE), (X_ARM, Y_ARM))
+_A_a = C._off((X_ARM, Y_ARM), _d_side, -70.0)
+_bc = C.blend(_A_a, _d_side, B.U_ARM, UND_U)
 ARM_BLEND = bezpts((_A_a, _bc[1], _bc[2], _bc[3]), 0.0, 1.0, 90)
-_side_lo = B._off((X_ARM, Y_ARM), _d_side, -140.0)
+_side_lo = C._off((X_ARM, Y_ARM), _d_side, -140.0)
 
 ANG0 = ANG1 = math.degrees(B._UND_ANG)
 

@@ -41,7 +41,8 @@ import geo
 import sheet
 from step1 import make_png
 
-OUT = os.path.join(ROOT, "out")
+# studio 平铺视图：整套中间产物落到 HANFU_FLAT_DIR（默认仍是项目 out/）
+OUT = os.environ.get("HANFU_FLAT_DIR") or os.path.join(ROOT, "out")
 os.makedirs(OUT, exist_ok=True)
 
 PAIR = geo.segment_p1p2_pair()
@@ -282,8 +283,10 @@ def make_flat():
     s.append(tx(bx, by + 30, "100mm 校验标尺（1:1 打印后实测，误差应 ≤0.5mm）", 20, INK))
     s.append('</svg>')
 
-    svg = os.path.join(OUT, "step3_平铺线稿.svg")
+    svg = os.environ.get("HANFU_FLAT_OUT") or os.path.join(OUT, "step3_平铺线稿.svg")
     open(svg, "w", encoding="utf-8").write("\n".join(s))
+    if os.environ.get("HANFU_FLAT_OUT"):
+        return svg, None, "skipped（studio 平铺视图只取 SVG）"
     png = os.path.join(OUT, "step3_平铺线稿.png")
     return svg, png, make_png(svg, png)
 

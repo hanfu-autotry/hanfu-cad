@@ -7,7 +7,8 @@
 
 旋钮（四个；父程序把滑杆值拼成 --params，子程序在模板推导值上覆写）：
     ARC_R     领口弧半径 r（mm，默认 180；下限 120）
-    COLLAR_W  领条宽＝立起高（mm，默认 30；裁宽＝2×，门襟缘边宽＝2×）
+    COLLAR_W  领条宽＝立起高（mm，默认 30；裁宽＝2×）
+PLACKET_W 门襟缘边宽（单层，mm，默认 30；裁片总宽＝2×；与 COLLAR_W 独立）
     XUR       续衽越中量（mm，默认 135；0 ⇒ 无续衽）
     JY        襟点 J 高度（mm，默认 60）
 --params 在 **import geo 之前**写进 HANFU_PARAMS，geo 在模块加载期按旋钮重算

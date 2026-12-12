@@ -25,6 +25,39 @@ import uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = {}
 
+# ── 黑白线稿口径（studio 显示与导出统一）────────────────────────────
+# 子程序各有各的配色（古制的蓝/绿/紫、唐圆领平铺的填色……）；studio 这层统一压成
+# 白底纯墨：描边一律墨色，非白填充去掉，**保留 stroke-dasharray**（净样仍是虚线）。
+# 「净版」视图再单独把 NET 层改成实线（见 studio._apply_view_layers）。
+INK = "#1a1a1a"
+_COLOR_ATTR = re.compile(r'(stroke|fill)="(#[0-9a-fA-F]{3,6})"')
+
+
+def lineart_svg(text, ink=INK):
+    """彩色 SVG → 黑白线稿（白底保留，实线/虚线关系不变）。"""
+    def _sub(m):
+        attr, color = m.group(1), m.group(2).lower()
+        if color in ("#ffffff", "#fff"):
+            return m.group(0)
+        if attr == "fill":
+            return 'fill="none"'
+        return 'stroke="%s"' % ink
+    return _COLOR_ATTR.sub(_sub, text)
+
+
+def _lineart_file(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        mono = lineart_svg(text)
+        if mono != text:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(mono)
+            return True
+    except Exception:
+        pass
+    return False
+
 # ── 运行日志（软件自己的日志；排查问题先读它）────────────────────────
 # 每次运行一行：时间 事件 k=v k=v …；UI 在线程里跑，故加锁。
 # 位置：HANFU_STUDIO_LOG_DIR → 打包后 %LOCALAPPDATA%\hanfu-studio\logs → 源码目录 logs/
@@ -1100,15 +1133,91 @@ def build_svg(pid, size, sex="女", overrides=None, use_cache=True, profile=None
 
     pieces, canvas = _read_pieces(tmp if kind == "make" else out_svg,
                                   params_kind=(kind != "make"))
+    # 同一次出图里子程序可能顺带写别的 SVG（例如 ming 的「平铺线稿」）。
+    # 以前只留主图、其余随临时目录删掉；现在整包带回，平铺视图直接取，不必重跑。
+    svgs = {}
+    svg_root = tmp if kind == "make" else os.path.dirname(out_svg)
+    for f in glob.glob(os.path.join(svg_root, "**", "*.svg"), recursive=True):
+        try:
+            svgs[os.path.splitext(os.path.basename(f))[0]] = lineart_svg(
+                open(f, encoding="utf-8").read())
+        except Exception:
+            pass
+    svg = lineart_svg(svg)
     meta = dict(pid=pid, label=spec["label"], cut=spec["cut"], size=size, sex=sex,
                 params=params, ms=int((time.time() - t0) * 1000),
                 bytes=len(svg), script=os.path.relpath(script, ws),
-                pieces=pieces, canvas=canvas)
+                pieces=pieces, canvas=canvas, svgs=svgs)
     shutil.rmtree(tmp, ignore_errors=True)
     log("build.ok", pid=pid, size=size, ms=meta["ms"], bytes=meta["bytes"])
     if use_cache:
         CACHE[key] = (svg, meta)
     return svg, meta
+
+
+def flat_svg(pid, size, sex="女", overrides=None, profile=None, ease=None, meta=None):
+    """平铺线稿（成衣态，不含缝份）：studio 预览的「平铺线稿」视图。
+
+    两种来源，由注册表 spec["flat"] 声明：
+      · from_build: 主脚本顺带产出的某张 SVG（ming 的「平铺线稿」），直接复用同一份参数；
+      · script:     项目自己的 flat/assembly 脚本（zhidui/tang/shiyan/jiexiu），
+                    这里把旋钮拼成 HANFU_PARAMS、产物路径用 HANFU_FLAT_OUT/ASM_OUT 指到临时目录。
+    几何始终在子程序里，本函数只负责"传参 + 取回 SVG"。
+    """
+    overrides = overrides or {}
+    spec = spec_of(pid)
+    cfg = spec.get("flat") or {}
+    if not cfg:
+        raise KeyError("这个版型没有平铺线稿")
+    if cfg.get("from_build"):
+        text = ((meta or {}).get("svgs") or {}).get(cfg["from_build"])
+        if not text:
+            raise RuntimeError("主脚本没有产出「%s」" % cfg["from_build"])
+        text = lineart_svg(text)
+        log("flat.ok", pid=pid, size=size, src="build", bytes=len(text))
+        return text
+
+    ws = ws_root()
+    proj = os.path.join(ws, spec["project"])
+    script = os.path.join(proj, cfg["script"])
+    if not os.path.exists(script):
+        raise FileNotFoundError("平铺线稿脚本不存在：%s" % script)
+
+    tmp = tempfile.mkdtemp(prefix="studio_flat_")
+    flat_path = os.path.join(tmp, "平铺线稿.svg")
+    env = child_env()
+    env["HANFU_FLAT_DIR"] = tmp
+    env["HANFU_FLAT_OUT"] = flat_path
+    env["HANFU_ASM_OUT"] = flat_path
+    env["HANFU_ASM_TMP"] = os.path.join(tmp, "asm")
+    # 旋钮：先问子程序要「当前号型/基准/放量」的完整参数表，再叠界面覆盖值——
+    # 与 build_svg 的 --params 同一口径，所以滑杆一动平铺图跟着动。
+    try:
+        params = probe_params(pid, size, sex, profile, ease)
+    except Exception as e:
+        log("flat.probe_fail", pid=pid, size=size, err="%s: %s" % (type(e).__name__, e))
+        params = {}
+    params.update({k: float(v) for k, v in overrides.items()})
+    if params:
+        env["HANFU_PARAMS"] = json.dumps(params, ensure_ascii=False)
+
+    fmt = dict(sex=sex, size=size, profile=profile or default_profile(sex),
+               ease=ease or "合体", out=tmp)
+    style = cfg.get("argstyle") or ""
+    args = [a for a in style.format(**fmt).split() if a]
+    t0 = time.time()
+    r = _run([PY, script] + args, cwd=os.path.dirname(script), env=env,
+             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    if r.returncode != 0 or not os.path.exists(flat_path):
+        log("flat.fail", pid=pid, size=size, rc=r.returncode,
+            stderr=(r.stderr or "")[-600:], stdout=(r.stdout or "")[-300:])
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise RuntimeError("平铺线稿失败：%s" % ((r.stderr or r.stdout or "没有产出")[-500:]))
+    text = lineart_svg(open(flat_path, encoding="utf-8").read())
+    shutil.rmtree(tmp, ignore_errors=True)
+    log("flat.ok", pid=pid, size=size, src="script", bytes=len(text),
+        ms=int((time.time() - t0) * 1000))
+    return text
 
 
 def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease=None):
@@ -1167,9 +1276,12 @@ def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease
                            capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=300)
 
+    # 导出物也按同一口径压成黑白线稿（子程序自己仍保留原配色，standalone 不受影响）
+    n_mono = sum(1 for f in glob.glob(os.path.join(outdir, "**", "*.svg"), recursive=True)
+                 if _lineart_file(f))
     files = sorted(glob.glob(os.path.join(outdir, "**", "*.*"), recursive=True))
     log("export.ok", pid=pid, size=size, dir=outdir, files=len(files),
-        dxf=any(f.lower().endswith(".dxf") for f in files))
+        dxf=any(f.lower().endswith(".dxf") for f in files), mono=n_mono)
     return dict(dir=outdir, files=[os.path.relpath(f, outdir) for f in files],
                 dxf=any(f.lower().endswith(".dxf") for f in files))
 

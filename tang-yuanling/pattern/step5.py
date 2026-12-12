@@ -52,7 +52,15 @@ ap.add_argument("--tilt", type=float, default=None,
                 help="续衽左缘与竖直方向夹角（度）；不给＝平行衣身左缘")
 _args = ap.parse_args()
 
-d = geo.derive(geo.CASE)
+# studio 平铺视图：旋钮从 HANFU_PARAMS 进来（在 CASE 上覆写，口径与 make.py 相同）
+_raw = os.environ.get("HANFU_PARAMS") or ""
+try:
+    _ov = json.loads(_raw) if _raw else {}
+except Exception:
+    raise SystemExit("HANFU_PARAMS 不是合法 JSON：%r" % (_raw,))
+_d = dict(geo.CASE)
+_d.update({k: float(v) for k, v in _ov.items()})
+d = geo.derive(_d)
 if _args.tilt is not None:
     d["XUREN_TILT_DEG"] = _args.tilt
 TILT_DEG = math.degrees(math.atan2(geo.xuren_dir(d)[0], geo.xuren_dir(d)[1]))
@@ -123,7 +131,7 @@ def dot(pt, color, rad=4.5):
     return f'<circle cx="{X(pt[0]):.1f}" cy="{Y(pt[1]):.1f}" r="{rad}" fill="{color}"/>'
 
 
-out = os.path.join(ROOT, "out", "平铺预览.svg")
+out = os.environ.get("HANFU_FLAT_OUT") or os.path.join(ROOT, "out", "平铺预览.svg")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 
 s = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -225,10 +233,10 @@ s.append('</svg>')
 open(out, "w", encoding="utf-8").write("\n".join(s))
 
 # ── 领子完整数据 ───────────────────────────────────────────────
-jpath = os.path.join(ROOT, "out", "领子完整数据.json")
+jpath = os.path.join(os.path.dirname(out), "领子完整数据.json")
 with open(jpath, "w", encoding="utf-8") as f:
     json.dump(DATA, f, ensure_ascii=False, indent=2)
-xpath = os.path.join(ROOT, "out", "续衽数据.json")
+xpath = os.path.join(os.path.dirname(out), "续衽数据.json")
 with open(xpath, "w", encoding="utf-8") as f:
     json.dump(XUREN, f, ensure_ascii=False, indent=2)
 

@@ -31,7 +31,8 @@ def _resolved():
 
 
 R, OUTDIR = _resolved()
-FAB_W = float(R["FAB_W"])
+IN_W = float(R["IN_W"])
+OUT_W = float(R["OUT_W"])
 S = float(R["HALF_S"])
 L = float(R["L_BODY"])
 JS = float(R["JS"])
@@ -70,8 +71,8 @@ def fx(x):
 
 def outline_path(top):
     """平铺轮廓：|x|≤500 通高 0..L；500<|x|≤1000 只在袖段 L−JS..L。top＝该行的原点 y。"""
-    pts = [(-S, L), (-S, L - JS), (-FAB_W, L - JS), (-FAB_W, 0.0),
-           (FAB_W, 0.0), (FAB_W, L - JS), (S, L - JS), (S, L)]
+    pts = [(-S, L), (-S, L - JS), (-IN_W, L - JS), (-IN_W, 0.0),
+           (IN_W, 0.0), (IN_W, L - JS), (S, L - JS), (S, L)]
     return " ".join("%.1f %.1f" % (fx(x), top + (L - y)) for x, y in pts)
 
 
@@ -106,8 +107,8 @@ def row(top, name, tag, is_v4c):
     # 拼幅缝与折线
     g.append(line(0, 0, 0, L, top, BLUE, 1.6, "26 10"))
     g.append(line(-S, L, S, L, top, ORANGE, 2.4, "46 16 10 16"))
-    g.append(line(-FAB_W, L - JS, -FAB_W, L, top, BLUE, 1.6, "20 8"))
-    g.append(line(FAB_W, L - JS, FAB_W, L, top, BLUE, 1.6, "20 8"))
+    g.append(line(-IN_W, L - JS, -IN_W, L, top, BLUE, 1.6, "20 8"))
+    g.append(line(IN_W, L - JS, IN_W, L, top, BLUE, 1.6, "20 8"))
     # 襟缘（弦）：颈侧点 → 下摆中点
     g.append(line(-SLIT, L, 0, 0, top, RED, 3.0))
     g.append(line(SLIT, L, 0, 0, top, RED, 3.0))
@@ -124,7 +125,7 @@ def row(top, name, tag, is_v4c):
         # 裳：贴摆一圈
         g.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" stroke="%s" '
                  'stroke-width="2.6" fill="none"/>'
-                 % (fx(-FAB_W), top + L + 4, 2 * FAB_W, SHANG_H, BLACK))
+                 % (fx(-IN_W), top + L + 4, 2 * IN_W, SHANG_H, BLACK))
         g.append(text(0, -SHANG_H / 2 - 8, "裳 ×1 高 %d（另裁）" % round(SHANG_H), top,
                       26, BLACK))
         g.append(text(-hpt[0] / 2, 60, "续衽", top, 24, GREEN))

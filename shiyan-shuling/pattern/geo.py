@@ -48,8 +48,9 @@ TPL = json.load(open(TPL_PATH, encoding="utf-8"))
 KNOB_DEFS = {
     "ARC_R":    dict(label="领口弧半径 r", default=180.0, min=120.0, max=400.0),
     "COLLAR_W": dict(label="领条宽（＝立起高）", default=30.0, min=20.0, max=60.0),
+    "PLACKET_W": dict(label="门襟缘边宽（单层）", default=30.0, min=10.0, max=60.0),
     "XUR":      dict(label="续衽越中量", default=135.0, min=0.0, max=300.0),
-    "JY":       dict(label="襟点 J 高度", default=60.0, min=40.0, max=400.0),
+    "JY":       dict(label="襟点 J 高度", default=60.0, min=0.0, max=400.0),
 }
 
 
@@ -86,7 +87,8 @@ def knob(key):
 
 def knob_params():
     """回给父程序做滑杆基准：当前几何真正在用的四个旋钮值。"""
-    return dict(ARC_R=ARC_RADIUS, COLLAR_W=COLLAR_H, XUR=KNOB_XUR, JY=KNOB_JY)
+    return dict(ARC_R=ARC_RADIUS, COLLAR_W=COLLAR_H, PLACKET_W=KNOB_PLACKET_W,
+                XUR=KNOB_XUR, JY=KNOB_JY)
 
 
 # ---- 口径 ----
@@ -659,7 +661,8 @@ def sheet_pieces_step3():
 #   B  = P₂ + h·w         = V + 20u = (3.453812, 750.300478)
 #   A  = P₁ + h·mirror(w) = (−44.819281, 799.549284)   ← P₁ 右上方
 #   A′ = mirror_x(A)、B′ = mirror_x(B)；A—A′ = 89.638562mm；A/A′ 在顶边之上 29.549284mm。
-COLLAR_H = knob("COLLAR_W")   # 旋钮：领条宽（＝立起高；裁宽＝2×、门襟缘边宽＝2×）
+COLLAR_H = knob("COLLAR_W")   # 旋钮：领条宽（＝立起高；裁宽＝2×）
+# 门襟缘边宽另有独立旋钮 PLACKET_W（单层宽），不再跟领条宽绑定
 
 
 def collar_dir():
@@ -1548,7 +1551,6 @@ def sheet_pieces_step6():
 
     cb = collar_band_piece()          # 领条：ming 领缘条算法移植（矩形，长＝领口周长）
     pf = placket_facing_piece()
-    pf["edge_kind"] = ["fold", "seam", "seam", "seam"]
     out = [body, body_l, _with_seam(cb), _with_seam(pf)]
     # 2026-12-08 收尾：续衽（外襟）——J=(0,0) 时退化为零宽，此版没有续衽
     xu = xuren_piece()
@@ -1572,7 +1574,8 @@ def sheet_pieces_step6():
 #   · 布纹 ∥ 条长（带状片一律如此，承 2026-11-23 口径）。
 PLACKET_OUT = 1          # 门襟外侧占几个「领条宽」
 PLACKET_IN = 1           # 门襟内侧占几个「领条宽」
-PLACKET_W = COLLAR_H * (PLACKET_OUT + PLACKET_IN)   # 60
+KNOB_PLACKET_W = knob("PLACKET_W")   # 单层宽（旋钮）
+PLACKET_W = KNOB_PLACKET_W * (PLACKET_OUT + PLACKET_IN)   # 裁片总宽＝2×单层宽
 PLACKET_END_ALLOW = 0.0  # 两端余量（默认 0：净长正好等于门襟缝长）
 PLACKET_ARC_N = 16       # 门襟缝若带弧，采样段数（只影响展长精度）
 PLACKET_NSEG = 4         # 矩形四条边（cmds 用 4 点 + Z）
@@ -1636,7 +1639,7 @@ def lap_seam_length(pts=None, body=None):
 # 边的接法（门襟边怎么连、中缝、续衽）与缘边一概不动。
 # 两个旋钮（2026-12-08 用户令：J 的位置由两个旋钮调控）
 KNOB_XUR = knob("XUR")    # 越中量：J 向 −x 移动多少毫米（默认 135 ＝ 与门襟越中 135 同量；0 ⇒ 无续衽）
-KNOB_JY = knob("JY")      # J 的高度：毫米（默认 60 ＝ 抬到下摆起翘同高；0 落在摆线上会被判越界）
+KNOB_JY = knob("JY")      # J 的高度：毫米（默认 60；最低 0＝落在摆线上，此时无续衽）
 LAP_END = (0.0, 0.0)      # 兼容旧名：＝P₂ 垂线与下摆的交点（默认）
 LAP_END_FRONT_Y = L       # 前片段的上界（y ≤ L 为前襟，其上为后片部分）
 # 2026-12-08 用户令：「区域限定在前襟」⇒ 默认只在前襟那一段（y ≤ L）里跑。
@@ -1911,12 +1914,14 @@ def xuren_piece(j=None, name="续衽"):
     if abs(J_[0]) < 1e-6:
         return None
     if not e["ok"]:
+        if J_[1] <= 1e-6:        # JY=0：J 在摆线上/略低，视为无续衽
+            return None
         raise ValueError("襟点 J %s 不在允许区域内（前襟·左片）" % (J_,))
     hem = left_hem_cubic()
     # 2026-12-09：③ 由「过 J 的垂线」改为「过 J ∥ 原生前片外缘（取续衽那一侧的镜像方向 XUREN_EDGE_DIR）」⇒ 与下摆交于 F
     F, t0, _t_ray = hem_hit_dir(J_, XUREN_EDGE_DIR, hem)
     if J_[1] <= F[1] + 1e-9:
-        raise ValueError("襟点 J 在下摆之下（Jy=%.3f ≤ Fy=%.3f）" % (J_[1], F[1]))
+        return None          # J 落在摆线上/下：视为无续衽（JY=0 合法）
     head, _tail = _bz_split(hem, t0)          # head：(0,0) → F 那一段
     # ④ 下摆：F → (0,0)，即 head 反向（控制点对调）
     cmds = [["M", [0.0, 0.0]],
@@ -1963,7 +1968,7 @@ def placket_facing(width=None, sides=(PLACKET_OUT, PLACKET_IN),
     「还是上一版好（方向向内）」确认的口径，向外那版已回滚。
     """
 
-    w = COLLAR_H if width is None else float(width)
+    w = KNOB_PLACKET_W if width is None else float(width)
     o, i = sides
     W = w * (o + i)
     pts = list(seam) if seam is not None else lap_seam_points()
@@ -1983,6 +1988,64 @@ def placket_facing(width=None, sides=(PLACKET_OUT, PLACKET_IN),
         note="矩形布条：长 %.2f（＝门襟缝长）／宽 %.1f（%.0f 外 ＋ %.0f 内）；对折边即门襟缝"
              % (L, W, w * o, w * i))
 
+
+def placket_facing_arc(width=None):
+    """门襟缘边顶弧（左襟，J 在 −x 侧）：P2 所在领口弧与「距缝 width」平行线的交点 Q。
+
+    返回 dict：P2/J/u/n/width/Q、garment（P2→Q 的圆弧点）、local（(s,t)：s 沿 P2→J，t 沿外法向）。
+    平铺用 width＝单层宽；裁片用 width＝总宽（2×单层）裁顶边。
+    """
+    w = KNOB_PLACKET_W if width is None else float(width)
+    P2 = tuple(points_resolved()["P2"])
+    J = tuple(lap_end())
+    ux, uy = J[0] - P2[0], J[1] - P2[1]
+    L = math.hypot(ux, uy) or 1.0
+    u = (ux / L, uy / L)
+    n = (-u[1], u[0])
+    _ref = J[0] if abs(J[0]) > 1e-9 else -1.0
+    if n[0] * _ref < 0:                 # 外法向＝离中缝那侧（XUR=0 时按左襟取 −x）
+        n = (-n[0], -n[1])
+    arc = _arc_geometry()
+    ox, oy = arc["center"]
+    R = arc["R"]
+    A = (P2[0] + n[0] * w, P2[1] + n[1] * w)
+    fx, fy = A[0] - ox, A[1] - oy
+    b = 2.0 * (fx * u[0] + fy * u[1])
+    c = fx * fx + fy * fy - R * R
+    d = b * b - 4.0 * c
+    if d < 0.0:
+        return None
+
+    def ang(p):
+        return math.degrees(math.atan2(p[1] - oy, p[0] - ox)) % 360.0
+
+    aP1, aP2 = ang(tuple(arc["P1"])), ang(P2)
+    while aP1 > aP2:                    # 左襟：弧角从 P1 到 P2 递减
+        aP1 -= 360.0
+    cands = []
+    for t in ((-b + math.sqrt(d)) / 2.0, (-b - math.sqrt(d)) / 2.0):
+        p = (A[0] + u[0] * t, A[1] + u[1] * t)
+        s = (p[0] - P2[0]) * u[0] + (p[1] - P2[1]) * u[1]
+        a = ang(p)
+        while a > aP2 + 1e-9:
+            a -= 360.0
+        if aP1 - 1e-6 <= a <= aP2 + 1e-6:
+            cands.append((abs(s), s, p, a))
+    if not cands:
+        return None
+    cands.sort()
+    _as, sQ, Q, aQ = cands[0]
+    N = 16
+    garment, local = [], []
+    for i in range(N + 1):
+        a = aP2 + (aQ - aP2) * i / float(N)
+        p = (ox + R * math.cos(math.radians(a)), oy + R * math.sin(math.radians(a)))
+        s = (p[0] - P2[0]) * u[0] + (p[1] - P2[1]) * u[1]
+        t = (p[0] - P2[0]) * n[0] + (p[1] - P2[1]) * n[1]
+        garment.append(p)
+        local.append((s, t))
+    return dict(P2=P2, J=J, u=u, n=n, width=w, Q=Q, sQ=sQ,
+                garment=garment, local=local, arc_length=abs(aQ - aP2) * math.pi / 180.0 * R)
 
 def _garment_ref():
     """「衣身侧」参考多边形＝前片（右半）∪ 续衽 —— 缘边要往这一侧包。"""
@@ -2077,36 +2140,49 @@ def placket_coverage(band=None):
 
 
 def placket_facing_piece(facing=None, width=None, name="门襟缘边"):
-    """门襟缘边裁片：矩形条，qty=2（左右各一，全等）。
+    """门襟缘边裁片（qty=2）：长＝P2–J，宽＝2×单层宽；**领口端随 P2 所在弧线**。
 
-    边序（与 cmds 的可画段一一对应）：0 对折边(=门襟缝, fold) / 1 领口端 /
-    2 自由边 / 3 下摆端。布纹 ∥ 条长 ⇒ 片内坐标下就是 x 轴 [1,0]。
+    边序：0 对折边(=门襟缝) / 1 下摆端 / 2 自由边 / 3 领口弧形端。
+    布纹 ∥ 条长（片内 x 轴）。
     """
     f = facing or placket_facing(width=width)
     L, W = f["L"], f["W"]
-    pts = [tuple(c[1]) for c in f["cmds"] if c[0] in ("M", "L")]
+    fa = placket_facing_arc(W)
+    if fa is not None:
+        loc = fa["local"]                       # (s,t)：P2(0,0) → Q(sQ,W)
+        sQ = loc[-1][0]
+        pts = [(0.0, 0.0), (L, 0.0), (L, W), (sQ, W)]
+        pts += [(s, t) for s, t in reversed(loc[1:-1])]
+        top_arc = float(fa["arc_length"])
+        top_ext = -sQ
+    else:
+        pts = [(0.0, 0.0), (L, 0.0), (L, W), (0.0, W)]
+        top_arc, top_ext = 0.0, 0.0
+    cmds = [["M", [0.0, 0.0]]] + [["L", [s, t]] for s, t in pts[1:]] + [["Z"]]
     I = sum(_line_green(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts)))
     area_green = abs(0.5 * I)
     area_shoelace = _shoelace(pts)
     p = dict(
         name=name, qty=2,
-        cmds=json.loads(json.dumps(f["cmds"])),
+        cmds=cmds,
         grain=[1.0, 0.0],
-        edge_kind=["fold", "seam", "seam", "seam"],
-        fold=[[list(f["fold_edge"][0]), list(f["fold_edge"][1])]],
-        notches=[[0.0, 0.0], [L, 0.0]],          # 两端对折边上的刀口
+        edge_kind=["fold"] + ["seam"] * (len(cmds) - 2),
+        fold=[[[0.0, 0.0], [L, 0.0]]],
+        notches=[[0.0, 0.0], [L, 0.0]],
         marks=[],
         dims=[("L", [0.0, 0.0], [L, 0.0], "门襟缝长 %.2f（对折边）" % L),
               ("L", [L, 0.0], [L, W], "条宽 %.1f ＝ %.0f 外 ＋ %.0f 内"
                                      % (W, f["width"] * f["sides"][0], f["width"] * f["sides"][1]))],
         aux=[], points=[], links=[], dashed=[],
-        note="矩形布条：长 %.2f ＝ 门襟缝长 %.2f ／宽 %.1f；对折边＝门襟缝（fold 0），"
-             "布纹 ∥ 条长" % (L, f["len_seam"], W),
+        note="门襟缘边：长 %.2f（P2–J）／宽 %.1f；领口端随 P2 所在弧（补长/截去 %.2f）；"
+             "对折边＝门襟缝，布纹 ∥ 条长" % (L, W, top_ext),
     )
     p["_verify"] = dict(area_green=area_green, area_shoelace=area_shoelace,
                         L=L, W=W, len_seam=f["len_seam"],
-                        cmds_only_MLCZ=all(c[0] in ("M", "L", "C", "Z") for c in f["cmds"]),
-                        fold_len=math.dist(*f["fold_edge"]))
+                        cmds_only_MLCZ=all(c[0] in ("M", "L", "C", "Z") for c in cmds),
+                        fold_len=math.dist((0.0, 0.0), (L, 0.0)),
+                        top_arc=top_arc, top_ext=top_ext, n_pts=len(pts),
+                        top_is_arc=bool(fa is not None))
     return p
 
 
@@ -2128,23 +2204,19 @@ def placket_facing_selftest(facing=None, piece=None, verbose=True):
             print("  %s %s %s" % ("PASS" if good else "FAIL", nm, extra))
         return good
 
-    c = [tuple(q) for q in f["corner"]]
-    e = [math.dist(c[i], c[(i + 1) % 4]) for i in range(4)]
-    dots = [sum((c[(i + 1) % 4][k] - c[i][k]) * (c[(i + 2) % 4][k] - c[(i + 1) % 4][k])
-                for k in (0, 1)) for i in range(4)]
-    ck("★ 是矩形（四角 90°、对边等长）",
-       all(abs(d) < 1e-9 for d in dots) and abs(e[0] - e[2]) < 1e-9 and abs(e[1] - e[3]) < 1e-9,
-       "%.2f × %.2f" % (e[0], e[1]))
-    ck("★ 长 ＝ 当前门襟缝长（未加余量时严格相等）",
+    ck("★ 长 ＝ 当前门襟缝长（end_allow=0 时严格相等）",
        abs(f["L"] - f["len_seam"] - 2.0 * f["end_allow"]) < 1e-9,
        "L=%.4f 缝=%.4f" % (f["L"], f["len_seam"]))
-    ck("★ 宽 ＝ (外+内)×领条宽 ＝ %.0f" % PLACKET_W, abs(f["W"] - PLACKET_W) < 1e-9,
+    ck("★ 宽 ＝ 2×门襟单层宽 ＝ %.0f" % PLACKET_W, abs(f["W"] - PLACKET_W) < 1e-9,
        "%.1f" % f["W"])
     ck("★ 对折边长度 ＝ 长（折线整条贴住门襟缝）",
        abs(v["fold_len"] - f["L"]) < 1e-9, "%.4f" % v["fold_len"])
-    ck("★ 面积＝格林＝鞋带＝长×宽",
-       abs(v["area_green"] - v["area_shoelace"]) < 1e-6 and
-       abs(v["area_green"] - f["L"] * f["W"]) < 1e-6, "%.1f mm²" % v["area_green"])
+    ck("★ 领口端＝P2 所在弧（点列 > 4）",
+       v["top_is_arc"] and v["n_pts"] > 4,
+       "n=%d 弧长=%.2f 补/截=%.2f" % (v["n_pts"], v["top_arc"], v["top_ext"]))
+    ck("★ 顶弧长 > 0；面积＝格林＝鞋带",
+       v["top_arc"] > 0 and abs(v["area_green"] - v["area_shoelace"]) < 1e-6
+       and v["area_green"] > 0, "%.1f mm²" % v["area_green"])
     ck("★ cmds 只含 M/L/C/Z", v["cmds_only_MLCZ"])
     ck("★ qty=2（左右各一）", p["qty"] == 2)
 

@@ -171,6 +171,54 @@ def path_d(cmds, ox, oy):
     return " ".join(out)
 
 
+def _param_on(a, b, p):
+    """p 在直线 a→b 上的参数 t；不共线返回 None（t 允许超出 [0,1]）"""
+    vx, vy = b[0] - a[0], b[1] - a[1]
+    n2 = vx * vx + vy * vy
+    if n2 < 1e-12:
+        return None
+    if abs(vx * (p[1] - a[1]) - vy * (p[0] - a[0])) > 1e-6:
+        return None
+    return ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / n2
+
+
+def _lerp(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def split_polyline(pts, dashed, tx):
+    """折线（点序列）跳过 dashed 段：返回 (实线 d, 被跳过的虚线段-原始坐标)。
+
+    2026-12-12 补回：内核收敛到 hanfu-kit 时这段留在旧 shiyan-shuling/pattern/sheet.py，
+    step3 / step4 仍在调 sheet.split_polyline，导致平铺线稿一直报 AttributeError。
+    实现与旧版逐字相同，只挪了位置。
+    """
+    out, dseg = [], []
+    out.append("M %.1f %.1f" % tx(pts[0]))
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        cand = []
+        for sg in dashed:
+            ta, tb = _param_on(a, b, sg[0]), _param_on(a, b, sg[1])
+            if ta is None or tb is None or abs(ta - tb) < 1e-9:
+                continue
+            lo, hi = min(ta, tb), max(ta, tb)
+            if lo < -1e-9 or hi > 1 + 1e-9:
+                continue
+            cand.append((lo, hi, sg))
+        if not cand:
+            out.append("L %.1f %.1f" % tx(b))
+            continue
+        cand.sort(key=lambda z: z[0])
+        lo, hi, sg = cand[0]
+        p0, p1 = _lerp(a, b, lo), _lerp(a, b, hi)
+        out.append("L %.1f %.1f" % tx(p0))
+        out.append("M %.1f %.1f" % tx(p1))
+        out.append("L %.1f %.1f" % tx(b))
+        dseg.append(sg)
+    return " ".join(out), dseg
+
+
 def _inside(pt, pts):
     x, y = pt
     inside = False

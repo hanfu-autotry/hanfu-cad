@@ -36,7 +36,8 @@ def _load_resolved():
 
 
 R, Q, OUTDIR = _load_resolved()
-FAB_W = float(R["FAB_W"])
+IN_W = float(R["IN_W"])
+OUT_W = float(R["OUT_W"])
 S = float(R["HALF_S"])          # 半通袖 1000
 L = float(R["L_BODY"])
 JS = float(R["JS"])
@@ -60,17 +61,17 @@ _Y_LO = L - JS - SEAM_SA          # 外侧段下缘（毛样）
 _Y_HI = L + JS + SEAM_SA          # 外侧段上缘
 _H_TOP = 2 * L + HEM_SA
 _H_BOT = -HEM_SA
-outline = [(-S, _Y_LO), (-FAB_W, _Y_LO), (-FAB_W, _H_BOT), (FAB_W, _H_BOT),
-           (FAB_W, _Y_LO), (S, _Y_LO), (S, _Y_HI), (FAB_W, _Y_HI),
-           (FAB_W, _H_TOP), (-FAB_W, _H_TOP), (-FAB_W, _Y_HI), (-S, _Y_HI)]
+outline = [(-S, _Y_LO), (-IN_W, _Y_LO), (-IN_W, _H_BOT), (IN_W, _H_BOT),
+           (IN_W, _Y_LO), (S, _Y_LO), (S, _Y_HI), (IN_W, _Y_HI),
+           (IN_W, _H_TOP), (-IN_W, _H_TOP), (-IN_W, _Y_HI), (-S, _Y_HI)]
 
 seams = [((0.0, 0.0), (0.0, 2 * L))]                      # 中缝（折后＝背中缝与前中缝）
 for sx in (-1, 1):                                        # 内外缝：只在外侧段
-    seams.append(((sx * FAB_W, L - JS), (sx * FAB_W, L + JS)))
+    seams.append(((sx * IN_W, L - JS), (sx * IN_W, L + JS)))
 sleeve = []                                               # 袖底缝：外侧段上下两条边
 for sx in (-1, 1):
     for yy in (L - JS, L + JS):
-        sleeve.append(((sx * FAB_W, yy), (sx * S, yy)))
+        sleeve.append(((sx * IN_W, yy), (sx * S, yy)))
 fold = [((-S, L), (-SLIT, L)), ((SLIT, L), (S, L))]        # 折线＝肩线
 cutline = [((-SLIT, L), (0.0, 0.0)), ((SLIT, L), (0.0, 0.0))]   # 襟缘：颈侧点 → 下摆中点
 
@@ -79,9 +80,8 @@ fpt = (float(R["F_PT"][0]), float(R["F_PT"][1]))
 xuren = [[(0.0, 0.0), hpt, fpt], [(0.0, 0.0), (-hpt[0], hpt[1]), (-fpt[0], fpt[1])]]
 
 grain = []
-for k in range(4):
-    cx = -S + FAB_W * (k + 0.5)
-    y0, y1 = (_Y_LO + 120, _Y_HI - 120) if abs(cx) > FAB_W else (120, 2 * L - 120)
+for cx in (-(IN_W + OUT_W / 2.0), -IN_W / 2.0, IN_W / 2.0, IN_W + OUT_W / 2.0):
+    y0, y1 = (_Y_LO + 120, _Y_HI - 120) if abs(cx) > IN_W else (120, 2 * L - 120)
     grain.append(((cx, y0), (cx, y1)))
 
 collar = [(S + 320, 0), (S + 320 + LEAD_LEN, 0),
@@ -91,17 +91,18 @@ shang = [(0.0, -SHANG_H - 320), (SHANG_L, -SHANG_H - 320),
 shang_marks = [(SEG_F, shang[0][1]), (SEG_F + SEG_B, shang[0][1])]
 
 ANN = [
-    "四块布双长：内侧 2 幅（|x|≤%d）通高 %d ＝ 2×衣身长 %d；外侧 2 幅（|x|>%d）只有 %d ＝ 2×接袖长 %d"
-    % (round(FAB_W), round(2 * L), round(L), round(FAB_W), round(2 * JS), round(JS)),
+    "四块布双长：内侧 2 幅（|x|≤%d）通高 %d ＝ 2×衣身长 %d；外侧 2 幅（%d<|x|≤%d）只有 %d ＝ 2×接袖长 %d"
+    % (round(IN_W), round(2 * L), round(L), round(IN_W), round(S), round(2 * JS), round(JS)),
     "四块共用一条折线（肩线 y＝衣身长 %d）；外侧块居中骑在折线上，台阶在 x＝±%d、y＝衣身长±接袖长"
-    % (round(L), round(FAB_W)),
+    % (round(L), round(IN_W)),
     "上下对折 → 衣长 %d（中缝长）／袖口高 %d（接袖长）；袖在肩上，不在下摆" % (round(L), round(JS)),
     "前中开领＝弦：颈侧点 ±%d → 下摆中点 (0,0)；领条另裁 %d × %d（2×(|HF|+|FP|)+开领宽）"
     % (round(SLIT), round(LEAD_LEN), round(COLLAR_W)),
     "续衽＝三角形 O–H–F ×2（H 在下摆 x＝%d），裁片另出；O–H 下摆 20、H–F 与 F–O 各 10" % round(hpt[0]),
-    "裳另裁：长 %d ＝ 外襟 %d ＋ 后片 %d ＋ 内襟 %d，高 %d（量在幅宽 %d 上）"
-    % (round(SHANG_L), round(SEG_F), round(SEG_B), round(SEG_F), round(SHANG_H), round(FAB_W)),
-    "缝份：幅宽向内让（4 幅锁死 500）｜ 幅缝 10、袖口 20、下摆 20、袖底缝 10；净样见 NET_净样 层",
+    "裳另裁：长 %d ＝ 外襟 %d ＋ 后片 %d ＋ 内襟 %d，高 %d（量在幅宽 %.0f 上）"
+    % (round(SHANG_L), round(SEG_F), round(SEG_B), round(SEG_F), round(SHANG_H), min(IN_W, OUT_W)),
+    "缝份：幅宽向内让（内 %.0f ／ 外 %.0f）｜ 幅缝 10、袖口 20、下摆 20、袖底缝 10；净样见 NET_净样 层"
+    % (IN_W, OUT_W),
 ]
 
 
@@ -127,9 +128,15 @@ def write_dxf():
 
     # 净样（成衣边）：4 幅条带 —— 幅缝各 10、袖口 20、下摆 20、袖底缝 10
     for k in range(4):
-        x0 = -S + FAB_W * k
-        x1 = x0 + FAB_W
-        if abs(x0) < FAB_W and abs(x1) <= FAB_W + 1e-9:      # 内侧两幅：x −500..0 / 0..500
+        if k == 0:
+            x0, x1 = -S, -IN_W
+        elif k == 1:
+            x0, x1 = -IN_W, 0.0
+        elif k == 2:
+            x0, x1 = 0.0, IN_W
+        else:
+            x0, x1 = IN_W, S
+        if abs(x0) < IN_W and abs(x1) <= IN_W + 1e-9:      # 内侧两幅：x −IN_W..0 / 0..IN_W
             quad = [(x0 + SEAM_SA, 0.0), (x1 - SEAM_SA, 0.0),
                     (x1 - SEAM_SA, 2 * L), (x0 + SEAM_SA, 2 * L)]
         else:                                                 # 外侧两幅：袖口那头让 20

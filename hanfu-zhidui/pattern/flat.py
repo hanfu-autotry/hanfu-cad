@@ -18,6 +18,7 @@
                  两前襟带的内缘在 y ＝ LB/(2·u_x) ≈ 154 处相交 ⇒ 下摆附近交叠成「又」
     后中缝   ＝ x=0 虚线（下摆→肩线）
 """
+import json
 import math
 import os
 import sys
@@ -58,7 +59,13 @@ def add(p, n, w):
 
 
 # ── 几何（全部来自 geo）────────────────────────────────────────────
-PRM = geo.params()
+# studio 平铺视图：旋钮从 HANFU_PARAMS 进来（在 DEFAULTS 上覆写，口径与 make.py 相同）。
+_PR_RAW = os.environ.get("HANFU_PARAMS") or ""
+try:
+    _PR_OV = json.loads(_PR_RAW) if _PR_RAW else {}
+except Exception:
+    raise SystemExit("HANFU_PARAMS 不是合法 JSON：%r" % (_PR_RAW,))
+PRM = geo.params(_PR_OV)
 P = {p["name"]: p for p in geo.step2_pieces(PRM)}
 back_half = sheet.sample(P["后片"]["cmds"], 32)
 back_whole = back_half + list(reversed([(-x, y) for x, y in back_half]))
@@ -153,9 +160,8 @@ s.append('</g>')
 s.append(txt(bx, by + 30, "100mm 校验标尺（1:1 打印后实测，误差应 ≤0.5mm）", 20, INK))
 s.append('</svg>')
 
-OUT = os.path.join(ROOT, "out")
-os.makedirs(OUT, exist_ok=True)
-fn = os.path.join(OUT, "平铺预览.svg")
+fn = os.environ.get("HANFU_FLAT_OUT") or os.path.join(ROOT, "out", "平铺预览.svg")
+os.makedirs(os.path.dirname(fn), exist_ok=True)
 open(fn, "w", encoding="utf-8").write("\n".join(s))
 print(fn)
 print("平铺 %.0f × %.0f ｜ 襟缘 Q(0,0)→P(±%.0f,%.0f) ｜ 领宽 %.0f ｜ 带外角 (%.2f,%.2f) ｜ "

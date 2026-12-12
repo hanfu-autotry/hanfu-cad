@@ -188,8 +188,14 @@ def check_invariants(g, pieces, params, resolved):
         if kind == "panels":
             n, fab = int(inv.get("n") or 0), float(inv.get("fab_w") or 0)
             total = ctx.get("S") or ctx.get("通袖")
-            ok = total is not None and abs(float(total) - n * fab) <= 1.0
-            out.append(_item("结构自洽", "通袖 = %d 幅 × %.0f" % (n, fab),
+            if ctx.get("IN_W") is not None and ctx.get("OUT_W") is not None:
+                want = 2.0 * (float(ctx["IN_W"]) + float(ctx["OUT_W"]))
+                label = "通袖 = 2 ×（内 %.0f ＋ 外 %.0f）" % (float(ctx["IN_W"]), float(ctx["OUT_W"]))
+            else:
+                want = float(n * fab)
+                label = "通袖 = %d 幅 × %.0f" % (n, fab)
+            ok = total is not None and abs(float(total) - want) <= 1.0
+            out.append(_item("结构自洽", label,
                              "PASS" if ok else "WARN",
                              "实际 %s" % (("%.1f" % float(total)) if total is not None else "未知")))
         elif kind == "slit":
