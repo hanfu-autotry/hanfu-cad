@@ -35,6 +35,16 @@ FONT_B = ("Microsoft YaHei UI", 9, "bold")
 FONT_T = ("Microsoft YaHei UI", 12, "bold")
 FONT_S = ("Microsoft YaHei UI", 8)
 
+# L3 可自动化/可访问：稳定的动作 id + 全局快捷键（CUA/UIA 拿不到 Tk 控件名时，
+# 用快捷键即可不靠截图坐标触发）。--ui-actions 会把这张表作为 JSON 打印出来。
+UI_ACTIONS = [
+    {"id": "view.cut", "label": "含缝份", "accel": "Ctrl+1"},
+    {"id": "view.net", "label": "净版", "accel": "Ctrl+2"},
+    {"id": "view.flat", "label": "平铺线稿", "accel": "Ctrl+3"},
+    {"id": "action.generate_all", "label": "一键生成", "accel": "Ctrl+G"},
+    {"id": "action.handoff", "label": "逆向 / 许愿 → 接口文件", "accel": "Ctrl+H"},
+]
+
 
 def _btn(parent, text, cmd, accent=False, **kw):
     return tk.Button(parent, text=text, font=FONT_B, relief="flat", bd=0,
@@ -201,6 +211,12 @@ class Studio(tk.Tk):
 
         self.bind_all("<Control-c>", lambda e: self._hotkey(self.copy_comp))
         self.bind_all("<Control-v>", lambda e: self._hotkey(self.paste_comp))
+        # L3：与 UI_ACTIONS 对齐的快捷键（焦点在输入框时 _hotkey 会放行给输入框）
+        self.bind_all("<Control-Key-1>", lambda e: self._hotkey(lambda: self.set_view_mode("cut")))
+        self.bind_all("<Control-Key-2>", lambda e: self._hotkey(lambda: self.set_view_mode("net")))
+        self.bind_all("<Control-Key-3>", lambda e: self._hotkey(lambda: self.set_view_mode("flat")))
+        self.bind_all("<Control-Key-g>", lambda e: self._hotkey(self.gen_all))
+        self.bind_all("<Control-Key-h>", lambda e: self._hotkey(self.open_handoff))
 
         # 右：参数 + 产物 + 图层
         right = tk.Frame(body, bg=PANEL, width=310)
@@ -627,11 +643,16 @@ class Studio(tk.Tk):
         except Exception:
             return
         # 拖回默认值＝没改：不留在 overrides 里（否则"已改 N 项"永远挂着）
+        before = self.overrides.get(key)
         base = getattr(self, "_base", None) or self._param_base()
         if key in base and abs(cur - float(base[key])) < 1e-6:
             self.overrides.pop(key, None)
         else:
             self.overrides[key] = cur
+        # 值没变（例如 Tab 穿过数值 Entry 的 <FocusOut>）＝什么都不用做：
+        # 不重绘、不清平铺缓存、不排 debounce。以前这里无条件 render 会每次 2.7s 白算。
+        if before == self.overrides.get(key):
+            return
         self._flat = None               # 平铺线稿跟着旋钮重算
         self._update_reset_state()
         if self._debounce:
@@ -2542,6 +2563,10 @@ if __name__ == "__main__":
         _dn = open(os.devnull, "w", encoding="utf-8")
         sys.stdout = sys.stdout or _dn
         sys.stderr = sys.stderr or _dn
+    if "--ui-actions" in sys.argv:
+        print(json.dumps({"schema": "hanfu-studio/ui-actions@1", "actions": UI_ACTIONS},
+                         ensure_ascii=False, indent=1))
+        sys.exit(0)
     if "--check-tk" in sys.argv:
         sys.exit(_cli_check_tk())
     if "--check-library" in sys.argv:

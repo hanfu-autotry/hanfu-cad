@@ -116,6 +116,9 @@ runtime\                 随包 Python 3.13（embeddable + ezdxf/numpy/Pillow/sh
 
 # L2 最小 schema 校验（全仓 *.pieces.json + 旋钮表）
 <python> tools/check_schema.py
+
+# Studio 构建一致性：exe ↔ 源码指纹 + 实际跑 exe --check-handoff（job/result）
+<python> tools/check_studio_build.py
 ```
 
 > `patterns.json` 的 `workspace` 指向本仓根（写成相对 `".."`）；换机或改目录只改这一个值。

@@ -230,6 +230,24 @@ hanfu-studio/
 exe 里不带几何，照样调用各项目 `pattern/*.py`，所以项目要留在原位（与 exe 同一仓）。
 解释器顺序见 `adapters.python_exe()`：`HANFU_PY` → 随包 `runtime\` → `config.json` → 本机 venv → `sys.executable`。
 
+**构建指纹 / 验收**：`build_exe.py` 成功后会写 `dist/hanfu-studio.build.json`（`SOURCE_FILES` 的 sha256、构建时间、git head），并调用 `stage_runtime()`。重打后从仓库根跑：
+
+```bash
+<python> tools/check_studio_build.py   # manifest.source_hash == 当前源码？+ 实际跑 exe --check-handoff 验 job/result
+```
+
+exe 落后于源码或被手改会返回 1。另：`<python> studio.py --ui-actions` 打印可自动化动作表（JSON）：
+
+| 快捷键 | 动作 | UI_ACTIONS id |
+|---|---|---|
+| Ctrl+1 | 含缝份 | view.cut |
+| Ctrl+2 | 净版 | view.net |
+| Ctrl+3 | 平铺线稿 | view.flat |
+| Ctrl+G | 一键生成 | action.generate_all |
+| Ctrl+H | 逆向 / 许愿 → 接口文件 | action.handoff |
+
+焦点在输入框时快捷键让给输入框（同 Ctrl+C / Ctrl+V）。
+
 > **重打包的坑**：PyInstaller 覆盖 `dist/hanfu-studio.exe` 时走 `os.remove`，会被沙箱 safe-delete 拦
 > （`Some operations were aborted`），且 exe 正在运行时删不掉（可重命名不可删）。
 > 做法：先 `mv dist/hanfu-studio.exe dist/_old.exe` 再打包。
