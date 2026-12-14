@@ -1,0 +1,34 @@
+{
+ "schema": "hanfu-golden/geo@1",
+ "note": "由 tools/check_geo.py --update-golden 生成；只有确认几何改动的意图时才更新。",
+ "items": [
+  {
+   "id": "minggaojiaoling",
+   "file": "minggaojiaoling.json",
+   "sha256": "e51ac85bc6e9dc07bce5188fa2ee37e2519f3bd8661ddc8208c897c6b304a348",
+   "bytes": 54921,
+   "pieces": 5
+  },
+  {
+   "id": "tangyuanling",
+   "file": "tangyuanling.json",
+   "sha256": "096e7d14a25e65ec0595f0f21709eea34efd171a006043d0ee6b7e3c85f1ea6f",
+   "bytes": 86503,
+   "pieces": 4
+  },
+  {
+   "id": "zhilingduijin",
+   "file": "zhilingduijin.json",
+   "sha256": "f5f46bb94404f9697b1ca11d3e6989e1847c2e1d3c33abd63bb72a2fdda15d97",
+   "bytes": 28554,
+   "pieces": 3
+  },
+  {
+   "id": "shiyanshuling",
+   "file": "shiyanshuling.json",
+   "sha256": "0354f4b0d676dc08128723b07acce5ea55a8936294fbbfca4967f06f59a13fa5",
+   "bytes": 54139,
+   "pieces": 6
+  }
+ ]
+}

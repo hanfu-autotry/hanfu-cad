@@ -68,7 +68,7 @@ pattern/geo.py     模板只读加载 ＋ V1 的 _DEF ＋ 开领（内边＝弦 
 pattern/step1.py   第 1 步：只留领条与后片、后片复制成前片
 pattern/step2.py   第 2 步：开领宽 ＋ 装领条（顺带出平铺线稿）
 pattern/flat.py    平铺正面线稿
-pattern/make.py    studio 入口（kind=make，2 旋钮 NECK_W / COLLAR_W；立起高≡带宽）
+pattern/make.py    studio 入口（kind=make，3 旋钮 L / NECK_W / COLLAR_W；立起高≡带宽）
 pattern/sheet.py   裁片图排版器（拷自 ming-gaojiaoling）
 pattern/直领对襟_本案.svg / .pieces.json   定稿产物
 out/               step1 / step2 过程稿 ＋ 平铺预览

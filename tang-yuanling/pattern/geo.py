@@ -633,8 +633,9 @@ def front_body_cmds(d, n=32):
     right = _merged_back(d)          # 后领口由前定、袖上缘拉平 —— 前片跟着同源
     out = [["M", list(right[0][1])]]
     for c in right[1:]:
-        if c[0] == "L" and abs(c[1][1] - d["L"]) < 1e-6 and c[1][0] < 100.0:
-            break                              # 到后片颈侧点 (50,800) 为止
+        if (c[0] == "L" and abs(c[1][1] - d["L"]) < 1e-6
+                and abs(c[1][0] - P[0]) < 1e-6):
+            break                              # 到 P 为止（P.x 被 P_SHIFT 推到 130 时旧写死 <100 会漏）
         out.append([c[0]] + [list(q) for q in c[1:]])
     out.append(["L", [P[0], P[1]]])            # 顶边 → 颈侧点 P
     for i in range(1, n + 1):                  # 圆领：P → (0, C_y-r)

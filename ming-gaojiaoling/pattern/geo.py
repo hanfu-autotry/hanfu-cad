@@ -434,7 +434,9 @@ def merged_body(front, back, d):
     cmds = [["M", [0.0, 0.0]]]
     cmds.append(["L", list(F[0][1])])            # ① 前中缝（原 Z）
     cmds += [list(c) for c in F[1:5]]            # ② 前领口 4 段弧
-    cmds.append(["L", list(B[7][1])])            # ③ 过肩领口段：前领口点 → 后领口点
+    has_neck_bridge = math.dist(F[4][-1], B[7][1]) > 1e-9
+    if has_neck_bridge:                           # NECKW=130 时两端同点 → 零长段不画
+        cmds.append(["L", list(B[7][1])])        # ③ 过肩领口段：前领口点 → 后领口点
     cmds.append(["L", list(B[8][1])])            # ④ 后领口 → 后中
     cmds.append(["L", mir([0.0, 0.0])])          # ⑤ 后中缝（后片镜像后的 Z）
     cmds.append(seg(B[1]))                       # ⑥ 后摆
@@ -450,7 +452,7 @@ def merged_body(front, back, d):
 
     ek = (["seam"]                # ① 前中缝（接续衽）
           + ["seam"] * 4          # ② 前领口（装领条）
-          + ["seam"]              # ③ 过肩领口段
+          + (["seam"] if has_neck_bridge else [])  # ③ 过肩领口段（零长时不画）
           + ["seam"]              # ④ 后领口
           + ["seam"]              # ⑤ 后中缝（与镜像片拼合）
           + ["free"]              # ⑥ 后摆

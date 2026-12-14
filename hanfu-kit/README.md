@@ -1,6 +1,6 @@
 # hanfu-kit · 出图内核（唯一实现）
 
-给所有版型子程序共用的两个模块。**这里只有"怎么画"，没有"画什么"**——
+给版型子程序共用的两个模块。**这里只有"怎么画"，没有"画什么"**——
 几何仍在各自的 `pattern/*.py`，本目录不 import 任何项目代码。
 
 | 文件 | 作用 |
@@ -10,7 +10,7 @@
 
 ## 各子程序怎么接
 
-每个 `<项目>/pattern/sheet.py` 与 `seam.py` 现在都只是垫片：
+所有 7 个子程序都有 `pattern/seam.py` 垫片；默认口径的 6 个项目还各有一份 `pattern/sheet.py` 垫片（`hanfu-shenyi` 没有 sheet.py）：
 
 ```python
 import pattern_kit as _impl

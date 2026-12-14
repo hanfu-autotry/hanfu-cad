@@ -1600,6 +1600,14 @@ def interface_file(kind, request="", artifact_path="", pid=None, size=None, sex=
     outdir = outdir or os.path.join(ws_root(), "hanfu-studio", "out", "interface")
     os.makedirs(outdir, exist_ok=True)
     fn = os.path.join(outdir, "interface_%s_%s.json" % (kind, time.strftime("%m%d-%H%M%S")))
+    # L1 最小闭环：接口文件同时是一条 job 记录（见根目录 L1_CONTRACT.md）。
+    # result 留空槽给 harness 回填；本层不做状态机/校验，只把字段带上。
+    job_id = os.path.splitext(os.path.basename(fn))[0]
+    out["job"] = dict(id=job_id, state="exported", created=out["created"], kind=kind,
+                      request=request, pattern_id=pid, size=size, sex=sex,
+                      params=dict(overrides or {}), interface_file=fn)
+    out["result"] = dict(job_id=job_id, verdict=None, op=None, parent=None,
+                         params_diff={}, artifacts=[], checks=[], note="")
     json.dump(out, open(fn, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     log("iface.write", kind=kind, pid=pid or "-", file=fn, request=request[:80])
     return fn

@@ -35,7 +35,7 @@
 ```
 pattern/geo.py     几何全在这里（纯函数，脚本只消费）
 pattern/step1..6.py 逐步绘图脚本（领口点 → 领口圆 → 续衽左缘 → 上领子 → 平铺 → 裁片）
-pattern/make.py    studio 入口（kind=make，4 旋钮 P_SHIFT / COLLAR_W / COLLAR_SPLIT / XUREN_TILT_DEG）
+pattern/make.py    studio 入口（kind=make，5 旋钮 L / P_SHIFT / COLLAR_W / COLLAR_SPLIT / XUREN_TILT_DEG）
 pattern/sheet.py   裁片图排版器（拷自 ming-gaojiaoling）
 pattern/唐圆领_本案.svg / .pieces.json   定稿产物
 out/               过程图、平铺预览、领子完整数据、续衽分段积分数据、裁片图
@@ -43,7 +43,7 @@ out/               过程图、平铺预览、领子完整数据、续衽分段�
 
 ```bash
 python pattern/make.py --sex — --size 本案 --out pattern   # 定稿裁片图
-python pattern/make.py --dump-params                      # 4 个旋钮的当前值
+python pattern/make.py --dump-params                      # 5 个旋钮的当前值
 python pattern/step6.py                                   # 过程稿裁片图 ＋ 裁片数据.json
 python pattern/step5.py --tilt 20                         # 平铺预览（续衽左缘倾角可调）
 ```

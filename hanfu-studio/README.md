@@ -28,7 +28,7 @@
 
 ### 裁片图统一出图口径
 
-`sheet.write_sheet()`（唯一实现在仓库根 `hanfu-kit/pattern_kit.py`，各项目 `pattern/sheet.py` 是垫片）：自动排版、
+`sheet.write_sheet()`（唯一实现在仓库根 `hanfu-kit/pattern_kit.py`，默认口径各项目 `pattern/sheet.py` 是垫片）：自动排版、
 图层固定 `OUTLINE / NOTCH / MARK / AUX_PATH / GRAIN / DIM / LABEL / BLOCK / SCALE`、
 带图签与 100mm 标尺。**不要手搓 polygon + 填充**（老版型陆续改成这套）。
 
@@ -51,6 +51,7 @@
 一句话需求 → 判级（参数级 / 结构级 / 裁法级）→ 改夹具 / 派生程序 / 新谱系根；
 已有版型 → 复制 / 改动 / 增删查改 → 新版型或新图。
 判定与派生由 harness（AI 会话）执行，软件只承载状态、导出接口文件。
+接口文件里的 `job` / `result` 两个顶层字段＝最小闭环契约，见根目录 `L1_CONTRACT.md`。
 
 ---
 
@@ -253,4 +254,4 @@ exe 里不带几何，照样调用各项目 `pattern/*.py`，所以项目要留�
 - `kind=make` 走号型；`kind=params` 走夹具 ＋ 旋钮。**两条都不用改脚本**——这是"迁移"而非"重做"的前提。
 - `make` 也能挂旋钮：父程序把覆盖值拼成 `--params <json>`，子程序在"号型推导值"上覆写。
 - 子程序侧只需要两件事：① 认 `--sex/--size/--out`（或环境变量）；② 回传 `.pieces.json`。
-  建议照 `ming-gaojiaoling/pattern/make.py` 当模板，出图统一走 `sheet.write_sheet()`。
+  默认口径照 `ming-gaojiaoling/pattern/make.py` 当模板，出图统一走 `sheet.write_sheet()`。

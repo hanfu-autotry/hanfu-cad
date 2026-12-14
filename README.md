@@ -7,10 +7,10 @@
 
 | 目录 | 角色 | 一句话 |
 |---|---|---|
-| **`hanfu-kit/`** | 出图内核 | 裁片图排版 ＋ 缝份的**唯一实现**；各子程序 `pattern/sheet.py`、`seam.py` 只是垫片 |
+| **`hanfu-kit/`** | 出图内核 | 裁片图排版 ＋ 缝份的**唯一实现**；默认口径项目的 `pattern/sheet.py` 与各项目的 `pattern/seam.py` 只是垫片 |
 | **`hanfu-studio/`** | **父程序** | 图形化版型工作台：选型 / 参数 / 预览 / 手工排料 / 组件库 / 注册 / CAD 协同。**不含几何**，出图一律调子程序的脚本 |
 | `hanfu-cad/` | 子程序 | **对穿交半臂**（钱樟墓夹袄，11 码） |
-| `hanfu-jiexiu/` | 子程序 | **对穿交接袖**（长袖，男装 5 码） |
+| `hanfu-jiexiu/` | 子程序 | **对穿交接袖**（长袖，女 6 码 / 男 5 码） |
 | `hanfu-shenyi/` | 子程序 | **深衣** V2 宽袖 / V3 窄袖 ＋ **原始直领交襟衣** V1 |
 | `ming-gaojiaoling/` | 子程序 | **明制高交领**（用户手绘标准图，单号「本案」） |
 | `tang-yuanling/` | 子程序 | **唐圆领**（逐步绘图定稿，单号「本案」） |
@@ -33,20 +33,20 @@
 | id | 口径 | 项目 | 脚本 | 号型 |
 |---|---|---|---|---|
 | `banbi` | 默认 | `hanfu-cad` | `pattern/make.py` | 女 XS–2XL ／ 男 S–2XL |
-| `jiexiu` | 默认 | `hanfu-jiexiu` | `pattern/make.py` | 男装 5 码 |
+| `jiexiu` | 默认 | `hanfu-jiexiu` | `pattern/make.py` | 女 XS–2XL ／ 男 S–2XL |
 | `shenyi` | 古制 | `hanfu-shenyi` | `pattern/build_shenyi.py` | V2 |
 | `shenyiv3` | 古制 | `hanfu-shenyi` | `pattern/build_v3.py` | V3 |
 | `zhiling` | 古制 | `hanfu-shenyi` | `pattern/build.py` | V1 |
 | `zhilingv1b` | 古制 | `hanfu-shenyi` | `pattern/build_v1b.py` | V1B（双长） |
 | `zhilingv1c` | 古制 | `hanfu-shenyi` | `pattern/build_v1c.py` | V1C（衣身 480 ＋ 接襕 345） |
-| `shenyiv4` | 古制 | `hanfu-shenyi` | `pattern/build_v4.py` | V4 ／ V4B |
+| `shenyiv4` | 古制 | `hanfu-shenyi` | `pattern/build_v4.py`（V4C→`pattern/build_v4c.py`） | V4 ／ V4B ／ V4C |
 | `minggaojiaoling` | 默认 | `ming-gaojiaoling` | `pattern/make.py` | 本案 |
 | `tangyuanling` | 默认 | `tang-yuanling` | `pattern/make.py` | 本案 |
 | `zhilingduijin` | 默认 | `hanfu-zhidui` | `pattern/make.py` | 本案 |
 | `shiyanshuling` | 默认 | `shiyan-shuling` | `pattern/make.py` | 本案（试验） |
 
-> `shiyanshuling` 是**试验版型**：定稿几何（第 6 步），**已挂 4 个旋钮**——领口弧半径 `ARC_R`、
-> 领条宽 `COLLAR_W`、续衽越中量 `XUR`、襟点高 `JY`（在 `geo.py` 加载期按旋钮重算，不造假滑杆）。
+> `shiyanshuling` 是**试验版型**：定稿几何（第 6 步），**已挂 5 个旋钮**——领口弧半径 `ARC_R`、
+> 领条宽 `COLLAR_W`、门襟缘边宽 `PLACKET_W`、续衽越中量 `XUR`、襟点高 `JY`（在 `geo.py` 加载期按旋钮重算，不造假滑杆）。
 > 模板 `pattern/_tpl.pieces.json`（`shuling-v1`）。说明见 `shiyan-shuling/使用说明.md`。
 
 > `zhilingv1c` 是 2026-12-11 在古制-V1 系列下新建的派生版型：单幅长上限 100cm ⇒ 衣身 480，
@@ -65,17 +65,23 @@
 2. `params` 夹具档：`HANFU_PARAMS` ＋ `HANFU_OUT` 环境变量；
 3. 子程序回传 `<产物>.pieces.json`（裁片轮廓 / 布纹 / 刀口 / 片名），父程序据此排料与出 DXF。
 
-**出图口径统一**：裁片图一律走 `sheet.write_sheet()`。实现只有一份，在 **`hanfu-kit/pattern_kit.py`**，
-各项目的 `pattern/sheet.py` 只是把它顶替成 `sheet` 的垫片（同理 `seam.py` → `hanfu-kit/pattern_seam.py`），
+**出图口径统一**：默认口径的裁片图走 `sheet.write_sheet()`。实现只有一份，在 **`hanfu-kit/pattern_kit.py`**，
+默认口径各项目的 `pattern/sheet.py` 只是把它顶替成 `sheet` 的垫片（同理 `seam.py` → `hanfu-kit/pattern_seam.py`；古制 `hanfu-shenyi` 没有 `sheet.py`，其图纸由项目自己出），
 **不要再往项目里拷**；改行为改 `hanfu-kit/`。图层固定为 `OUTLINE / NOTCH / MARK / AUX_PATH / GRAIN / DIM / LABEL / BLOCK / SCALE`，
 带图签与 100mm 标尺。不要手搓 polygon + 填充。
 
+**版型之间不去重（2026-12-14 批示）**：每个版型项目自洽独立，拷到别处另立一份版型——**允许且鼓励**。上面「不要再往项目里拷」只指 hanfu-kit 的共用实现，不针对版型间的拷贝。
+
 ## 从哪读起
 
+0. `STATUS.md` —— 从 `hanfu-studio/patterns.json` 自动生成的事实总表（`python tools/status.py` 生成，`--check` 校验是否过期）；`GLOSSARY.md` —— 口径字典
 1. `hanfu-studio/README.md` —— 父程序手册：四层结构、父子契约、注册版型、项目管理、组件库、排料、打包
 2. 各子程序自己的 `README.md` / `pattern/使用说明.md` —— 这一版的版型口径与量图依据
+3. `L1_CONTRACT.md` —— vibe 级最小 Job / Result 契约（`interface_file()` 写出的 `job` / `result` 两个字段）
 
 单个版型看它自己目录里的 `README.md`（或 `pattern/使用说明.md`）。
+
+改完注册表后跑 `python tools/status.py` 重新生成 `STATUS.md`；`python tools/status.py --check` 可检查它是否过期。**本页或任何文档若与注册表 / `STATUS.md` 冲突，以注册表为准。**
 
 ## 子程序里的三类文件（读代码前先分清）
 
@@ -104,6 +110,12 @@ runtime\                 随包 Python 3.13（embeddable + ezdxf/numpy/Pillow/sh
 
 # 自检（所有版型 × 号型 × 产物，结果写 logs/）
 <python> hanfu-studio/selftest.py
+
+# L2 回归：4 个 geo.py 版型的金样 + 旋钮边界扫档
+<python> tools/check_geo.py
+
+# L2 最小 schema 校验（全仓 *.pieces.json + 旋钮表）
+<python> tools/check_schema.py
 ```
 
 > `patterns.json` 的 `workspace` 指向本仓根（写成相对 `".."`）；换机或改目录只改这一个值。
