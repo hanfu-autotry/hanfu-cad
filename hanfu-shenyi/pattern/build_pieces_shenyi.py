@@ -31,9 +31,6 @@ SEG = R["SEG_MID"]               # 中段高 = 2×衣长（对折成上衣）
 SEG_S = R["SEG_OUT"]             # 裳段高（上段 / 下段）
 BODY = R["L_BODY"]               # 衣长 = 袖口宽
 SLIT = Q["NECK_W"] / 2.0         # 前中开口半宽（领口宽 / 2）
-ARM = Q["ARMPIT"]                # 370
-ARM_H = R["ARMPIT_H"]            # 随衣长等比缩
-HOOK = Q["HOOK_OUT"]             # 60
 COLLAR_L = R["COLLAR_L"]         # 1418.2（V2）/ 1708.3（V3）
 COLLAR_W = float(Q.get("COLLAR_W", 30.0))    # 领条宽＝立起高（古制统一算法）
 N_SHANG = int(Q.get("N_SHANG", 2))          # 裳幅数（与 build_shenyi 同源）
@@ -59,9 +56,6 @@ pieces = [
               ["L", [S_HALF, SEG + SEAM_SA]], ["L", [-S_HALF, SEG + SEAM_SA]], ["Z"]],
         grain=[0, 1],
         notches=[[0, 0], [-SLIT, SEG / 2], [SLIT, SEG / 2],
-                 [-ARM, ARM_H], [-ARM, SEG - ARM_H], [ARM, ARM_H], [ARM, SEG - ARM_H],
-                 [-ARM - HOOK, 0], [ARM + HOOK, 0],
-                 [-ARM - HOOK, SEG], [ARM + HOOK, SEG],
                  [-S_HALF, SEG / 2], [0, SEG / 2], [S_HALF, SEG / 2]],
     ),
 ]

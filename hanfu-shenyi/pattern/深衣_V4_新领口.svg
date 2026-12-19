@@ -91,22 +91,6 @@
   <text x="1568.0" y="668.6" fill="#1a4d8f">O′</text>
   <text x="1568.0" y="1291.0" fill="#1a4d8f">O</text>
 </g>
-<g id="ARMPIT" stroke="#1d6b3a" stroke-width="3" fill="none">
-  <path d="M 1180.0 750.0 L 1180.0 687.5"/>
-  <path d="M 1180.0 728.1 C 1180.0 738.0 1147.0 750.0 1120.0 750.0"/>
-  <path d="M 1180.0 360.0 L 1180.0 422.5"/>
-  <path d="M 1180.0 381.9 C 1180.0 372.0 1147.0 360.0 1120.0 360.0"/>
-  <path d="M 1920.0 750.0 L 1920.0 687.5"/>
-  <path d="M 1920.0 728.1 C 1920.0 738.0 1953.0 750.0 1980.0 750.0"/>
-  <path d="M 1920.0 360.0 L 1920.0 422.5"/>
-  <path d="M 1920.0 381.9 C 1920.0 372.0 1953.0 360.0 1980.0 360.0"/>
-</g>
-<g id="SLEEVESEAM" stroke="#1d6b3a" stroke-width="4" fill="none" opacity="0.8">
-  <path d="M 1120.0 750.0 L 550.0 750.0"/>
-  <path d="M 1980.0 750.0 L 2550.0 750.0"/>
-  <path d="M 1120.0 360.0 L 550.0 360.0"/>
-  <path d="M 1980.0 360.0 L 2550.0 360.0"/>
-</g>
 <g id="GRAIN" stroke="#6f6f6f" stroke-width="2.2" fill="none" opacity="0.9">
   <path d="M 800.0 630.0 L 800.0 480.0" marker-start="url(#arr)" marker-end="url(#arr)"/>
   <path d="M 1300.0 630.0 L 1300.0 480.0" marker-start="url(#arr)" marker-end="url(#arr)"/>
@@ -145,12 +129,6 @@
   <path d="M 1497.0 2055.0 L 1603.0 2055.0" stroke-dasharray="14 10" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
   <path d="M 1470.0 2085.0 L 1497.0 2055.0" stroke-dasharray="14 10" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
   <path d="M 1630.0 2085.0 L 1603.0 2055.0" stroke-dasharray="14 10" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-</g>
-<g id="ARMPIT_FLAT" stroke="#1d6b3a" stroke-width="3" fill="none">
-  <path d="M 1180.0 2280.0 L 1180.0 2217.5"/>
-  <path d="M 1180.0 2258.1 C 1180.0 2268.0 1147.0 2280.0 1120.0 2280.0"/>
-  <path d="M 1920.0 2280.0 L 1920.0 2217.5"/>
-  <path d="M 1920.0 2258.1 C 1920.0 2268.0 1953.0 2280.0 1980.0 2280.0"/>
 </g>
 <g id="CUT" stroke="#1a1a1a" stroke-width="3" fill="none">
   <path d="M 150.0 3155.0 L 1858.3 3155.0 L 1858.3 3185.0 L 150.0 3185.0 Z"/>

@@ -3,9 +3,9 @@
 ────────────────────────────────────────────────────────────────
 两者**同一副底子**：四块布、一次对折、双长（内侧 2×衣身长、外侧 2×接袖长），
 默认都取文物基准 825 / 313。差别只有两处：
-  · 领：V1B ＝ 弦开领 ＋ 等宽带（直条绕颈后）；V4C ＝ 弦开领 ＋ 续衽三角 O–H–F ＋ 上领路线 H→F→P
-  · 裳：V1B 无；V4C 另裁一条沿下摆（外襟 → 后片 → 内襟）
-所以图上要能**同一把尺**量过去：轮廓、袖口高、腋点必须完全重合。
+  · 领：V1B ＝ 弦开领 ＋ 等宽带（直条绕颈后）；V4C ＝ 弦开领 ＋ 续衽三角 O–H–P ＋ 上领路线 H→P
+  · 接襕：V1B 无；V4C 另裁一条沿下摆（外襟 → 后片 → 内襟）
+所以图上要能**同一把尺**量过去：轮廓、袖口高必须完全重合。
 
 用法（studio 的 cmp 附加产物，或手跑）：
   先跑 build_v4c.py，把 HANFU_OUT 指到同一目录；再 python make_cmp_v4c.py
@@ -16,6 +16,7 @@ import glob, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import bodywide
 
 BLACK, GRAY, GREEN, ORANGE, RED, BLUE = (
     "#1a1a1a", "#6f6f6f", "#1d6b3a", "#b85400", "#b3241c", "#1a4d8f")
@@ -31,16 +32,17 @@ def _resolved():
 
 
 R, OUTDIR = _resolved()
-IN_W = float(R["IN_W"])
-OUT_W = float(R["OUT_W"])
+FAB_W = float(R["FAB_W"])
 S = float(R["HALF_S"])
 L = float(R["L_BODY"])
 JS = float(R["JS"])
 SLIT = float(R["SLIT_HALF"])
 COLLAR_W = float(R["COLLAR_W"])
 SHANG_H = float(R["SHANG_H"])
+BODY_W = float(R.get("BODY_W", FAB_W))
+BODY_R = float(R.get("BODY_R", 0.0))
 hpt = (float(R["H_PT"][0]), float(R["H_PT"][1]))
-fpt = (float(R["F_PT"][0]), float(R["F_PT"][1]))
+ppt = (float(R["P_PT"][0]), float(R["P_PT"][1]))
 
 GAP, PAD_T, PAD_L = 320.0, 300.0, 360.0
 CANVAS_W = 2 * S + PAD_L * 2 + 620.0
@@ -59,7 +61,7 @@ o = ['<?xml version="1.0" encoding="UTF-8"?>',
      '深衣 V4C ↔ 原始直领交襟衣 V1B · 同基准（%d / %d）同比例对照</text>'
      % (PAD_L - 140, BLACK, round(L), round(JS)),
      '<text x="%.1f" y="156" font-family="sans-serif" font-size="30" fill="%s">'
-     '同一副底子（四块布·一次对折·双长）：轮廓 / 袖口高 / 腋点完全重合；差别只在「领」与「裳」</text>'
+     '同一副底子（四块布·一次对折·双长）：轮廓 / 袖口高完全重合；差别只在「领」与「接襕」</text>'
      % (PAD_L - 140, GRAY)]
 
 CX = PAD_L + S
@@ -70,9 +72,9 @@ def fx(x):
 
 
 def outline_path(top):
-    """平铺轮廓：|x|≤500 通高 0..L；500<|x|≤1000 只在袖段 L−JS..L。top＝该行的原点 y。"""
-    pts = [(-S, L), (-S, L - JS), (-IN_W, L - JS), (-IN_W, 0.0),
-           (IN_W, 0.0), (IN_W, L - JS), (S, L - JS), (S, L)]
+    """平铺轮廓：袖底 y=L−JS 及以上仍单侧 500、袖段到 ±1000；袖底以下收窄到 ±BODY_W，
+    凹角圆角 BODY_R（与内侧布/整衣同一公式）；BODY_W=500 时即原直角 T 形。"""
+    pts = bodywide.sample(bodywide.flat_cmds(S, L - JS, L, BODY_W, FAB_W, BODY_R), 12)
     return " ".join("%.1f %.1f" % (fx(x), top + (L - y)) for x, y in pts)
 
 
@@ -107,8 +109,8 @@ def row(top, name, tag, is_v4c):
     # 拼幅缝与折线
     g.append(line(0, 0, 0, L, top, BLUE, 1.6, "26 10"))
     g.append(line(-S, L, S, L, top, ORANGE, 2.4, "46 16 10 16"))
-    g.append(line(-IN_W, L - JS, -IN_W, L, top, BLUE, 1.6, "20 8"))
-    g.append(line(IN_W, L - JS, IN_W, L, top, BLUE, 1.6, "20 8"))
+    g.append(line(-FAB_W, L - JS, -FAB_W, L, top, BLUE, 1.6, "20 8"))
+    g.append(line(FAB_W, L - JS, FAB_W, L, top, BLUE, 1.6, "20 8"))
     # 襟缘（弦）：颈侧点 → 下摆中点
     g.append(line(-SLIT, L, 0, 0, top, RED, 3.0))
     g.append(line(SLIT, L, 0, 0, top, RED, 3.0))
@@ -116,20 +118,20 @@ def row(top, name, tag, is_v4c):
     g.append(line(-SLIT, L, SLIT, L, top, RED, 2.2))
     if is_v4c:
         # 续衽三角 ×2（另裁，虚线示位）
-        g.append(poly([(0.0, 0.0), hpt, fpt], top, GREEN, 2.0, close=True, dash="18 12"))
-        g.append(poly([(0.0, 0.0), (-hpt[0], hpt[1]), (-fpt[0], fpt[1])], top, GREEN, 2.0,
+        g.append(poly([(0.0, 0.0), hpt, ppt], top, GREEN, 2.0, close=True, dash="18 12"))
+        g.append(poly([(0.0, 0.0), (-hpt[0], hpt[1]), (-ppt[0], ppt[1])], top, GREEN, 2.0,
                       close=True, dash="18 12"))
-        # 上领路线 H→F→P（压边走向）
-        g.append(poly([hpt, fpt, (SLIT, L)], top, GREEN, 2.2))
-        g.append(poly([(-hpt[0], hpt[1]), (-fpt[0], fpt[1]), (-SLIT, L)], top, GREEN, 2.2))
-        # 裳：贴摆一圈
+        # 上领路线 H→P（直连）
+        g.append(poly([hpt, ppt], top, GREEN, 2.2))
+        g.append(poly([(-hpt[0], hpt[1]), (-ppt[0], ppt[1])], top, GREEN, 2.2))
+        # 接襕：贴摆一圈
         g.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" stroke="%s" '
                  'stroke-width="2.6" fill="none"/>'
-                 % (fx(-IN_W), top + L + 4, 2 * IN_W, SHANG_H, BLACK))
-        g.append(text(0, -SHANG_H / 2 - 8, "裳 ×1 高 %d（另裁）" % round(SHANG_H), top,
+                 % (fx(-BODY_W), top + L + 4, 2 * BODY_W, SHANG_H, BLACK))
+        g.append(text(0, -SHANG_H / 2 - 8, "接襕 ×1 高 %d（另裁）" % round(SHANG_H), top,
                       26, BLACK))
         g.append(text(-hpt[0] / 2, 60, "续衽", top, 24, GREEN))
-        g.append(text(fpt[0] + 40, fpt[1] - 40, "F", top, 24, GREEN, "start"))
+        g.append(text(ppt[0] + 40, ppt[1] - 40, "P", top, 24, GREEN, "start"))
         g.append(text(hpt[0], -46, "H", top, 24, GREEN))
     else:
         # V1B：直领（弦）＋ 领条另裁绕颈后（不画假的平行带，避免与襟缘重叠成双线）
@@ -145,10 +147,10 @@ def row(top, name, tag, is_v4c):
     return "".join(g)
 
 
-o.append(row(PAD_T, "V4C  深衣 · 四块布 ＋ arc_po 上领 ＋ 裳",
-             "领：弦 ＋ 续衽 O–H–F ＋ 上领路线 H→F→P　｜　裳：另裁一条", True))
+o.append(row(PAD_T, "V4C  深衣 · 四块布 ＋ arc_po 上领 ＋ 接襕",
+             "领：弦 ＋ 续衽 O–H–P ＋ 上领路线 H→P　｜　接襕：另裁一条", True))
 o.append(row(PAD_T + ROW_H + GAP, "V1B  原始直领交襟衣（双长）",
-             "领：弦 ＋ 等宽带绕颈后　｜　无裳", False))
+             "领：弦 ＋ 等宽带绕颈后　｜　无接襕", False))
 # 同一把尺
 o.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="24" fill="%s">'
          '两行同一比例（1:1 mm），可直接叠图比对；橙色点划线＝肩线（折线），蓝虚线＝拼幅缝，'
@@ -157,7 +159,8 @@ o.append('</svg>')
 
 open(SVG, "w", encoding="utf-8").write("\n".join(o))
 print(json.dumps({"svg": SVG, "png": PNG, "scale_mm": 1.0,
-                  "resolved": {"L_BODY": L, "JS": JS, "SHANG_H": SHANG_H}}, ensure_ascii=False))
+                  "resolved": {"L_BODY": L, "JS": JS, "SHANG_H": SHANG_H,
+                               "BODY_W": BODY_W, "BODY_R": BODY_R}}, ensure_ascii=False))
 try:
     from preview import render
     render(SVG, PNG, scale=0.62)

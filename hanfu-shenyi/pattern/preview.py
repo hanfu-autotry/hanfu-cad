@@ -14,8 +14,11 @@ ROOT = os.path.dirname(HERE)
 def render(svg, png, scale=1.0):
     src = open(svg, encoding="utf-8").read()
     src = re.sub(r"<\?xml.*?\?>", "", src, flags=re.S).strip()
-    vb = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', src)
-    W, H = int(float(vb.group(1)) * scale), int(float(vb.group(2)) * scale)
+    # viewBox 允许非零原点（如分层图的 y0=shift）：宽高取后两个数，原点交给 SVG 自己取景。
+    vb = re.search(r'viewBox="\s*(-?[\d.]+)\s+(-?[\d.]+)\s+([\d.]+)\s+([\d.]+)\s*"', src)
+    if not vb:
+        raise ValueError("SVG 没有 viewBox")
+    W, H = int(float(vb.group(3)) * scale), int(float(vb.group(4)) * scale)
     src = re.sub(r'\swidth="[\d.]+mm"\sheight="[\d.]+mm"',
                  ' width="%d" height="%d"' % (W, H), src, count=1)
     tmp = os.path.join(tempfile.gettempdir(),

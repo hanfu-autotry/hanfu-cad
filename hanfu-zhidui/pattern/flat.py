@@ -127,7 +127,7 @@ s.append(seg((0, 0), (0, L), 1.6, "26 14"))
 # 4 布纹（两侧各一道，细虚线）
 for sx in (-1, 1):
     x = sx * (CUT + 250)
-    s.append(seg((x, L * 0.20), (x, L * 0.70), 1.4, "18 10", GRAY))
+    s.append(seg((x, L * 0.20), (x, L * 0.70), 1.4, "18 10", INK))  # 辅助布纹：黑虚线
 
 # 5 标注（都在衣外）
 s.append(txt(OX - CUT - 210, OY - L - LB + 8, "领条宽 %.0f（与襟缘平行等距）" % LB, 19, INK, "end"))

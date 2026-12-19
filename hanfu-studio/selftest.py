@@ -32,6 +32,16 @@ def main(only=None):
                 except Exception as e:
                     fails += 1
                     A.log_exc("selftest.fail", e, pid=pid, size=size, sex=sex, stage="build")
+                # 古制分层图：注册表里声明了 layer 的号型也走同一条 adapters.layer_svg 现算路
+                if size in ((p.get("layer") or {}).get("sizes") or []):
+                    try:
+                        lsvg = A.layer_svg(pid, size, sex)
+                        if "<svg" not in lsvg or "LAYER_FILLS" not in lsvg:
+                            raise RuntimeError("分层图 SVG 内容异常")
+                        A.log("selftest.layer", pid=pid, size=size, sex=sex, bytes=len(lsvg))
+                    except Exception as e:
+                        fails += 1
+                        A.log_exc("selftest.fail", e, pid=pid, size=size, sex=sex, stage="layer")
         first_sizes = list(p["sizes"].values())[0]
         for size in first_sizes:
             for ex in A.extras_for(p, size):

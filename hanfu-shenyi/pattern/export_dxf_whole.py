@@ -28,7 +28,7 @@ _DEF = dict(
     FAB_W=500.0, N_PANEL=4, L_BODY=195.0, GARMENT_L=770.0,
     NECK_W=160.0,        # ★领口宽＝前中开口宽（旋钮）
     COLLAR_W=30.0,       # ★领条宽＝立起高（旋钮；古制统一算法 pattern/collar.py）
-    ARMPIT=370.0, ARMPIT_H=200.0, HOOK_OUT=60.0, HOOK_H=70.0,
+    WAIST_HALF=370.0,
     N_SHANG=None,        # 裳幅数（None=按版型自动：V2→6 / V3→4；也可由 HANFU_PARAMS 显式覆盖）
 )
 P = dict(_DEF)
@@ -42,8 +42,7 @@ L_BODY = P["L_BODY"]; SHANG_H = P["GARMENT_L"] - L_BODY
 NECK_W = P["NECK_W"]
 SLIT = NECK_W / 2.0                 # 前中开口半宽
 COLLAR_W = P["COLLAR_W"]
-ARP = P["ARMPIT"]; ARP_H = P["ARP_H" if "ARP_H" in P else "ARMPIT_H"] * (L_BODY / 624.0)
-HK_H = P["HOOK_H"] * (L_BODY / 624.0)   # 挖弧矢高（弧的腰线端已实测改落在幅缝 ±FAB_W）
+WAIST = P["WAIST_HALF"]
 
 S = FAB_W * N / 2.0            # 布片半宽 1000
 SH = FAB_W * NS / 2.0          # 裳半宽：V2 6 幅→1500（比上衣宽，有台阶）；V3 4 幅→1000（同宽）
@@ -103,13 +102,11 @@ seams.append(((0, 0), (0, H)))           # 中缝（裳段）＋ 背中缝（上
 fold = [((-S, F), (-SLIT, F)), ((SLIT, F), (S, F))]      # 折线（中段正中=肩线）
 cutline = [((-SLIT, F), (0, _SLIT_END)), ((SLIT, F), (0, _SLIT_END))]  # 斜线开领：颈侧点→下摆中点（V2 止腰线 W1 / V3 到下摆 0）
 # ── 腰线与袖底：衣、裳分开想（关键）────────────────────────────────
-#   衣（一块布）：底边 ±ARP 以内是「衣身摆线」（接收褶的裳），±(ARP+HOOK_OUT) 以外是
-#   「袖底缝」（与镜像缝合）。裳（另一块布）：腰边 1500(3幅)，比 740 宽，差值收褶吃掉。
+#   衣（一块布）：底边 ±WAIST 以内是「衣身摆线」（接收褶的裳），外侧是「袖底缝」（与镜像缝合）。
+#   裳（另一块布）：腰边 1500(3幅)，比 740 宽，差值收褶吃掉。
 #   两片布的线各归各，互不抢地盘；腰线(±750)在排料图里同时是「裳/衣分界＝下剪线」。
 # 腰线＝裳/衣分界（缝合时收褶）。前腰线在前中 ±SLIT 处断开——那里布已挖掉。
-# ★腰线**按 x 分段**，两段互补、处处只留一条 10：
-#   · 衣身段 |x| ≤ ARP：**下裳盖上衣** ⇒ 裳顶 +10、上衣底 0
-#   · 袖底段 |x| ≥ ARP+HOOK_OUT：前后片对缝（袖底缝）⇒ 上衣底 −10、裳顶 0
+# ★下裳盖上衣：裳顶 +10、上衣底（折后同落腰线）−10 ⇒ 成衣腰线缝份 10。
 _wh = SH if abs(SH - S) >= 1e-9 else S
 # 两条都是**整条直线**（不分段）：
 #   裳上缘 +10 盖住上衣；上衣下缘 −10（折后同落腰线，也是袖底缝的两片缝份）
@@ -123,24 +120,10 @@ waist_body = [   # 上衣的下缘（毛样）
     [(SLIT, W1 - SEAM_SA), (S, W1 - SEAM_SA)],
 ]
 waist = waist_shang + waist_body
-sleeve = []; hooks = []                                   # 袖底缝(衣) + 侧缝垂线记号(衣) + 腋下挖弧
-def hook_pts(sx, yy, d):
-    """腋下挖弧（剪裁图实测）：自幅缝脚 (±FAB_W, yy) 沿腰线向内，向「中段内侧」（肩线方向）
-    弯到躯干边缘记号 (±ARP, yy+d*HK_H)。d=+1 前片向折线上弯，d=-1 后片向下弯。
-    弧与腰线之间那块小角＝腋下敞口（侧视倒 U），不缝。"""
-    xa, xf = sx * ARP, sx * FAB_W
-    y0 = yy; yb = yy + d * HK_H
-    c1 = (xa, yb + 0.45 * (y0 - yb))
-    c2 = (xa + 0.55 * (xf - xa), y0)
-    return [((1-t)**3*xa + 3*(1-t)**2*t*c1[0] + 3*(1-t)*t*t*c2[0] + t**3*xf,
-             (1-t)**3*yb + 3*(1-t)**2*t*c1[1] + 3*(1-t)*t*t*c2[1] + t**3*y0)
-            for t in (i / 16.0 for i in range(17))]
+sleeve = []                                               # 袖底缝(衣)
 for yy in (W1, W2):
-    d = 1 if yy == W1 else -1          # 前片向折线上弯，后片向下弯（都在中段内侧）
     for sx in (-1, 1):
         sleeve.append(((sx * FAB_W, yy), (sx * S, yy)))                   # 袖底缝：幅缝→袖口
-        sleeve.append(((sx * ARP, yy), (sx * ARP, yy + d * ARP_H)))       # 侧缝垂线记号（衣）
-        hooks.append(hook_pts(sx, yy, d))                                 # 挖弧（折线近似）
 band = [((-SLIT, F), (-LFLD, F)), ((SLIT, F), (LFLD, F))]  # 领条压边（可见宽）
 band_tab = [(-SLIT, F), (-NTH, F + NH), (NTH, F + NH), (SLIT, F)]  # 领条折转段(梯形)
 grain = []
@@ -150,8 +133,7 @@ for k in range(N):
 for k in range(N):
     cx = -S + FAB_W * (k + .5)
     grain.append(((cx, 120), (cx, W1 - 120)))
-notches = [(sx * ARP, yy + d * ARP_H)                       # 腋点刀口（垂线末端，中段内侧）
-           for yy, d in ((W1, 1), (W2, -1)) for sx in (-1, 1)]
+notches = []
 
 # 净样条带（成衣边）：裳 NS 幅（y 0…W1）、上衣 N 幅（y W1…H）
 net_strips = []
@@ -180,7 +162,7 @@ ANN = [
     "｜ ±%d=袖口(自由) 20 ｜ ±%d=前中剪开 ｜ 肩线=折线" % (round(_wh), round(S), round(SLIT)),
     "衣身底边 ±%d 以内＝衣身摆线（接收褶的裳：裳腰 %d 收褶接 %d，比≈2.7:1，推算）；"
     "幅缝 ±%d 到袖口 ±%d＝袖底缝（与镜像缝合，沿外幅整条）；本图不画褶线" % (
-        round(ARP), round(SH * 2), round(ARP * 2), round(FAB_W), round(S)),
+        round(WAIST), round(SH * 2), round(WAIST * 2), round(FAB_W), round(S)),
     "CUT 毛样（含缝份：下摆 20／腰线 10／袖底 10／袖口 20）｜NET 净样 ｜ 单位 mm ｜ 上衣 %d 幅 / 下裳 %d 幅；%s" % (
         N, NS, "下裳更宽，腰线处有台阶（V2）" if NS > N else "裳与上衣同宽，腰线无台阶（V3）"),
 ]
@@ -208,7 +190,7 @@ def write_dxf():
 
     for a, b in seams + sleeve:
         msp.add_line(C(a), C(b), dxfattribs={"layer": "SEAM_拼缝"})
-    for pts in waist + hooks:
+    for pts in waist:
         msp.add_lwpolyline([C(q) for q in pts], dxfattribs={"layer": "SEAM_拼缝"})
     # 净样（成衣边）：每幅一条条带 —— 幅缝 10、袖口 20、腰线 10、下摆 20
     for st in net_strips:
@@ -283,7 +265,7 @@ def write_svg(path):
     poly(outline, "CUT_轮廓")
     poly(collar, "CUT_轮廓")
     for a, b in seams + sleeve: seg(a, b, "SEAM_拼缝")
-    for pts in waist + hooks: poly(pts, "SEAM_拼缝")
+    for pts in waist: poly(pts, "SEAM_拼缝")
     for st in net_strips:
         poly([(st["x0"], st["y0"]), (st["x1"], st["y0"]), (st["x1"], st["y1"]), (st["x0"], st["y1"])],
              "NET_净样")

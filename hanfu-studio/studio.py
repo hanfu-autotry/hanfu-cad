@@ -41,6 +41,7 @@ UI_ACTIONS = [
     {"id": "view.cut", "label": "含缝份", "accel": "Ctrl+1"},
     {"id": "view.net", "label": "净版", "accel": "Ctrl+2"},
     {"id": "view.flat", "label": "平铺线稿", "accel": "Ctrl+3"},
+    {"id": "view.layer", "label": "分层图", "accel": "Ctrl+4"},
     {"id": "action.generate_all", "label": "一键生成", "accel": "Ctrl+G"},
     {"id": "action.handoff", "label": "逆向 / 许愿 → 接口文件", "accel": "Ctrl+H"},
 ]
@@ -78,7 +79,9 @@ class Studio(tk.Tk):
         self._pending_layout = None
         self._flat = None          # 平铺线稿（成衣态）当前缓存；旋钮/号型一变就清
         self._flat_err = None
-        self.view_mode = "cut"     # cut=含缝份 / net=净版 / flat=平铺线稿
+        self._layer = None         # 分层图（古制）当前缓存；旋钮/号型一变就清
+        self._layer_err = None
+        self.view_mode = "cut"     # cut=含缝份 / net=净版 / flat=平铺线稿 / layer=分层图
         self._loading = False
         self._ignore_tree = None
         self._lib_win = None
@@ -215,6 +218,7 @@ class Studio(tk.Tk):
         self.bind_all("<Control-Key-1>", lambda e: self._hotkey(lambda: self.set_view_mode("cut")))
         self.bind_all("<Control-Key-2>", lambda e: self._hotkey(lambda: self.set_view_mode("net")))
         self.bind_all("<Control-Key-3>", lambda e: self._hotkey(lambda: self.set_view_mode("flat")))
+        self.bind_all("<Control-Key-4>", lambda e: self._hotkey(lambda: self.set_view_mode("layer")))
         self.bind_all("<Control-Key-g>", lambda e: self._hotkey(self.gen_all))
         self.bind_all("<Control-Key-h>", lambda e: self._hotkey(self.open_handoff))
 
@@ -238,7 +242,7 @@ class Studio(tk.Tk):
         # 中：矢量预览
         mid = tk.Frame(body, bg=PANEL)
         mid.pack(side="left", fill="both", expand=True)
-        # 视图模式：净版 / 含缝份 / 平铺线稿（分层图脚本待补，先置灰）
+        # 视图模式：净版 / 含缝份 / 平铺线稿 / 分层图（古制）
         self.view_bar = tk.Frame(mid, bg=PANEL)
         self.view_bar.pack(fill="x", padx=10, pady=(6, 0))
         tk.Label(self.view_bar, text="视图", font=FONT_B, bg=PANEL, fg=MUTE).pack(
@@ -396,8 +400,12 @@ class Studio(tk.Tk):
         self.knobs = {}
         self._flat = None
         self._flat_err = None
-        # 新换的版型没有平铺线稿就退回裁片图，别把「平铺」按钮留在空中
+        self._layer = None
+        self._layer_err = None
+        # 新换的版型没有平铺线稿／分层图就退回裁片图，别把按钮留在空中
         if self.view_mode == "flat" and not (self.spec.get("flat") or {}):
+            self.view_mode = "cut"
+        elif self.view_mode == "layer" and not self._layer_available():
             self.view_mode = "cut"
         self._sync_view_buttons()
         self.crumb.configure(text="%s ｜ %s" % (self.spec["label"], self.spec["cut"]))
@@ -407,6 +415,9 @@ class Studio(tk.Tk):
         self.sex_box["state"] = "readonly" if len(sexes) > 1 else "disabled"
         self._fill_modes()
         self._load_sizes()
+        if self.view_mode == "layer" and not self._layer_available():
+            self.view_mode = "cut"
+        self._sync_view_buttons()
         self._fill_extras()
         self._build_params()
 
@@ -476,6 +487,10 @@ class Studio(tk.Tk):
         # （默认的 artifact↔vendor、古制的 V3→V2 都要重算，否则滑杆还停在旧值）
         self.overrides = {}
         self._flat = None
+        self._layer = None
+        if self.view_mode == "layer" and not self._layer_available():
+            self.view_mode = "cut"
+        self._sync_view_buttons()
         self._build_params()             # 内部会 render
         if self._loading:
             self.render()
@@ -497,6 +512,10 @@ class Studio(tk.Tk):
         self._load_sizes()
         self.overrides = {}
         self._flat = None
+        self._layer = None
+        if self.view_mode == "layer" and not self._layer_available():
+            self.view_mode = "cut"
+        self._sync_view_buttons()
         self._build_params()        # 默认的滑杆基准随性别变（女 artifact / 男 vendor）
 
     def on_size(self):
@@ -506,6 +525,10 @@ class Studio(tk.Tk):
         self.size = self.size_var.get()
         self.overrides = {}
         self._flat = None
+        self._layer = None
+        if self.view_mode == "layer" and not self._layer_available():
+            self.view_mode = "cut"
+        self._sync_view_buttons()
         self._fill_extras()
         self._build_params()
 
@@ -586,6 +609,7 @@ class Studio(tk.Tk):
             self._debounce = None
         self.overrides = {}
         self._flat = None
+        self._layer = None
         base = getattr(self, "_base", None) or self._param_base()
         for key, var in self.knobs.items():
             v = base.get(key)
@@ -654,6 +678,7 @@ class Studio(tk.Tk):
         if before == self.overrides.get(key):
             return
         self._flat = None               # 平铺线稿跟着旋钮重算
+        self._layer = None              # 分层图也跟着旋钮重算
         self._update_reset_state()
         if self._debounce:
             self.after_cancel(self._debounce)
@@ -666,12 +691,13 @@ class Studio(tk.Tk):
         pid, size, sex = self.spec["id"], self.size, self.sex
         over = dict(self.overrides)
         want_flat = (self.view_mode == "flat")
+        want_layer = (self.view_mode == "layer")
         self.status.configure(text="生成中…")
         threading.Thread(target=self._work,
-                         args=(pid, size, sex, over, self.profile, self.ease, want_flat),
+                         args=(pid, size, sex, over, self.profile, self.ease, want_flat, want_layer),
                          daemon=True).start()
 
-    def _work(self, pid, size, sex, over, prof=None, ease=None, want_flat=False):
+    def _work(self, pid, size, sex, over, prof=None, ease=None, want_flat=False, want_layer=False):
         try:
             svg, meta = A.build_svg(pid, size, sex, over, profile=prof, ease=ease)
             flat, ferr = None, None
@@ -681,26 +707,42 @@ class Studio(tk.Tk):
                 except Exception as e:
                     ferr = "%s: %s" % (type(e).__name__, e)
                     A.log_exc("ui.flat_fail", e, pid=pid, size=size)
-            self.after(0, lambda: self._show(svg, meta, flat, ferr))
+            layer, lerr = None, None
+            if want_layer:
+                try:
+                    layer = A.layer_svg(pid, size, sex, over, profile=prof, ease=ease, meta=meta)
+                except Exception as e:
+                    lerr = "%s: %s" % (type(e).__name__, e)
+                    A.log_exc("ui.layer_fail", e, pid=pid, size=size)
+            self.after(0, lambda: self._show(svg, meta, flat, ferr, layer, lerr))
         except Exception as e:
             A.log_exc("ui.error", e, pid=pid, size=size)
             msg = "%s: %s" % (type(e).__name__, e)
             self.after(0, lambda msg=msg: self._fail(msg))
 
-    def _show(self, svg, meta, flat=None, flat_err=None):
+    def _show(self, svg, meta, flat=None, flat_err=None, layer=None, layer_err=None):
         self._svg = svg
         self._meta = meta
         self._pieces = meta.get("pieces") or []
         self._canvas = meta.get("canvas")
         self._flat_err = flat_err
+        self._layer_err = layer_err
         # ming 这类「主脚本顺带出平铺线稿」的，主图一起回来时顺手收下，切视图不必再跑一遍。
         cfg = (self.spec or {}).get("flat") or {}
         if cfg.get("from_build"):
             flat = flat or ((meta.get("svgs") or {}).get(cfg["from_build"]))
         if flat:
             self._flat = flat
+        if layer:
+            self._layer = layer
+        show_layer = bool(self.view_mode == "layer" and self._layer)
         show_flat = bool(self.view_mode == "flat" and self._flat)
-        if show_flat:
+        if show_layer:
+            self.view.set_piece_source([])      # 分层图＝成衣态标注，不参与排料
+            self.view.set_svg(self._layer)
+            self.view.set_layer_styles({})
+            self.view_note.configure(text="分层图（古制，随旋钮联动）")
+        elif show_flat:
             self.view.set_piece_source([])      # 平铺线稿＝成衣态，不参与排料
             self.view.set_svg(self._flat)
             self.view.set_layer_styles({})
@@ -710,12 +752,18 @@ class Studio(tk.Tk):
         else:
             self.view.set_piece_source(self._pieces)
             self.view.set_svg(svg)
-            if self.view_mode != "flat":
+            if self.view_mode not in ("flat", "layer"):
                 self._apply_view_layers()
-            elif flat_err:
-                self.view_note.configure(text="平铺线稿生成失败：%s" % flat_err[:140])
+            elif self.view_mode == "flat":
+                if flat_err:
+                    self.view_note.configure(text="平铺线稿生成失败：%s" % flat_err[:140])
+                else:
+                    self.view_note.configure(text="平铺线稿生成中…")
             else:
-                self.view_note.configure(text="平铺线稿生成中…")
+                if layer_err:
+                    self.view_note.configure(text="分层图生成失败：%s" % layer_err[:140])
+                else:
+                    self.view_note.configure(text="分层图生成中…")
         self._maybe_apply_pending(meta)
         self._zoom_lbl()
         self._fill_components()
@@ -727,7 +775,7 @@ class Studio(tk.Tk):
               mode=self.view_mode, pieces=len(self._pieces))
 
     def _maybe_apply_pending(self, meta):
-        if self.view_mode == "flat":
+        if self.view_mode in ("flat", "layer"):
             return
         pending = self._pending_layout
         if (pending and pending.get("pid") == meta.get("pid")
@@ -739,15 +787,26 @@ class Studio(tk.Tk):
             A.log("ui.layout.applied", pid=meta.get("pid"), added=len(layout.get("added") or {}),
                   moved=len(layout.get("transforms") or {}))
 
-    # ── 视图模式：净版 / 含缝份 / 平铺线稿（分层图待脚本）
+    # ── 视图模式：净版 / 含缝份 / 平铺线稿 / 分层图（古制）
     def _mode_label(self):
         return {"cut": "含缝份", "net": "净版", "flat": "平铺线稿",
                 "layer": "分层图"}.get(self.view_mode, self.view_mode)
 
+    def _layer_available(self):
+        cfg = (self.spec or {}).get("layer") or {}
+        if not cfg:
+            return False
+        sizes = cfg.get("sizes")
+        if sizes and self.size not in sizes:
+            return False
+        return True
+
     def _sync_view_buttons(self):
         have_flat = bool((self.spec or {}).get("flat"))
+        have_layer = self._layer_available()
         for key, btn in getattr(self, "_view_btns", {}).items():
-            if key == "layer" or (key == "flat" and not have_flat):
+            enabled = (have_layer if key == "layer" else (have_flat if key == "flat" else True))
+            if not enabled:
                 btn.configure(state="disabled", bg=PANEL2, fg="#6b7380")
                 continue
             active = (key == self.view_mode)
@@ -755,26 +814,35 @@ class Studio(tk.Tk):
                           fg=("#ffffff" if active else INK))
 
     def set_view_mode(self, mode):
-        if mode == "layer":
-            self.status.configure(text="分层图：脚本待补（已延后），先置灰")
-            return
         if not self.spec:
             return
         if mode == "flat" and not (self.spec.get("flat") or {}):
             self.status.configure(text="这个版型没有平铺线稿")
+            return
+        if mode == "layer" and not self._layer_available():
+            self.status.configure(text="这个版型/号型没有分层图")
             return
         if mode == self.view_mode:
             return
         self.view_mode = mode
         self._sync_view_buttons()
         A.log("ui.view", pid=self.spec["id"], mode=mode)
-        if mode == "flat" and not self._flat:
-            self.render()          # 平铺线稿要单独跑一次子程序脚本
+        if (mode == "flat" and not self._flat) or (mode == "layer" and not self._layer):
+            self.render()          # 平铺线稿/分层图要单独跑一次子程序脚本
         else:
             self._apply_view()
 
     def _apply_view(self):
         if not self.spec or not self.view.doc:
+            return
+        if self.view_mode == "layer":
+            if self._layer:
+                self.view.set_piece_source([])
+                self.view.set_svg(self._layer)
+                self.view.set_layer_styles({})
+                self.view_note.configure(text="分层图（古制，随旋钮联动）")
+                self._fill_components()
+                self._fill_layers()
             return
         if self.view_mode == "flat":
             if self._flat:
@@ -2000,8 +2068,8 @@ class Studio(tk.Tk):
     def save_layout(self):
         if not self.spec or not self.view.doc:
             return
-        if self.view_mode == "flat":
-            self.status.configure(text="平铺线稿是只读视图：先切回「含缝份 / 净版」再保存布局")
+        if self.view_mode in ("flat", "layer"):
+            self.status.configure(text="%s是只读视图：先切回「含缝份 / 净版」再保存布局" % self._mode_label())
             return
         tag = "%s_%s" % (self.spec["id"], str(self.size).replace("/", "-"))
         fn = filedialog.asksaveasfilename(
@@ -2088,8 +2156,8 @@ class Studio(tk.Tk):
         """按当前排料直接出一份可裁 DXF（不动子程序产物）。"""
         if not self.spec:
             return
-        if self.view_mode == "flat":
-            self.status.configure(text="平铺线稿是只读视图：先切回「含缝份 / 净版」再导出排料")
+        if self.view_mode in ("flat", "layer"):
+            self.status.configure(text="%s是只读视图：先切回「含缝份 / 净版」再导出排料" % self._mode_label())
             return
         if self.spec["cut"] != "默认":
             self.status.configure(text="古制请用「导出产物」：整衣 DXF 已包含")

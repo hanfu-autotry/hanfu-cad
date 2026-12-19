@@ -19,8 +19,7 @@ S = HALF_S * 2                          # 2000
 NECK_W, COLLAR_W = 160.0, 30.0   # 领口宽 / 领条宽（＝立起高；古制统一算法）
 SLIT_HALF = NECK_W / 2.0
 LAPEL_FOLD = COLLAR_W             # 压边可见 = 带宽
-ARMPIT, HEM_HALF = 370.0, 540.0
-HOOK_OUT = 60.0
+WAIST_HALF, HEM_HALF = 370.0, 540.0
 
 # 两档：衣长（＝袖肥＝袖口），成衣总长
 CASES = [
@@ -41,10 +40,8 @@ _h = PAD_T
 _rows = []
 for name, lb, gl, _tag in CASES:
     shang = gl - lb
-    k = lb / 624.0
-    ah, hh = 200.0 * k, 70.0 * k
     cg = collar.geom(SLIT_HALF, lb + shang, COLLAR_W)
-    _rows.append((name, lb, gl, shang, ah, hh, _h, _tag, cg))
+    _rows.append((name, lb, gl, shang, _h, _tag, cg))
     _h += (lb + shang) + 190.0            # 衣服高 + 标题/标注余量
 _h += GAP + 60
 TOTAL_H = _h
@@ -68,7 +65,7 @@ def fx(x):
     return CX + x
 
 
-for name, lb, gl, shang, ah, hh, top, tag, cg in _rows:
+for name, lb, gl, shang, top, tag, cg in _rows:
     NTH = cg["top_half"]; NECK_H = cg["stand"]
     # 标题（含橙色一句配档逻辑）
     s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="40" font-weight="600" fill="%s">'
@@ -94,7 +91,7 @@ for name, lb, gl, shang, ah, hh, top, tag, cg in _rows:
                  % (fx(xx), ty, fx(xx), wy))
     # 裳（正面轮廓）
     g.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f"/>' % (
-        fx(-ARMPIT), wy, fx(-HEM_HALF), by, fx(HEM_HALF), by, fx(ARMPIT), wy))
+        fx(-WAIST_HALF), wy, fx(-HEM_HALF), by, fx(HEM_HALF), by, fx(WAIST_HALF), wy))
     g.append('</g>')
     s += g
 
@@ -115,17 +112,6 @@ for name, lb, gl, shang, ah, hh, top, tag, cg in _rows:
     s.append('<path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z" stroke="%s" stroke-width="3" fill="none"/>' % (
         fx(-SLIT_HALF), ty, fx(-NTH), ty - NECK_H,
         fx(NTH), ty - NECK_H, fx(SLIT_HALF), ty, BLACK))
-
-    # 腋下：垂线 + 外弯
-    a = ['<g stroke="%s" stroke-width="3" fill="none">' % GREEN]
-    for sx in (-1, 1):
-        xa, xf2 = fx(sx * ARMPIT), fx(sx * (ARMPIT + HOOK_OUT))
-        a.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (xa, wy, xa, wy - ah))
-        yb = wy - hh
-        a.append('  <path d="M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f"/>' % (
-            xa, yb, xa, yb + 0.45 * (wy - yb), xa + 0.55 * (xf2 - xa), wy, xf2, wy))
-    a.append('</g>')
-    s += a
 
     # 标注
     t = ['<g font-family="sans-serif" font-size="30" fill="%s">' % BLACK]

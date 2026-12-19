@@ -27,8 +27,8 @@
     居中骑在折线上，短出来的部分全落在**袖口那一头**。所以袖在肩上，不在下摆
     （2026-11-27 修：前一版把外侧块对齐下摆，袖子就接反了，成了倒悬）。
 
-默认值＝厂商版（`hanfu-cad` vendor 男 M）：衣身长 770（衣长，以中缝长为准）／
-接袖长 277.2（**袖根长** ＝ 衣长 770 − 腋深 492.8，不是袖口 160）。两个旋钮互不影响：
+默认值＝文物基准（与 ../hanfu-zhidui 同一套）：衣身长 825（衣长，以中缝长为准）／
+接袖长 313（**袖根长**，不是袖口 160）。两个旋钮互不影响：
 衣身长只动内侧块与开领弦长（→ 领条长跟着变），接袖长只动外侧块与袖口高。
 
 折后（成衣）按 y 从下往上两段：
@@ -38,7 +38,12 @@
 ★ 所以 V1 → V1B 没有「加块」「加缝」这一步：四块布与三条缝的位置一模一样，
   变的是**外侧块两头各短 L_BODY − JS**，于是 x = ±500 那条边被切成两段重新赋义
   （y (L_BODY−JS)…L_BODY ＝ 接袖缝，y 0…(L_BODY−JS) ＝ 侧缝），
-  并且**袖底从下摆抬到了 y ＝ L_BODY − JS**（默认 492.8 ＝ 厂商腋点高）。
+  并且**袖底从下摆抬到了 y ＝ L_BODY − JS**（默认 512）。
+
+★ 2026-12-18：新增「衣身宽」BODY_W（袖底以下单侧半宽，默认 500；250–500）。
+  袖底平面（折后 y＝L_BODY−JS）及以上不动（仍单侧 500）；以下内侧布外缘内收到 BODY_W，
+  内凹转角倒圆角：毛样 R＝min(30, 500−BODY_W)，净样同心 R＋10；沿袖底平面对称。
+  接襕净长随下摆宽联动：4×BODY_W（外襟 W ＋ 后片 2W ＋ 内襟 W；默认 2000）。
 
 口径仍是**古制**：一片料（四块拼成）＋ 一次折叠。环境变量 HANFU_PARAMS 覆盖参数；HANFU_OUT 指定产物路径。
 """
@@ -47,28 +52,29 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collar
 import seam
+import bodywide
 
 _DEF = dict(
-    IN_W=500.0,         # ★内侧布幅宽（独立旋钮，250–500）
-    OUT_W=500.0,        # ★外侧布幅宽（独立旋钮，250–500）
+    FAB_W=500.0,        # 幅宽（上古幅宽，锁死 500）
     N_PANEL=4,          # 总幅数：内侧 2 ＋ 外侧 2
     L_BODY=480.0,       # ★衣身长（＝对折后衣长＝中缝长）—— 控内侧块
                         #   第 1 步（2026-12-11）：单幅长上限 100cm ⇒ 毛样 2×480＋2×20 ＝ 1000
     FAB_L_MAX=1000.0,   # 单幅长上限（毛样经向），用户 2026-12-11 定
     JS=313.0,           # ★接袖长（＝对折后袖口高＝袖根长）—— 控外侧块
                         #   默认取**文物基准**（＝`../hanfu-zhidui` 同一基准）：
-                        #   衣长 825 − 腋点高 512 ＝ 袖根 313 ⇒ 袖底正好落在腋点 512。
+                        #   衣身长 825、接袖长 313 ⇒ 袖底在 y ＝ 825 − 313 ＝ 512。
                         #   ⚠ 不要用厂商基准（770 − 492.8 ＝ 277.2）：换基准可以，但**同图不许混**，
                         #   混了就会出现 55mm 的假"肩线差"（2026-11-27 修）。
     NECK_W=160.0,       # ★领口宽（＝前中剪开两道之间的间距）
     COLLAR_W=30.0,      # ★领条宽（＝立起高）
+    BODY_W=500.0,       # ★衣身宽（袖底以下单侧半宽；袖底及以上仍 500；250–500）
     JL_H=345.0,         # ★接襕净高（2026-12-11 第 2 步）：总衣长 ＝ 衣身 ＋ 接襕 ＝ 480 ＋ 345 ＝ 825
                         #   （825 ＝ V1B 折叠后的衣长；用户口径：原衣 ＋ 接襕 ＝ 总衣长）
 )
 P = dict(_DEF)
 P.update(json.loads(os.environ.get("HANFU_PARAMS", "{}")))
 
-IN_W = P["IN_W"]; OUT_W = P["OUT_W"]; N_PANEL = int(P["N_PANEL"])
+FAB_W = P["FAB_W"]; N_PANEL = int(P["N_PANEL"])
 L_BODY = P["L_BODY"]; JS = P["JS"]
 NECK_W = P["NECK_W"]; COLLAR_W = P["COLLAR_W"]
 FAB_L_MAX = P["FAB_L_MAX"]            # 单幅长上限（毛样经向），第 1 步 2026-12-11
@@ -78,9 +84,9 @@ if JS > L_BODY:
     raise SystemExit("接袖长 %.0f > 衣身长 %.0f：袖口比衣身还高，外侧块无处安放，先调衣身长" % (JS, L_BODY))
 
 N_SIDE = N_PANEL // 2                 # 每侧 2 幅（内 1 ＋ 外 1）
-X_SPLIT = IN_W                        # 内外缝位置：中缝 → 内外缝 ＝ 内布宽
-HALF_S = IN_W + OUT_W                 # 单侧总长 ＝ 内宽 ＋ 外宽
-S = HALF_S * 2                        # 通袖 ＝ 2×（内＋外）
+X_SPLIT = FAB_W                       # 内外缝位置：中缝 → 内外缝 ＝ 1 幅
+HALF_S = FAB_W * N_SIDE               # 单侧总长 ＝ 1000
+S = HALF_S * 2                        # 通袖 2000
 
 CLOTH_H = L_BODY * 2                  # 内侧块经向长（展开）
 OUT_H = JS * 2                        # 外侧块经向长（展开）
@@ -88,6 +94,10 @@ Y_FOLD = L_BODY                       # 折线（肩线）—— 四块共用
 Y_OUT_LO = L_BODY - JS                # 外侧块展开下界（折后 ＝ 袖底）
 Y_OUT_HI = L_BODY + JS                # 外侧块展开上界（折后 ＝ 肩线的另一层）
 Y_ARM = L_BODY - JS                   # 折后：袖底下缘，侧缝与接袖缝的分界
+BODY_W = float(P["BODY_W"])            # ★袖底以下衣身单侧半宽（毛样外缘 x；默认 500）
+if not (0.0 < BODY_W <= FAB_W + 1e-9):
+    raise SystemExit("衣身宽 %.1f 越界：必须在 (0, 幅宽 %.0f] 内" % (BODY_W, FAB_W))
+BODY_R = bodywide.eff_r(FAB_W, BODY_W, limit=Y_ARM)  # 毛样凹角半径；BODY_W=500 → 0（无台阶）
 
 SLIT_HALF = NECK_W / 2.0
 _CG = collar.geom(SLIT_HALF, L_BODY, COLLAR_W)
@@ -100,11 +110,14 @@ LAPEL_FOLD = COLLAR_W
 
 # ── 缝份常数（先定义，片函数要用）───────────────────────────────
 SEAM_SA, HEM_SA, CUFF_SA = 10.0, 20.0, 20.0
+_SHAPE_TXT = (("袖底 y=%d 以下收窄为单侧 %d（毛样凹角 R%.0f、净样同心 R%.0f）"
+               % (round(Y_ARM), round(BODY_W), BODY_R, BODY_R + SEAM_SA)) if BODY_R > 0 else
+              "袖底 y=%d 以下衣身单侧 %d（未收窄）" % (round(Y_ARM), round(BODY_W)))
 
 # ── 接襕（第 2 步，2026-12-11）──────────────────────────────────
-# 净长 ＝ 路线 O→E→D→O ＝ 500（右片）＋1000（后片）＋500（左片）＝ 2000
+# 净长 ＝ 路线 O→E→D→O ＝ W（右片）＋2W（后片）＋W（左片）＝ 4×BODY_W（默认 2000）
 # 两端在 O **不缝合**（前中开口贯通），只折光 20；上缘接衣身下摆 10；下缘是新下摆 20
-JL_LEN = 4.0 * IN_W
+JL_LEN = 4.0 * BODY_W
 JL_TOP_SA, JL_BOT_SA, JL_END_SA = 10.0, 20.0, 20.0
 JL_CUT_L = JL_LEN + 2 * JL_END_SA            # 毛样长 2040
 JL_CUT_H = JL_H + JL_TOP_SA + JL_BOT_SA      # 毛样高 375
@@ -122,21 +135,28 @@ if _OL > FAB_L_MAX + 1e-6:
 
 # ── 裁片 ───────────────────────────────────────────────────────────
 def body_inner():
-    """内侧布 ×2：幅宽 500 × 经向 2×衣身长；贴中缝，骑在折线上。
+    """内侧布 ×2：袖底以上幅宽 500（袖底以下收窄为 BODY_W，内凹转角圆角）× 经向 2×衣身长；贴中缝，骑在折线上。
 
     长度方向**可以接长** ⇒ 缝份往外加：毛样经向 = CLOTH_H + 2×20，净样仍是 CLOTH_H。
+    衣身宽 BODY_W 是毛样外缘半宽：袖底平面 y=Y_ARM（展开为 Y_ARM 与 Y_OUT_HI 两处对称台阶）
+    以上仍 FAB_W，以下 x=BODY_W；凹角圆角毛样 BODY_R、净样同心 BODY_R+SEAM_SA。
     """
     h = CLOTH_H + 2 * HEM_SA
+    _cut = bodywide.inner_cmds(0.0, FAB_W, BODY_W, BODY_R,
+                               Y_ARM + HEM_SA - SEAM_SA, Y_OUT_HI + HEM_SA + SEAM_SA, 0.0, h)
+    _dims = [("L", (0, 0), (BODY_W, 0), "袖底以下宽 %d" % round(BODY_W)),
+             ("L", (FAB_W + 45, 0), (FAB_W + 45, h),
+              "毛样经向 %d（净 %d ＋ 下摆 2×%d）" % (round(h), round(CLOTH_H), round(HEM_SA)))]
+    if BODY_R > 0:
+        _dims.insert(1, ("L", (0, Y_ARM + HEM_SA), (FAB_W, Y_ARM + HEM_SA),
+                         "袖底及以上宽 %d" % round(FAB_W)))
     return {
         "name": "内侧布", "qty": 2, "grain": (0, 1),
-        "cmds": [("M", (0, 0)), ("L", (IN_W, 0)),
-                 ("L", (IN_W, h)), ("L", (0, h)), ("Z",)],
+        "cmds": _cut,
         "seams": [],
-        "notches": [(0, HEM_SA), (SLIT_HALF, Y_FOLD + HEM_SA), (IN_W, Y_FOLD + HEM_SA),
-                    (IN_W, Y_ARM + HEM_SA)],
-        "dims": [("L", (0, 0), (IN_W, 0), "幅宽 %d" % round(IN_W)),
-                 ("L", (IN_W + 45, 0), (IN_W + 45, h),
-                  "毛样经向 %d（净 %d ＋ 下摆 2×%d）" % (round(h), round(CLOTH_H), round(HEM_SA)))],
+        "notches": [(0, HEM_SA), (SLIT_HALF, Y_FOLD + HEM_SA), (FAB_W, Y_FOLD + HEM_SA),
+                    (FAB_W, Y_ARM + HEM_SA)],
+        "dims": _dims,
     }
 
 
@@ -148,12 +168,12 @@ def body_outer():
     h = OUT_H + 2 * SEAM_SA
     return {
         "name": "外侧布", "qty": 2, "grain": (0, 1),
-        "cmds": [("M", (0, 0)), ("L", (OUT_W, 0)),
-                 ("L", (OUT_W, h)), ("L", (0, h)), ("Z",)],
+        "cmds": [("M", (0, 0)), ("L", (FAB_W, 0)),
+                 ("L", (FAB_W, h)), ("L", (0, h)), ("Z",)],
         "seams": [],
-        "notches": [(OUT_W, JS + SEAM_SA), (0, JS + SEAM_SA)],
-        "dims": [("L", (0, 0), (OUT_W, 0), "幅宽 %d" % round(OUT_W)),
-                 ("L", (OUT_W + 45, 0), (OUT_W + 45, h),
+        "notches": [(FAB_W, JS + SEAM_SA), (0, JS + SEAM_SA)],
+        "dims": [("L", (0, 0), (FAB_W, 0), "幅宽 %d" % round(FAB_W)),
+                 ("L", (FAB_W + 45, 0), (FAB_W + 45, h),
                   "毛样经向 %d（净 %d ＋ 袖底缝 2×%d）" % (round(h), round(OUT_H), round(SEAM_SA)))],
     }
 
@@ -180,7 +200,7 @@ def jielan_piece():
 
     上缘＝接衣身下摆（缝份 10，衣身那边留 20、缝合时剪掉 10）；
     下缘＝新下摆（20）；两端＝前中开口，**不缝合**，只折光 20。
-    路线：O(左端) → E → D → O(右端)，三段 500 / 1000 / 500。
+    路线：O(左端) → E → D → O(右端)，三段 W / 2W / W（W＝衣身宽 BODY_W，默认 500/1000/500）。
     """
     w, h = JL_CUT_L, JL_CUT_H
     nx0, ny0 = JL_END_SA, JL_BOT_SA          # 净样左下角
@@ -191,11 +211,12 @@ def jielan_piece():
         "cmds_net": [[["M", [nx0, ny0]], ["L", [nx1, ny0]], ["L", [nx1, ny1]],
                       ["L", [nx0, ny1]], ["Z"]]],
         "seams": [],
-        # 上缘三段分界：O(两端) / E(500) / D(1500)
-        "notches": [(nx0, ny1), (nx0 + IN_W, ny1), (nx1 - IN_W, ny1), (nx1, ny1)],
-        "marks": [[(nx0 + IN_W, ny0), (nx0 + IN_W, ny1)],
-                  [(nx1 - IN_W, ny0), (nx1 - IN_W, ny1)]],
-        "dims": [("L", (0, 0), (w, 0), "毛样长 %d（净 %d）" % (round(w), round(JL_LEN))),
+        # 上缘三段分界：O(两端) / E(W) / D(3W)；随衣身宽联动
+        "notches": [(nx0, ny1), (nx0 + BODY_W, ny1), (nx1 - BODY_W, ny1), (nx1, ny1)],
+        "marks": [[(nx0 + BODY_W, ny0), (nx0 + BODY_W, ny1)],
+                  [(nx1 - BODY_W, ny0), (nx1 - BODY_W, ny1)]],
+        "dims": [("L", (0, 0), (w, 0), "毛样长 %d（净 %d ＝ %.0f＋%.0f＋%.0f）"
+                  % (round(w), round(JL_LEN), BODY_W, 2 * BODY_W, BODY_W)),
                  ("L", (w, 0), (w, h), "毛样高 %d（净 %d）" % (round(h), round(JL_H)))],
         "note": "上缘接缝 10、下缘下摆 20、两端折光 20（O 处不缝合）",
     }
@@ -218,8 +239,8 @@ def net_strips():
     fig = []
     # 内侧两幅：x -500..0 / 0..500
     for k in range(2):
-        x0 = -X_SPLIT + IN_W * k
-        x1 = x0 + IN_W
+        x0 = -X_SPLIT + FAB_W * k
+        x1 = x0 + FAB_W
         fig.append(dict(seg="in", idx=k + 1,
                         x0=x0 + SEAM_SA, x1=x1 - SEAM_SA,
                         y0=0.0, y1=CLOTH_H))
@@ -238,11 +259,22 @@ STRIPS = net_strips()
 
 for _p in PIECES:
     if _p["name"] == "内侧布":
-        _p["cmds_net"] = [_rect(SEAM_SA, HEM_SA, IN_W - SEAM_SA, HEM_SA + CLOTH_H)]
-        _p["seam_info"] = dict(ok=True, mode="rect",
-                               msgs=["净样：左右幅缝各 10、上下下摆 20"])
+        _p["cmds_net"] = [bodywide.inner_cmds(
+            SEAM_SA, FAB_W - SEAM_SA, BODY_W - SEAM_SA,
+            BODY_R + SEAM_SA if BODY_R > 0 else 0.0,
+            Y_ARM + HEM_SA, Y_OUT_HI + HEM_SA,
+            HEM_SA, HEM_SA + CLOTH_H)]
+        if BODY_R > 0:
+            _p["seam_info"] = dict(ok=True, mode="bodywide", msgs=[
+                "净样：左右幅缝各 10、上下下摆 20；袖底以下单侧 %d（毛样）/ %d（净样）"
+                % (round(BODY_W), round(BODY_W - SEAM_SA)),
+                "凹角圆角：毛样 R%.0f、净样同心 R%.0f；袖底及以上仍 %d"
+                % (BODY_R, BODY_R + SEAM_SA, round(FAB_W))])
+        else:
+            _p["seam_info"] = dict(ok=True, mode="rect",
+                                   msgs=["净样：左右幅缝各 10、上下下摆 20"])
     elif _p["name"] == "外侧布":
-        _p["cmds_net"] = [_rect(SEAM_SA, SEAM_SA, OUT_W - CUFF_SA, SEAM_SA + OUT_H)]
+        _p["cmds_net"] = [_rect(SEAM_SA, SEAM_SA, FAB_W - CUFF_SA, SEAM_SA + OUT_H)]
         _p["seam_info"] = dict(ok=True, mode="rect",
                                msgs=["净样：内侧幅缝 10、外侧袖口 20、上下袖底缝 10"])
     elif _p["name"] == "接襕":
@@ -274,10 +306,10 @@ placed = []
 for p in PIECES:
     if p["name"] == "内侧布":
         p["_ox"], p["_oy"] = MAIN_OX, MAIN_OY
-        box = (MAIN_OX - IN_W, MAIN_OY, MAIN_OX + IN_W, MAIN_OY + CLOTH_H + 2 * HEM_SA)
+        box = (MAIN_OX - FAB_W, MAIN_OY, MAIN_OX + FAB_W, MAIN_OY + CLOTH_H + 2 * HEM_SA)
     elif p["name"] == "外侧布":
         p["_ox"], p["_oy"] = MARGIN + COLLAR_L + 320, COLLAR_OY
-        box = (p["_ox"], COLLAR_OY, p["_ox"] + OUT_W, COLLAR_OY + OUT_H + 2 * SEAM_SA)
+        box = (p["_ox"], COLLAR_OY, p["_ox"] + FAB_W, COLLAR_OY + OUT_H + 2 * SEAM_SA)
     elif p["name"] == "接襕":
         p["_ox"], p["_oy"] = MARGIN, JL_OY
         box = (MARGIN, JL_OY, MARGIN + JL_CUT_L, JL_OY + JL_CUT_H)
@@ -312,9 +344,10 @@ def txt(x, y, t, size=30, color=BLACK, anchor="start", weight=None):
 
 # ---- 主图：四块布（外侧块骑在折线上）----
 s.append('<g id="CLOTH" stroke="%s" stroke-width="3" fill="none" stroke-linejoin="round">' % BLACK)
-s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
-    X(-IN_W), Y(-HEM_SA), X(IN_W), Y(-HEM_SA),
-    X(IN_W), Y(CLOTH_H + HEM_SA), X(-IN_W), Y(CLOTH_H + HEM_SA)))
+for _sx in (-1, 1):
+    s.append('  <path d="%s"/>' % bodywide.svg_path(
+        bodywide.inner_cmds(0.0, FAB_W, BODY_W, BODY_R, Y_ARM - SEAM_SA, Y_OUT_HI + SEAM_SA,
+                            -HEM_SA, CLOTH_H + HEM_SA, side=_sx, close=False), X, Y))
 for sx in (-1, 1):
     x0, x1 = sx * X_SPLIT, sx * HALF_S
     s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
@@ -325,9 +358,16 @@ s.append('</g>')
 # 净样（成衣边）：4 幅各一条 —— 幅缝各 10、袖口 20、下摆 20、袖底缝 10
 s.append('<g id="NET" stroke="%s" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">' % BLUE)
 for st in STRIPS:
+    if st["seg"] != "out":
+        continue
     s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
         X(st["x0"]), Y(st["y0"]), X(st["x1"]), Y(st["y0"]),
         X(st["x1"]), Y(st["y1"]), X(st["x0"]), Y(st["y1"])))
+for _sx in (-1, 1):
+    s.append('  <path d="%s"/>' % bodywide.svg_path(
+        bodywide.inner_cmds(SEAM_SA, FAB_W - SEAM_SA, BODY_W - SEAM_SA,
+                            BODY_R + SEAM_SA if BODY_R > 0 else 0.0,
+                            Y_ARM, Y_OUT_HI, 0.0, CLOTH_H, side=_sx), X, Y))
 s.append('</g>')
 
 # 一条折线（肩线）：横穿四块
@@ -346,8 +386,8 @@ s.append('</g>')
 # 内侧块的布边：外侧块没盖到的那两段
 s.append('<g id="FREEEDGE" stroke="%s" stroke-width="1.6" fill="none">' % GRAY)
 for sx in (-1, 1):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (X(sx * X_SPLIT), Y(0), X(sx * X_SPLIT), Y(Y_OUT_LO)))
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (X(sx * X_SPLIT), Y(Y_OUT_HI), X(sx * X_SPLIT), Y(CLOTH_H)))
+    s.append('  <path d="%s"/>' % bodywide.svg_path(
+        bodywide.inner_rim_cmds(FAB_W, BODY_W, BODY_R, Y_ARM - SEAM_SA, Y_OUT_HI + SEAM_SA, 0.0, CLOTH_H, side=sx), X, Y))
 s.append('</g>')
 
 # 前中剪开（弦）
@@ -381,8 +421,10 @@ def dim_v(x, y1, y2, label, color=BLUE, size=26, dx=18, anchor="start"):
 
 s.append('<g id="DIM">')
 s.append(dim_h(-HALF_S, HALF_S, CLOTH_H + 100,
-               "通袖 %d ＝ 2 ×（内 %.0f ＋ 外 %.0f）" % (round(S), IN_W, OUT_W), BLUE, 28, 36))
-s.append(dim_h(-IN_W, IN_W, -150, "衣身宽 %d（内侧 2 幅）" % round(2 * IN_W), BLUE, 26, -18))
+               "通袖 %d ＝ %d 幅 × %.0f（幅宽锁死，不动）" % (round(S), N_PANEL, FAB_W), BLUE, 28, 36))
+s.append(dim_h(-BODY_W, BODY_W, -150,
+               "衣身宽 %d（袖底以下单侧 %d；袖底及以上仍 %d）" % (round(2 * BODY_W), round(BODY_W), round(FAB_W)),
+               BLUE, 26, -18))
 # 内侧/外侧经向不另标尺寸链：两种布的尺寸已直接写在块上（见下面两条 txt）
 s.append(dim_v(-HALF_S - 120, Y_ARM, L_BODY, "袖口高 %d" % round(JS), BLUE, 26, -24, "end"))
 s.append(dim_v(-HALF_S - 420, 0, L_BODY, "衣身长 %d" % round(L_BODY), BLUE, 26, -24, "end"))
@@ -393,11 +435,11 @@ s.append('</g>')
 s.append('<g font-family="sans-serif" fill="%s">' % BLACK)
 s.append('  <text x="%.1f" y="96" font-size="52" font-weight="600">四块布 · V1C（衣身长 %d ／ 接袖长 %d）</text>'
          % (MARGIN, round(L_BODY), round(JS)))
-s.append('  <text x="%.1f" y="152" font-size="30" fill="%s">内布宽 %.0f ／ 外布宽 %.0f · 内侧块 ×2 经向 ＝ 2×衣身长 · 外侧块 ×2 经向 ＝ 2×接袖长 · '
+s.append('  <text x="%.1f" y="152" font-size="30" fill="%s">幅宽 %.0f 不动 · 内侧块 ×2 经向 ＝ 2×衣身长 · 外侧块 ×2 经向 ＝ 2×接袖长 · '
          '四块共用同一条折线 · 沿中缝对称 · 通袖 %d</text>'
-         % (MARGIN, GRAY, IN_W, OUT_W, round(S)))
-s.append('  <text x="%.1f" y="200" font-size="30" fill="%s">现用：衣身长 %d（中缝长；受单幅长上限 %d 约束）／接袖长 %d（袖口高＝袖根，外侧布毛样 %d）｜袖底 y=%d 是侧缝与接袖缝的分界</text>'
-         % (MARGIN, GRAY, round(L_BODY), round(FAB_L_MAX), round(JS), round(_OL), round(Y_ARM)))
+         % (MARGIN, GRAY, FAB_W, round(S)))
+s.append('  <text x="%.1f" y="200" font-size="30" fill="%s">现用：衣身长 %d（中缝长；受单幅长上限 %d 约束）／接袖长 %d（袖口高＝袖根，外侧布毛样 %d）｜袖底 y=%d 是侧缝与接袖缝的分界｜%s</text>'
+         % (MARGIN, GRAY, round(L_BODY), round(FAB_L_MAX), round(JS), round(_OL), round(Y_ARM), _SHAPE_TXT))
 s.append('  <text x="%.1f" y="248" font-size="30" fill="%s">第 1 步：单幅长上限 %d（毛样经向）⇒ 衣身长 %.0f；内侧布毛样 %.0f ＝ 净 %.0f ＋ 下摆 2×%.0f｜外侧布毛样 %.0f 未超限</text>'
          % (MARGIN, RED, round(FAB_L_MAX), round(L_BODY), round(_KL), round(CLOTH_H), round(HEM_SA), round(_OL)))
 s.append('</g>')
@@ -421,9 +463,9 @@ s.append('  <text x="%.1f" y="%.1f">— 细灰：内侧块布边（外侧块没�
          % (MARGIN, Y(ly - 144), round(Y_ARM)))
 s.append('</g>')
 s.append('<g font-family="sans-serif" font-size="28" fill="%s">' % BLUE)
-s.append('  <text x="%.1f" y="%.1f">╌ 净样＝成衣边：幅缝各 %d、袖口 %d、下摆 %d、袖底缝 %d、对折 0 ⇒ 成衣通袖 %d（= %d − 6×10 − 2×20）</text>'
+s.append('  <text x="%.1f" y="%.1f">╌ 净样＝成衣边：幅缝各 %d、袖口 %d、下摆 %d、袖底缝 %d、对折 0 ⇒ 成衣通袖 %d（= 2000 − 6×10 − 2×20）</text>'
          % (MARGIN, Y(ly - 190), SEAM_SA, CUFF_SA, HEM_SA, SEAM_SA,
-            round(S - 6 * SEAM_SA - 2 * CUFF_SA), round(S)))
+            round(S - 6 * SEAM_SA - 2 * CUFF_SA)))
 s.append('</g>')
 
 # ---- 副图：成衣平铺（袖在肩上）----
@@ -431,23 +473,22 @@ FY = FLAT_OY
 def F(y): return FY + (FLAT_H - y)
 
 s.append('<g id="FLAT" stroke="%s" stroke-width="3" fill="none" stroke-linejoin="round">' % BLACK)
-s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
-    X(-HALF_S), F(Y_ARM), X(-HALF_S), F(L_BODY), X(HALF_S), F(L_BODY), X(HALF_S), F(Y_ARM),
-    X(X_SPLIT), F(Y_ARM), X(X_SPLIT), F(0), X(-X_SPLIT), F(0), X(-X_SPLIT), F(Y_ARM)))
+s.append('  <path d="%s"/>' % bodywide.svg_path(
+    bodywide.flat_cmds(HALF_S, Y_ARM, L_BODY, BODY_W, FAB_W, BODY_R), X, F))
 s.append('</g>')
 
 s.append('<g id="FSEAM" stroke="%s" stroke-width="1.8" fill="none">' % BLACK)
 for xx in (-X_SPLIT, X_SPLIT):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (X(xx), F(0), X(xx), F(L_BODY)))
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-dasharray="16 10"/>' % (X(xx), F(Y_ARM), X(xx), F(L_BODY)))
 s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-dasharray="24 14"/>' % (X(0.0), F(0), X(0.0), F(L_BODY)))
 for sx in (-1, 1):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3"/>  # 外露襟缘＝V口：实线' % (
         X(sx * SLIT_HALF), F(L_BODY), X(0.0), F(0)))
 # 领条内缘：肩线 → O → 沿接襕端边向下（第 3 步延长，O 处斜接）
 _t2 = COLLAR_W * (1.0 + N_X) / N_Y              # 弦偏移线与竖直线 x=∓C 的交点参数
 _YMIT = N_Y * COLLAR_W + _t2 * N_X              # 斜接点 y（≈2.5）
 for sx in (-1, 1):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f" stroke-width="1.8"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="16 10"/>' % (
         X(sx * (SLIT_HALF + N_X * COLLAR_W)), F(L_BODY) - N_Y * COLLAR_W,
         X(sx * N_X * COLLAR_W), F(0) + N_Y * COLLAR_W,
         X(-sx * COLLAR_W), F(_YMIT),
@@ -462,22 +503,22 @@ s.append('</g>')
 
 # ---- 接襕（第 2 步）：正面左右各 500 × JL_H，O 处两端不缝合 ----
 s.append('<g id="JIELAN" stroke="%s" stroke-width="3" fill="none" stroke-linejoin="round">' % BLACK)
-for _jx0, _jx1 in ((-X_SPLIT, 0.0), (0.0, X_SPLIT)):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
-        X(_jx0), F(0), X(_jx1), F(0), X(_jx1), F(-JL_H), X(_jx0), F(-JL_H)))
+# 接襕外框＝可见外轮廓实线；前中 O→O′（左右接襕拼缝）＝内部黑虚线
+s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (X(-BODY_W), F(0), X(BODY_W), F(0), X(BODY_W), F(-JL_H), X(-BODY_W), F(-JL_H)))
+s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="2.4" stroke-dasharray="16 10"/>' % (X(0.0), F(0), X(0.0), F(-JL_H)))
 s.append('</g>')
-s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="30" fill="%s">接襕（前）%.0f × %d ×2 ｜ O 处两端不缝合 ｜ 领条沿两边各延长 %d</text>'
-         % (X(0.0) + 78, F(-JL_H * 0.72) + 10, BLACK, IN_W, round(JL_H), round(JL_H)))
+s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="30" fill="%s">接襕（前）%d × %d ×2 ｜ O 处两端不缝合 ｜ 领条沿两边各延长 %d</text>'
+         % (X(0.0) + 78, F(-JL_H * 0.72) + 10, BLACK, round(BODY_W), round(JL_H), round(JL_H)))
 
 # ---- 平铺转角点位 A–N（2026-12-11，用户要求给点位起名以便逐点沟通）----
 # (字母, 服装坐标 x, y, 标注偏移 dx, dy)；dy>0 表示向页面**上**
 _PT = [
     ("A", -HALF_S, L_BODY, -105, 55),          # 左袖口上角
     ("B", -HALF_S, Y_ARM, -105, -55),          # 左袖口下角（袖底）
-    ("C", -X_SPLIT, Y_ARM, -62, -62),          # 左腋内角（侧缝上端）
-    ("D", -X_SPLIT, 0.0, -78, -66),            # 左下摆角
-    ("E", X_SPLIT, 0.0, 78, -66),              # 右下摆角
-    ("F", X_SPLIT, Y_ARM, 62, -62),            # 右腋内角
+    ("C", -BODY_W, Y_ARM - BODY_R, -62, -62),  # 左侧缝上端（圆角与侧缝切点）
+    ("D", -BODY_W, 0.0, -78, -66),             # 左下摆角
+    ("E", BODY_W, 0.0, 78, -66),               # 右下摆角
+    ("F", BODY_W, Y_ARM - BODY_R, 62, -62),    # 右侧缝上端（圆角与侧缝切点）
     ("G", HALF_S, Y_ARM, 105, -55),            # 右袖口下角
     ("H", HALF_S, L_BODY, 105, 55),            # 右袖口上角
     ("I", SLIT_HALF, L_BODY, 78, 50),          # 右领口点（＝领条梯形右底角）
@@ -488,20 +529,21 @@ _PT = [
     ("N", -SLIT_HALF, L_BODY, -78, -10),       # 与 L 同点：梯形左底角
     ("O", 0.0, 0.0, 0, -84),                   # 下摆中点＝DE 中点；接襕两端在此对接（不缝合）
 ]
-s.append('<g id="PT" font-family="sans-serif" fill="%s">' % RED)
+s.append('<g id="PT" font-family="sans-serif" fill="%s">' % BLACK)
 for _nm, _px, _py, _dx, _dy in _PT:
     s.append('  <circle cx="%.1f" cy="%.1f" r="9"/>' % (X(_px), F(_py)))
     s.append('  <text x="%.1f" y="%.1f" font-size="34" font-weight="600" text-anchor="middle" '
-             'stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="%s">%s</text>'
-             % (X(_px) + _dx, F(_py) - _dy, RED, _nm))
+             'fill="%s">%s</text>'
+             % (X(_px) + _dx, F(_py) - _dy, BLACK, _nm))
 s.append('</g>')
 
 s.append('<g font-family="sans-serif" fill="%s">' % BLACK)
 s.append('  <text x="%.1f" y="%.1f" font-size="52" font-weight="600">③ 成衣平铺：衣身 %d ＋ 接襕 %d ＝ 总衣长 %d</text>'
          % (MARGIN, FY - 240, round(L_BODY), round(JL_H), round(L_BODY + JL_H)))
-s.append('  <text x="%.1f" y="%.1f" font-size="30" fill="%s">平铺 %d（通袖）× 高 %d（连襕总长）｜ 袖 %d 长 × 袖口 %d 高 ｜ 侧缝 y 0…%d，接袖缝 y %d…%d ｜ 接襕净 %d × %d（正面 %.0f×%d ×2）｜ 领条延长至 %.1f</text>'
+s.append('  <text x="%.1f" y="%.1f" font-size="30" fill="%s">平铺 %d（通袖）× 高 %d（连襕总长）｜ 袖 %d 长 × 袖口 %d 高 ｜ 侧缝 y 0…%d（以下单侧 %d，圆角 R%.0f），接袖缝 y %d…%d ｜ 接襕净 %d × %d（%.0f＋%.0f＋%.0f；正面单侧 %d）｜ 领条延长至 %.1f</text>'
          % (MARGIN, FY - 186, GRAY, round(S), round(L_BODY + JL_H), round(X_SPLIT), round(JS),
-            round(Y_ARM), round(Y_ARM), round(L_BODY), round(JL_LEN), round(JL_H), IN_W, round(JL_H), COLLAR_L))
+            round(Y_ARM), round(BODY_W), BODY_R, round(Y_ARM), round(L_BODY),
+            round(JL_LEN), round(JL_H), BODY_W, 2 * BODY_W, BODY_W, round(BODY_W), COLLAR_L))
 s.append('</g>')
 # 点位说明（2026-12-11：为逐点沟通给平铺图转角起名）
 s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="27" fill="%s">'
@@ -538,14 +580,14 @@ s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
     _jx + JL_CUT_L - JL_END_SA, _NET_B,
     _jx + JL_END_SA, _NET_B))
 s.append('</g>')
-# 路线分段：O(左端) → E(+500) → D(+1500) → O(右端)，都落在**上缘**（接衣身下摆那条边）
+# 路线分段：O(左端) → E(+W) → D(+3W) → O(右端)，都落在**上缘**（接衣身下摆那条边）；随衣身宽联动
 s.append('<g id="JL_ROUTE" stroke="%s" stroke-width="1.6" fill="none" stroke-dasharray="24 10">' % RED)
-for _d in (IN_W, 3.0 * IN_W):
+for _d in (BODY_W, 3.0 * BODY_W):
     _xx = _jx + JL_END_SA + _d
     s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (_xx, _NET_T, _xx, _NET_B))
 s.append('</g>')
 s.append('<g id="JL_PT" font-family="sans-serif" fill="%s">' % RED)
-for _nm2, _dx2 in (("O", 0.0), ("E", IN_W), ("D", 3.0 * IN_W), ("O", JL_LEN)):
+for _nm2, _dx2 in (("O", 0.0), ("E", BODY_W), ("D", 3.0 * BODY_W), ("O", JL_LEN)):
     _px2 = _jx + JL_END_SA + _dx2
     s.append('  <circle cx="%.1f" cy="%.1f" r="7"/>' % (_px2, _NET_T))
     s.append('  <text x="%.1f" y="%.1f" font-size="26" font-weight="600" text-anchor="middle" '
@@ -563,8 +605,8 @@ s.append('<g id="JL_DIM" stroke="%s" stroke-width="1.0" fill="%s" font-family="s
 s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (_jx, _jy + JL_CUT_H + 40, _jx + JL_CUT_L, _jy + JL_CUT_H + 40))
 s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (_jx, _jy + JL_CUT_H + 24, _jx, _jy + JL_CUT_H + 56))
 s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (_jx + JL_CUT_L, _jy + JL_CUT_H + 24, _jx + JL_CUT_L, _jy + JL_CUT_H + 56))
-s.append('  <text x="%.1f" y="%.1f" text-anchor="middle" stroke="none">毛样长 %d（净 %d）</text>'
-         % (_jx + JL_CUT_L / 2, _jy + JL_CUT_H + 78, round(JL_CUT_L), round(JL_LEN)))
+s.append('  <text x="%.1f" y="%.1f" text-anchor="middle" stroke="none">毛样长 %d（净 %d ＝ %.0f外襟段 ＋ %.0f后片 ＋ %.0f内襟段）</text>'
+         % (_jx + JL_CUT_L / 2, _jy + JL_CUT_H + 78, round(JL_CUT_L), round(JL_LEN), BODY_W, 2 * BODY_W, BODY_W))
 s.append('</g>')
 s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="34" font-weight="600" fill="%s">'
          '⑤ 接襕 ×1 ｜ 净 %d × %d（毛样 %d × %d）｜ 上缘接衣身下摆、下缘新下摆；O 处两端折光、不缝合 ｜ 两端 %d ＝领条延长段</text>'
@@ -572,10 +614,10 @@ s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="34" font-w
             round(COLLAR_W)))
 
 # 主图里的两种布直接标在图形上
-s.append(txt(-IN_W + 40, CLOTH_H - 70, "内侧布 ×2 ｜ 幅宽 %d × 经向 %d（对折后 衣身长 %d）"
-             % (round(IN_W), round(CLOTH_H), round(L_BODY)), 28, BLACK))
-s.append(txt(-HALF_S + 30, Y_OUT_HI + 55, "外侧布 ×2 ｜ 幅宽 %d × 经向 %d（对折后 袖口高 %d）"
-             % (round(OUT_W), round(OUT_H), round(JS)), 26, BLACK))
+s.append(txt(-FAB_W + 40, CLOTH_H - 70, "内侧布 ×2 ｜ 袖底以上幅宽 %d／以下单侧 %d × 经向 %d（对折后 衣身长 %d）"
+             % (round(FAB_W), round(BODY_W), round(CLOTH_H), round(L_BODY)), 28, BLACK))
+s.append(txt(-HALF_S + 30, Y_OUT_HI + 55, "外侧布 ×2 ｜ 经向 %d（对折后 袖口高 %d）"
+             % (round(OUT_H), round(JS)), 26, BLACK))
 
 # 100mm 标尺
 bx0, by0 = MARGIN, TOTAL_H - 110
@@ -599,7 +641,8 @@ json.dump({
     "resolved": {"S": S, "HALF_S": HALF_S, "X_SPLIT": X_SPLIT, "CLOTH_H": CLOTH_H,
                  "OUT_H": OUT_H, "L_BODY": L_BODY, "JS": JS, "Y_FOLD": Y_FOLD,
                  "Y_OUT_LO": Y_OUT_LO, "Y_OUT_HI": Y_OUT_HI, "Y_ARM": Y_ARM,
-                 "SLIT_HALF": SLIT_HALF, "IN_W": IN_W, "OUT_W": OUT_W,
+                 "SLIT_HALF": SLIT_HALF, "FAB_W": FAB_W,
+                 "BODY_W": BODY_W, "BODY_R": BODY_R,
                  "COLLAR_L": COLLAR_L, "COLLAR_W": COLLAR_W,
                  "JL_H": JL_H, "JL_LEN": JL_LEN, "JL_CUT_L": JL_CUT_L,
                  "JL_CUT_H": JL_CUT_H, "TOTAL_L": L_BODY + JL_H},
@@ -618,4 +661,5 @@ json.dump({
 print(json.dumps({"file": fp, "S": S, "衣身长": L_BODY, "接袖长": JS,
                   "内侧经向": CLOTH_H, "外侧经向": OUT_H,
                   "侧缝段": [0, Y_ARM], "袖段": [Y_ARM, L_BODY],
+                  "衣身宽": {"单侧": BODY_W, "总宽": 2 * BODY_W, "毛样圆角": round(BODY_R, 2)},
                   "领条": [round(COLLAR_L, 2), COLLAR_W]}, ensure_ascii=False))

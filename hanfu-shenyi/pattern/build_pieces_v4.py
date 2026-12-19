@@ -9,7 +9,7 @@
   ① 上衣（中段·对折）  4 幅 × 2×衣长，水平对折成前后；毛样经向上下各 +10
   ② 裳（4 幅·左右折）  4×500 × 裳高；毛样上缘 +10、下摆 +20、两端后中各 +10
   ③ 领片               直条 LEAD_LEN/COLLAR_L × COLLAR_W（collar.py 统一算法）
-  ④ 续衽 ×2（仅 V4B）  三角形 O–H–F，左右镜像；下摆 20 / 其余 10（seam.py 分边）
+  ④ 续衽 ×2（仅 V4B）  三角形 O–H–P′，左右镜像；下摆 20 / 其余 10（seam.py 分边）
 
 坐标：cmds 用件内坐标（y 向上、原点在件左下），ox/oy 负责在预览画布摆位。
 """
@@ -97,30 +97,29 @@ if MODE == "arc_po":
         cmds=rect(lead_len, w), grain=[1, 0],
         notches=[[0.0, 0.0], [lead_len, 0.0]] +
                 [[v, w] for v in notch] + [[lead_len - v, w] for v in notch],
-        note="长＝2×(|HF|+|FP′|)+后领宽2a＝%.1f；宽＝领宽%.0f；刀口 F/ P′ 各一组" % (lead_len, w),
+        note="长＝2×|HP′|+后领宽2a＝%.1f；宽＝领宽%.0f；刀口 P′/P 各一组" % (lead_len, w),
     )))
-    # 续衽片：三角形 O(0,0)–H(H_X,0)–F(F.x,ARM_Y)；下摆 20 / 其余 10
+    # 续衽片：三角形 O(0,0)–H(H_X,0)–P′(a,Y_FOLD)；下摆 20 / 其余 10
     hx = float(R["H_X"])
-    arm_y = float(R["ARM_Y"])
     y_fold = float(R["Y_FOLD"])
-    fpt = (arm_y / y_fold * A, arm_y)
-    tri = [(0.0, 0.0), (hx, 0.0), fpt]
+    ppt = (A, y_fold)
+    tri = [(0.0, 0.0), (hx, 0.0), ppt]
     dx0 = min(p[0] for p in tri)
     dy0 = min(p[1] for p in tri)
     tri = [(p[0] - dx0, p[1] - dy0) for p in tri]
     cmds = [["M", list(tri[0])]] + [["L", list(pt)] for pt in tri[1:]] + [["Z"]]
-    _p = dict(name="续衽片（V4B·三角形 O-H-F）", qty=2,
+    _p = dict(name="续衽片（V4B·三角形 O-H-P′）", qty=2,
               ox=120.0 + lead_len + 160.0, oy=H + 120.0,
               cmds=cmds, grain=[0, 1],
               notches=[list(pt) for pt in tri])
-    # 边序：O→H 下摆（20）｜H→F 侧（10）｜F→O 斜襟缘＝接前片（10）
+    # 边序：O→H 下摆（20）｜H→P′ 上领路线（10）｜P′→O 斜襟缘＝接前片（10）
     _p["edge_kind"] = [("free", HEM_SA), ("seam", SEAM_SA), ("seam", SEAM_SA)]
     _net, _cut, _info = seam.allow_polygon(_p["cmds"], _p["edge_kind"])
     _ok, _msgs = seam.self_check(_net, _cut, _p["edge_kind"])
     _p["cmds_cut"] = seam.cmds_of(_cut)
     _p["seam_info"] = dict(ok=_ok, msgs=_msgs, segments=_info["segments"])
-    _p["note"] = ("O–H（下摆）%.1f、H–F %.1f、F–O %.1f；左右镜像同形，裁 2 片"
-                  % (abs(hx), math.dist((hx, 0.0), fpt), math.dist((0.0, 0.0), fpt)))
+    _p["note"] = ("O–H（下摆）%.1f、H–P′ %.1f、P′–O %.1f；左右镜像同形，裁 2 片"
+                  % (abs(hx), math.dist((hx, 0.0), ppt), math.dist((0.0, 0.0), ppt)))
     pieces.append(finish(_p))
     if not _ok:
         raise SystemExit("续衽片缝份自检失败：%s" % "；".join(_msgs))

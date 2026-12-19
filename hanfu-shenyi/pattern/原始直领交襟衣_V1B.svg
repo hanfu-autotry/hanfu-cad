@@ -3,15 +3,16 @@
 <title>原始直领交襟衣 V1B · 四块布双长（衣身长 / 接袖长）</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g id="CLOTH" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
-  <path d="M 1200.0 2170.0 L 2200.0 2170.0 L 2200.0 480.0 L 1200.0 480.0 Z"/>
+  <path d="M 1700.00 2170.00 L 1200.00 2170.00 L 1200.00 480.00 L 1700.00 480.00"/>
+  <path d="M 1700.00 2170.00 L 2200.00 2170.00 L 2200.00 480.00 L 1700.00 480.00"/>
   <path d="M 1200.0 1648.0 L 700.0 1648.0 L 700.0 1002.0 L 1200.0 1002.0 Z"/>
   <path d="M 2200.0 1648.0 L 2700.0 1648.0 L 2700.0 1002.0 L 2200.0 1002.0 Z"/>
 </g>
 <g id="NET" stroke="#1a4d8f" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">
-  <path d="M 1210.0 2150.0 L 1690.0 2150.0 L 1690.0 500.0 L 1210.0 500.0 Z"/>
-  <path d="M 1710.0 2150.0 L 2190.0 2150.0 L 2190.0 500.0 L 1710.0 500.0 Z"/>
   <path d="M 720.0 1638.0 L 1190.0 1638.0 L 1190.0 1012.0 L 720.0 1012.0 Z"/>
   <path d="M 2210.0 1638.0 L 2680.0 1638.0 L 2680.0 1012.0 L 2210.0 1012.0 Z"/>
+  <path d="M 1690.00 2150.00 L 1210.00 2150.00 L 1210.00 500.00 L 1690.00 500.00 Z"/>
+  <path d="M 1710.00 2150.00 L 2190.00 2150.00 L 2190.00 500.00 L 1710.00 500.00 Z"/>
 </g>
 <g id="FOLD" stroke="#b85400" stroke-width="2.6" fill="none" stroke-dasharray="46 16 10 16">
   <path d="M 660.0 1325.0 L 2740.0 1325.0"/>
@@ -22,10 +23,8 @@
   <path d="M 2200.0 1638.0 L 2200.0 1012.0"/>
 </g>
 <g id="FREEEDGE" stroke="#6f6f6f" stroke-width="1.6" fill="none">
-  <path d="M 1200.0 2150.0 L 1200.0 1638.0"/>
-  <path d="M 1200.0 1012.0 L 1200.0 500.0"/>
-  <path d="M 2200.0 2150.0 L 2200.0 1638.0"/>
-  <path d="M 2200.0 1012.0 L 2200.0 500.0"/>
+  <path d="M 1200.00 2150.00 L 1200.00 500.00"/>
+  <path d="M 2200.00 2150.00 L 2200.00 500.00"/>
 </g>
 <g id="SLIT" stroke="#b3241c" stroke-width="3.4" fill="none">
   <path d="M 1620.0 1325.0 L 1700.0 2150.0"/>
@@ -37,7 +36,7 @@
 </g>
 <g id="DIM">
 <path d="M 700.0 400.0 L 2700.0 400.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 700.0 422.0 L 700.0 378.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 2700.0 422.0 L 2700.0 378.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="364.0" font-family="sans-serif" font-size="28" fill="#1a4d8f" text-anchor="middle">通袖 2000 ＝ 4 幅 × 500（幅宽锁死，不动）</text>
-<path d="M 1200.0 2300.0 L 2200.0 2300.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1200.0 2322.0 L 1200.0 2278.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 2200.0 2322.0 L 2200.0 2278.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="2318.0" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="middle">衣身宽 1000（内侧 2 幅）</text>
+<path d="M 1200.0 2300.0 L 2200.0 2300.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1200.0 2322.0 L 1200.0 2278.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 2200.0 2322.0 L 2200.0 2278.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="2318.0" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="middle">衣身宽 1000（袖底以下单侧 500；袖底及以上仍 500）</text>
 <path d="M 580.0 1638.0 L 580.0 1325.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 558.0 1638.0 L 602.0 1638.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 558.0 1325.0 L 602.0 1325.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="556.0" y="1481.5" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="end">袖口高 313</text>
 <path d="M 280.0 2150.0 L 280.0 1325.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 258.0 2150.0 L 302.0 2150.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 258.0 1325.0 L 302.0 1325.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="256.0" y="1737.5" font-family="sans-serif" font-size="26" fill="#1a4d8f" text-anchor="end">衣身长 825</text>
 <path d="M 1620.0 1235.0 L 1780.0 1235.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1620.0 1257.0 L 1620.0 1213.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><path d="M 1780.0 1257.0 L 1780.0 1213.0" stroke="#1a4d8f" stroke-width="1.2" fill="none"/><text x="1700.0" y="1205.0" font-family="sans-serif" font-size="24" fill="#1a4d8f" text-anchor="middle">剪口 160</text>
@@ -45,7 +44,7 @@
 <g font-family="sans-serif" fill="#1a1a1a">
   <text x="170.0" y="96" font-size="52" font-weight="600">四块布 · V1B（衣身长 825 ／ 接袖长 313）</text>
   <text x="170.0" y="152" font-size="30" fill="#6f6f6f">幅宽 500 不动 · 内侧块 ×2 经向 ＝ 2×衣身长 · 外侧块 ×2 经向 ＝ 2×接袖长 · 四块共用同一条折线 · 沿中缝对称 · 通袖 2000</text>
-  <text x="170.0" y="200" font-size="30" fill="#6f6f6f">现用：衣身长 825（中缝长）／接袖长 313（袖根 ＝ 衣身长 − 腋点，袖底正落腋点）｜基准与 ../hanfu-zhidui 同一套</text>
+  <text x="170.0" y="200" font-size="30" fill="#6f6f6f">现用：衣身长 825（中缝长）／接袖长 313（袖根）｜袖底 y=512 以下衣身单侧 500（未收窄）｜基准与 ../hanfu-zhidui 同一套</text>
 </g>
 <g font-family="sans-serif" font-size="28" fill="#1a4d8f">
   <text x="170.0" y="2410.0">┄ 拼幅缝：中缝 x=0（通高）、内外缝 x=±500（只在外侧块那一段）</text>
@@ -63,11 +62,11 @@
   <text x="170.0" y="2600.0">╌ 净样＝成衣边：幅缝各 10、袖口 20、下摆 20、袖底缝 10、对折 0 ⇒ 成衣通袖 1900（= 2000 − 6×10 − 2×20）</text>
 </g>
 <g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
-  <path d="M 700.0 3353.0 L 700.0 3040.0 L 2700.0 3040.0 L 2700.0 3353.0 L 2200.0 3353.0 L 2200.0 3865.0 L 1200.0 3865.0 L 1200.0 3353.0 Z"/>
+  <path d="M 700.00 3353.00 L 700.00 3040.00 L 2700.00 3040.00 L 2700.00 3353.00 L 2200.00 3353.00 L 2200.00 3865.00 L 1200.00 3865.00 L 1200.00 3353.00 Z"/>
 </g>
 <g id="FSEAM" stroke="#1a1a1a" stroke-width="1.8" fill="none">
-  <path d="M 1200.0 3865.0 L 1200.0 3040.0"/>
-  <path d="M 2200.0 3865.0 L 2200.0 3040.0"/>
+  <path d="M 1200.0 3353.0 L 1200.0 3040.0"/>
+  <path d="M 2200.0 3353.0 L 2200.0 3040.0"/>
   <path d="M 1700.0 3865.0 L 1700.0 3040.0" stroke-dasharray="24 14"/>
   <path d="M 1620.0 3040.0 L 1700.0 3865.0" stroke-width="3"/>
   <path d="M 1780.0 3040.0 L 1700.0 3865.0" stroke-width="3"/>
@@ -79,14 +78,14 @@
 </g>
 <g font-family="sans-serif" fill="#1a1a1a">
   <text x="170.0" y="2920.0" font-size="52" font-weight="600">③ 成衣平铺：身长 825、袖口高 313，袖在肩上</text>
-  <text x="170.0" y="2972.0" font-size="30" fill="#6f6f6f">平铺 2000（通袖）× 高 825（衣长）｜ 袖 500 长 × 袖口 313 高 ｜ 侧缝 y 0…512，接袖缝 y 512…825</text>
+  <text x="170.0" y="2972.0" font-size="30" fill="#6f6f6f">平铺 2000（通袖）× 高 825（衣长）｜ 袖 500 长 × 袖口 313 高 ｜ 侧缝 y 0…512（以下衣身单侧 500），接袖缝 y 512…825</text>
 </g>
 <g id="CUT" stroke="#1a1a1a" stroke-width="3" fill="none">
   <path d="M 170.0 4405.0 L 1987.7 4405.0 L 1987.7 4465.0 L 170.0 4465.0 Z"/>
   <path d="M 170.0 4435.0 L 1987.7 4435.0" stroke-dasharray="30 8 6 8" stroke-width="1.8"/>
 </g>
 <text x="170.0" y="4371.0" font-family="sans-serif" font-size="34" font-weight="600" fill="#1a1a1a">④ 领条 ×1 ｜ 1818 × 裁宽 60（成品 30，点划线对折）｜ 跟着衣身长变（衣长变 → 弦长变 → 领条长变）</text>
-<text x="1240.0" y="570.0" font-family="sans-serif" font-size="28" fill="#1a1a1a" text-anchor="start">内侧布 ×2 ｜ 幅宽 500 × 经向 1650（对折后 衣身长 825）</text>
+<text x="1240.0" y="570.0" font-family="sans-serif" font-size="28" fill="#1a1a1a" text-anchor="start">内侧布 ×2 ｜ 袖底以上幅宽 500／以下单侧 500 × 经向 1650（对折后 衣身长 825）</text>
 <text x="730.0" y="957.0" font-family="sans-serif" font-size="26" fill="#1a1a1a" text-anchor="start">外侧布 ×2 ｜ 经向 626（对折后 袖口高 313）</text>
 <g id="SCALE" stroke="#1a1a1a" stroke-width="2.4" fill="none">
   <path d="M 170.0 4595.0 L 170.0 4565.0"/>

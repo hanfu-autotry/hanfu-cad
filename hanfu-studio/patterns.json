@@ -160,7 +160,10 @@
   },
   {
    "id": "jiexiu",
-   "flat": {"script": "pattern/assembly.py", "argstyle": "--sex {sex} --size {size} --profile {profile} --ease {ease}"},
+   "flat": {
+    "script": "pattern/assembly.py",
+    "argstyle": "--sex {sex} --size {size} --profile {profile} --ease {ease}"
+   },
    "seam_ledger": [],
    "label": "对穿交接袖",
    "cut": "默认",
@@ -450,6 +453,12 @@
     "parent": null,
     "delta": {},
     "seam_ledger": []
+   },
+   "layer": {
+    "script": "layer/make_guzhi_layer.py",
+    "sizes": [
+     "V2"
+    ]
    }
   },
   {
@@ -571,6 +580,12 @@
     "parent": null,
     "delta": {},
     "seam_ledger": []
+   },
+   "layer": {
+    "script": "layer/make_guzhi_layer.py",
+    "sizes": [
+     "V3"
+    ]
    }
   },
   {
@@ -595,22 +610,14 @@
       "NECK_W": 160,
       "PD": 70,
       "LL_W": 30,
-      "NECK_MODE": "ec",
-      "IN_W": 500,
-      "OUT_W": 500
+      "NECK_MODE": "ec"
      },
      "V4B": {
-      "L_BODY": 385,
-      "GARMENT_L": 770,
-      "N_SHANG": 4,
-      "NECK_W": 200,
-      "PD": 70,
-      "LL_W": 30,
-      "NECK_MODE": "arc_po",
-      "COLLAR_W": 100,
-      "H_X": -270,
-      "IN_W": 500,
-      "OUT_W": 500
+      "L_BODY": 624,
+      "GARMENT_L": 1872,
+      "N_SHANG": 6,
+      "NECK_W": 160,
+      "COLLAR_W": 30
      },
      "V4C": {
       "L_BODY": 825,
@@ -619,15 +626,15 @@
       "COLLAR_W": 30,
       "H_X": -270,
       "SHANG_H": 120,
-      "IN_W": 500,
-      "OUT_W": 500
+      "BODY_W": 500
      }
     },
     "scripts": {
-     "V4C": "pattern/build_v4c.py"
+     "V4C": "pattern/build_v4c.py",
+     "V4B": "pattern/build_v4b.py"
     }
    },
-   "note_split": "2026-11-20 从 V3 派生 build_v4.py；2026-11-22 重做为「古制过渡-襦」（V4B 夹具，构造口径见 hanfu-shenyi/README.md）；号型表补 V4B，否则点模式又按 V4 出图。 ｜ 2026-12-06：V4C 并入本条目（第三个夹具，脚本 build_v4c.py，V1 基座＋arc_po 上领＋裳）｜ 2026-12-12：V4C 加内/外布宽独立旋钮（250–500，默认 500）",
+   "note_split": "2026-11-20 从 V3 派生 build_v4.py；2026-11-22 重做为「古制过渡-襦」（V4B 夹具，构造口径见 hanfu-shenyi/README.md）；号型表补 V4B，否则点模式又按 V4 出图。 ｜ 2026-12-06：V4C 并入本条目（第三个夹具，脚本 build_v4c.py，V1 基座＋arc_po 上领＋接襕）｜ 2026-12-12：V4C 加内/外布宽独立旋钮（300–500，默认 500）｜ 2026-12-18：移除内外布宽旋钮（幅宽固定 500）与腋点；V4B/V4C 上领改 H→P 直连（F 移除）｜ 2026-12-18：新增衣身宽 BODY_W 旋钮（仅 V4C；袖底以下单侧半宽 300–500，默认 500；袖底及以上仍 500；凹角圆角毛样 R=min(30,500−BODY_W)，净样同心 R+10，只圆内凹角）；接襕长随下摆宽联动＝4W＋2|OH|（默认 2540）",
    "sexes": [
     "—"
    ],
@@ -704,27 +711,19 @@
      "unit": "mm"
     },
     {
+     "key": "BODY_W",
+     "label": "衣身宽（仅 V4C；袖底以下单侧半宽，袖底及以上仍 500）",
+     "min": 300,
+     "max": 500,
+     "step": 10,
+     "unit": "mm"
+    },
+    {
      "key": "SHANG_H",
-     "label": "裳高（仅 V4C）",
+     "label": "接襕高（仅 V4C）",
      "min": 20,
      "max": 500,
      "step": 5,
-     "unit": "mm"
-    },
-    {
-     "key": "IN_W",
-     "label": "内布宽（仅 V4C）",
-     "min": 250,
-     "max": 500,
-     "step": 10,
-     "unit": "mm"
-    },
-    {
-     "key": "OUT_W",
-     "label": "外布宽（仅 V4C）",
-     "min": 250,
-     "max": 500,
-     "step": 10,
      "unit": "mm"
     }
    ],
@@ -733,7 +732,7 @@
      "id": "pieces_dxf",
      "label": "分片 DXF（每片 CUT 毛样 + NET 净样）",
      "script": "pattern/export_dxf.py",
-     "note": "吃 pieces_post 生成的 pieces.json：4 块布 ＋ 领条 ＋ 裳 ＋ 续衽×2（V4C）／上衣·裳·领片·续衽（V4/V4B），CUT 层毛样、NET 层净样"
+     "note": "吃 pieces_post 生成的 pieces.json：4 块布 ＋ 领条 ＋ 接襕 ＋ 续衽×2（V4C）／上衣·接襕·领片·续衽（V4/V4B），CUT 层毛样、NET 层净样"
     },
     {
      "id": "whole_dxf",
@@ -742,7 +741,7 @@
      "scripts": {
       "V4C": "pattern/export_dxf_whole_v4c.py"
      },
-     "note": "V4/V4B：裳段 + 上衣段（水平对折）；V4C：四块布双长的台阶轮廓 + 领条/裳/续衽另裁片"
+     "note": "V4/V4B：接襕段 + 上衣段（水平对折）；V4C：四块布双长的台阶轮廓 + 领条/接襕/续衽另裁片"
     },
     {
      "id": "cmp",
@@ -751,7 +750,7 @@
      "scripts": {
       "V4C": "pattern/make_cmp_v4c.py"
      },
-     "note": "V4/V4B：V2/V3 同比例对照；V4C：与 V1B 同基准同比例对照（同一副底子，差别只在领与裳）"
+     "note": "V4/V4B：V2/V3 同比例对照；V4C：与 V1B 同基准同比例对照（同一副底子，差别只在领与接襕）"
     }
    ],
    "product": "①材料 ②制作(对折/折起/剪开/压边) ③平铺 ④领条 —— 由脚本一次画全；导出另含整衣 DXF",
@@ -764,12 +763,12 @@
     {
      "id": "V4B",
      "label": "古制过渡-襦",
-     "note": "古制过渡-襦（2026-11-22 定稿）· 五步构造口径见 hanfu-shenyi/README.md「V4 / V4B（试验：古制过渡-襦）」节"
+     "note": "2026-12-19 暂行：V4B 注册不变，但 build_v4b.py／分层逻辑暂为深衣 V2 的独立拷贝（六层、无续衽；待另一 agent 重构）。古制过渡-襦（2026-11-22 定稿）· 五步构造口径见 hanfu-shenyi/README.md「V4 / V4B（试验：古制过渡-襦）」节"
     },
     {
      "id": "V4C",
      "label": "四块布·V4C",
-     "note": "V1 基座（四块布、一次对折、台阶）＋ V4 的 arc_po 上领（含续衽 O-H-F）＋ 裳（另裁，沿下摆外→后→内 2540 ＝ 770＋1000＋770，首尾过 H/H′）；脚本 build_v4c.py"
+     "note": "V1 基座（四块布、一次对折、台阶）＋ V4 的 arc_po 上领（含续衽 O-H-P，H→P 直连）＋ 接襕（另裁，沿下摆外→后→内 2540 ＝ 770＋1000＋770，首尾过 H/H′）；脚本 build_v4c.py；分层图已接 studio（layer/make_v4c_layer.py，按旋钮联动）；2026-12-18 加衣身宽 BODY_W（袖底以下单侧 300–500，默认 500；凹角圆角）；接襕长 4W＋2|OH|（默认 2540＝770＋1000＋770）"
     }
    ],
    "mode_kind": "fixture",
@@ -800,12 +799,24 @@
       "name": "剪裁图对照（幅数/前中开口/领条）",
       "cmd": "（原图未入库：深衣剪裁与平铺图）",
       "where": "—",
-      "last": "2 段（上衣段 390 + 裳段 575）、裳 4 幅一条带左右折、领口宽 160 / 领条宽 30（古制统一算法）"
+      "last": "2 段（上衣段 390 + 接襕段 575）、接襕 4 幅一条带左右折、领口宽 160 / 领条宽 30（古制统一算法）"
      }
     ],
     "parent": null,
     "delta": {},
     "seam_ledger": []
+   },
+   "layer": {
+    "scripts": {
+     "V4": "layer/make_guzhi_layer.py",
+     "V4B": "layer/make_guzhi_layer.py",
+     "V4C": "layer/make_v4c_layer.py"
+    },
+    "sizes": [
+     "V4",
+     "V4B",
+     "V4C"
+    ]
    }
   },
   {
@@ -910,6 +921,12 @@
     "parent": null,
     "delta": {},
     "seam_ledger": []
+   },
+   "layer": {
+    "script": "layer/make_guzhi_layer.py",
+    "sizes": [
+     "V1"
+    ]
    }
   },
   {
@@ -927,8 +944,7 @@
       "JS": 313,
       "NECK_W": 160,
       "COLLAR_W": 30,
-      "IN_W": 500,
-      "OUT_W": 500
+      "BODY_W": 500
      }
     }
    },
@@ -958,6 +974,14 @@
      "unit": "mm"
     },
     {
+     "key": "BODY_W",
+     "label": "衣身宽（袖底以下单侧半宽；袖底及以上仍 500）",
+     "min": 250,
+     "max": 500,
+     "step": 10,
+     "unit": "mm"
+    },
+    {
      "key": "NECK_W",
      "label": "领口宽",
      "min": 80,
@@ -972,22 +996,6 @@
      "max": 60,
      "step": 5,
      "unit": "mm"
-    },
-    {
-     "key": "IN_W",
-     "label": "内布宽（单层幅宽）",
-     "min": 250,
-     "max": 500,
-     "step": 10,
-     "unit": "mm"
-    },
-    {
-     "key": "OUT_W",
-     "label": "外布宽（单层幅宽）",
-     "min": 250,
-     "max": 500,
-     "step": 10,
-     "unit": "mm"
     }
    ],
    "product": "①四块布 ②各自对折 ③前中剪开 ④平铺（台阶）⑤领条 —— 由脚本一次画全",
@@ -995,11 +1003,11 @@
     {
      "id": "V1B",
      "label": "V1B（衣身 825 ／ 接袖 313）",
-     "note": "文物基准（与 hanfu-zhidui 同一基准）：衣身长＝825（中缝长）；接袖长＝袖根 313（825 − 腋点 512，袖底正落腋点）；内/外布宽可调（默认 500），通袖＝2×(内＋外)"
+     "note": "文物基准（与 hanfu-zhidui 同一基准）：衣身长＝825（中缝长）；接袖长＝袖根 313；幅宽固定 500，通袖＝4 幅×500＝2000；2026-12-18 加衣身宽 BODY_W（袖底以下单侧 250–500，默认 500；凹角圆角）"
     }
    ],
    "mode_kind": "fixture",
-   "mode_note": "V1 的双长变体：四块布，内侧块经向＝2×衣身长、外侧块经向＝2×接袖长，沿中缝对称。接袖长不许超过衣身长。",
+   "mode_note": "V1 的双长变体：四块布，内侧块经向＝2×衣身长、外侧块经向＝2×接袖长，沿中缝对称。接袖长不许超过衣身长。 2026-12-18：新增衣身宽 BODY_W 旋钮（袖底以下单侧半宽 250–500，默认 500；袖底及以上仍 500；凹角圆角毛样 R=min(30,500−BODY_W)，净样同心 R+10，只圆内凹角）。",
    "gates": {
     "fab_w": 500,
     "max_panels": 4,
@@ -1034,6 +1042,12 @@
     "parent": null,
     "delta": {},
     "seam_ledger": []
+   },
+   "layer": {
+    "script": "layer/make_guzhi_layer.py",
+    "sizes": [
+     "V1B"
+    ]
    }
   },
   {
@@ -1052,8 +1066,7 @@
       "NECK_W": 160,
       "COLLAR_W": 30,
       "JL_H": 345,
-      "IN_W": 500,
-      "OUT_W": 500
+      "BODY_W": 500
      }
     }
    },
@@ -1091,6 +1104,14 @@
      "unit": "mm"
     },
     {
+     "key": "BODY_W",
+     "label": "衣身宽（袖底以下单侧半宽；袖底及以上仍 500）",
+     "min": 250,
+     "max": 500,
+     "step": 10,
+     "unit": "mm"
+    },
+    {
      "key": "NECK_W",
      "label": "领口宽",
      "min": 80,
@@ -1105,22 +1126,6 @@
      "max": 60,
      "step": 5,
      "unit": "mm"
-    },
-    {
-     "key": "IN_W",
-     "label": "内布宽（单层幅宽）",
-     "min": 250,
-     "max": 500,
-     "step": 10,
-     "unit": "mm"
-    },
-    {
-     "key": "OUT_W",
-     "label": "外布宽（单层幅宽）",
-     "min": 250,
-     "max": 500,
-     "step": 10,
-     "unit": "mm"
     }
    ],
    "product": "①四块布（内侧 2 幅毛长 1000 ／ 外侧 2 幅毛长 646）②各自对折 ③前中剪开 ④平铺（台阶）⑤领条 ⑥接襕（净 2000×345，毛样 2040×375）；领条 1823.24 ＝ 2×(弦 486.62＋接襕 345)＋开领宽 160（沿接襕两端各延长 345，O 处 9.5° 斜接）",
@@ -1128,11 +1133,11 @@
     {
      "id": "V1C",
      "label": "V1C（衣身 480 ／ 接襕 345 ／ 领条 1823）",
-     "note": "第 1 步：单幅长上限 100cm（毛样）⇒ 衣身 480。第 2 步：接襕净 2000×345，上缘 O→E→D→O（500/1000/500），O 处两端不缝合；总衣长 825。第 3 步：领条仍用缘边算法，沿接襕两条端边各延长 345 ⇒ 1823.24，全条同宽 30，O 处 9.5° 斜接"
+     "note": "第 1 步：单幅长上限 100cm（毛样）⇒ 衣身 480。第 2 步：接襕净 2000×345，上缘 O→E→D→O（500/1000/500），O 处两端不缝合；总衣长 825。第 3 步：领条仍用缘边算法，沿接襕两条端边各延长 345 ⇒ 1823.24，全条同宽 30，O 处 9.5° 斜接；2026-12-18 加衣身宽 BODY_W（袖底以下单侧 250–500，默认 500；凹角圆角）；接襕净长＝4×BODY_W 联动（默认 2000）"
     }
    ],
    "mode_kind": "fixture",
-   "mode_note": "V1C＝V1B 的派生：四块布、一条折线、内/外布宽可调（默认 500）；衣身压到单幅长 100cm 以内（480），下摆另接一条 4×内布宽×345 的接襕，总衣长回到 825（＝V1B 折后长度）。",
+   "mode_note": "V1C＝V1B 的派生：四块布、一条折线、幅宽固定 500；衣身压到单幅长 100cm 以内（480），下摆另接一条 4×500×345 的接襕，总衣长回到 825（＝V1B 折后长度）。 2026-12-18：新增衣身宽 BODY_W 旋钮（袖底以下单侧半宽 250–500，默认 500；袖底及以上仍 500；凹角圆角毛样 R=min(30,500−BODY_W)，净样同心 R+10，只圆内凹角）。接襕净长随下摆宽联动＝4×BODY_W（外襟 W＋后片 2W＋内襟 W；默认仍 2000）。",
    "gates": {
     "fab_w": 500,
     "max_panels": 4,
@@ -1143,11 +1148,19 @@
     "delta": {},
     "seam_ledger": []
    },
-   "knob_note": "L_BODY 上限 480＝(1000−2×20)/2；接襕高 JL_H 与衣身相加＝总衣长（默认 825）。接襕缝份：上缘接衣身下摆 10、下缘下摆 20、两端折光 20（O 处不缝合）；衣身下摆仍留 20，缝合时多出的 10 剪掉。"
+   "knob_note": "L_BODY 上限 480＝(1000−2×20)/2；接襕高 JL_H 与衣身相加＝总衣长（默认 825）。接襕缝份：上缘接衣身下摆 10、下缘下摆 20、两端折光 20（O 处不缝合）；衣身下摆仍留 20，缝合时多出的 10 剪掉。",
+   "layer": {
+    "script": "layer/make_guzhi_layer.py",
+    "sizes": [
+     "V1C"
+    ]
+   }
   },
   {
    "id": "minggaojiaoling",
-   "flat": {"from_build": "平铺线稿"},
+   "flat": {
+    "from_build": "平铺线稿"
+   },
    "seam_ledger": [],
    "label": "明制高交领（高交领·默认）",
    "cut": "默认",
@@ -1284,11 +1297,19 @@
     "seam_ledger": []
    },
    "custom": true,
-   "knob_note": "袖根是输入、腕口是派生：改袖根会让腕口跟着直线袖底走（当前算得 131.3，标准图 130）。后片由接袖版（谱系父）的构造直接生成，不再读模板坐标。XUR_H＝续衽 H 点沿上边缘自 P2′ 向中缝的弧长；过 H 作平行原左外缘的直线落到下摆得 H1，HH1 即新的续衽左边缘（0＝退回原外缘版）。"
+   "knob_note": "袖根是输入、腕口是派生：改袖根会让腕口跟着直线袖底走（当前算得 131.3，标准图 130）。后片由接袖版（谱系父）的构造直接生成，不再读模板坐标。XUR_H＝续衽 H 点沿上边缘自 P2′ 向中缝的弧长；过 H 作平行原左外缘的直线落到下摆得 H1，HH1 即新的续衽左边缘（0＝退回原外缘版）。",
+   "layer": {
+    "script": "layer/make_minggaojiaoling_layer.py",
+    "sizes": [
+     "本案"
+    ]
+   }
   },
   {
    "id": "tangyuanling",
-   "flat": {"script": "pattern/step5.py"},
+   "flat": {
+    "script": "pattern/step5.py"
+   },
    "seam_ledger": [],
    "label": "唐圆领（默认·本案）",
    "cut": "默认",
@@ -1377,11 +1398,19 @@
    },
    "product": "四片：领条（三段连续开放长条）／前片原生／前片续衽／后片（半·模板原样）×2；另有平铺预览、领子完整数据、续衽分段积分数据",
    "knob_note": "照 ming-gaojiaoling 的 make 契约；只暴露改动后几何确实联动的四个量，CASE 里的模板只读参数不挂滑杆。",
-   "custom": true
+   "custom": true,
+   "layer": {
+    "script": "layer/make_tangyuanling_layer.py",
+    "sizes": [
+     "本案"
+    ]
+   }
   },
   {
    "id": "zhilingduijin",
-   "flat": {"script": "pattern/flat.py"},
+   "flat": {
+    "script": "pattern/flat.py"
+   },
    "seam_ledger": [],
    "label": "直领对襟（默认·本案）",
    "cut": "默认",
@@ -1454,11 +1483,19 @@
    },
    "product": "三片：领条（全衣一条，长＝2×|PQ|＋开领宽，宽 30）／前片（内边＝弦 P→Q）／后片（模板原样）；另有正面平铺线稿（领条与襟缘平行、宽 30，颈口两三角＋后片梯形）",
    "knob_note": "领条长由 2×|PQ|（前襟边长＝√((NECK_W/2)²+L²)）＋开领宽 现算，不挂旋钮。领条宽默认 30（3cm），可调 20–80；立起高 ≡ 带宽（派生）、后领带顶边由带宽 miter 得出：顶宽＝NECK_W−1.8155×带宽；带宽上限＝(NECK_W/2)/0.9077（开领宽 160 时 88.1，超了会报错）。",
-   "custom": true
+   "custom": true,
+   "layer": {
+    "script": "layer/make_zhilingduijin_layer.py",
+    "sizes": [
+     "本案"
+    ]
+   }
   },
   {
    "id": "shiyanshuling",
-   "flat": {"script": "pattern/flat_only.py"},
+   "flat": {
+    "script": "pattern/flat_only.py"
+   },
    "seam_ledger": [],
    "label": "试验竖领浅交襟（竖领·默认）",
    "cut": "默认",
@@ -1563,7 +1600,13 @@
     "seam_ledger": []
    },
    "custom": true,
-   "knob_note": "旋钮在子程序加载期重算几何（不是画完再挪数）：ARC_R 决定领口弧——r 越小弧越弯、领条越长，下限 120 保证 P₁/P₂ 都在右半圆上；COLLAR_W 是领条成品宽（裁宽 2×）；PLACKET_W 是门襟缘边单层宽（裁片总宽 2×），两者独立；XUR/JY 只动续衽与门襟缘边，J=(−XUR,JY) 必须落在前襟左片内，值域 XUR≤300、0≤JY≤400（默认 135/60）；XUR=0 或 JY=0 时无续衽。另：PLACKET_W 是门襟缘边单层宽（裁片总宽 2×），与领条宽独立。"
+   "knob_note": "旋钮在子程序加载期重算几何（不是画完再挪数）：ARC_R 决定领口弧——r 越小弧越弯、领条越长，下限 120 保证 P₁/P₂ 都在右半圆上；COLLAR_W 是领条成品宽（裁宽 2×）；PLACKET_W 是门襟缘边单层宽（裁片总宽 2×），两者独立；XUR/JY 只动续衽与门襟缘边，J=(−XUR,JY) 必须落在前襟左片内，值域 XUR≤300、0≤JY≤400（默认 135/60）；XUR=0 或 JY=0 时无续衽。另：PLACKET_W 是门襟缘边单层宽（裁片总宽 2×），与领条宽独立。",
+   "layer": {
+    "script": "layer/make_shiyanshuling_layer.py",
+    "sizes": [
+     "本案"
+    ]
+   }
   }
  ]
 }

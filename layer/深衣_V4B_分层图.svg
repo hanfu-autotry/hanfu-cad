@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="3900mm" height="3132mm" viewBox="0 3216 3900 3132">
+<title>深衣 V4B（古制过渡-襦） · 分层图（成衣平铺·净版）</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g id="LAYER_TITLE" font-family="sans-serif">
+  <text x="170" y="3302.0" font-size="58" font-weight="600" fill="#111111">深衣 V4B（古制过渡-襦） · 分层图（成衣平铺 · 净版）</text>
+  <text x="170" y="3348.0" font-size="30" fill="#4a4a4a">古制 · 按襟分层 ｜ 后片（灰）→ 内襟（浅蓝）→ 外襟（浅红）｜ 无续衽 ｜ 领子三档绿（随襟）</text>
+</g>
+
+<g id="LAYER_FILLS" stroke="none">
+  <g id="LAYER_BACK" fill="#c3c2bf">
+    <path d="M 2490.00 5488.00 L 1410.00 5488.00 L 1580.00 4240.00 L 950.00 4240.00 L 950.00 3616.00 L 2950.00 3616.00 L 2950.00 4240.00 L 2320.00 4240.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_COLLAR_BACK" fill="#4f7f5c">
+    <path d="M 1896.40 3586.00 L 2003.60 3586.00 L 1999.75 3616.00 L 1900.25 3616.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_INNER" fill="#acc5df">
+    <path d="M 1950.00 5488.00 L 1410.00 5488.00 L 1580.00 4240.00 L 950.00 4240.00 L 950.00 3616.00 L 1870.00 3616.00 L 1950.00 4240.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_COLLAR_INNER" fill="#93c17d">
+    <path d="M 1950.00 4240.00 L 1870.00 3616.00 L 1896.40 3586.00 L 1900.25 3616.00 L 1980.25 4240.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_OUTER" fill="#e3b8ac">
+    <path d="M 2490.00 5488.00 L 1950.00 5488.00 L 1950.00 4240.00 L 2030.00 3616.00 L 2950.00 3616.00 L 2950.00 4240.00 L 2320.00 4240.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_COLLAR_OUTER" fill="#cfe5b5">
+    <path d="M 1950.00 4240.00 L 2030.00 3616.00 L 2003.60 3586.00 L 1999.75 3616.00 L 1919.75 4240.00 Z" fill-rule="evenodd"/>
+  </g>
+</g>
+<g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none">
+  <path d="M 950.0 3616.0 L 950.0 4240.0 L 2950.0 4240.0"/>
+  <path d="M 2950.0 4240.0 L 2950.0 3616.0"/>
+  <path d="M 950.0 3616.0 L 1870.0 3616.0"/>
+  <path d="M 1920.0 3616.0 L 1980.0 3616.0"/>
+  <path d="M 2030.0 3616.0 L 2950.0 3616.0"/>
+  <path d="M 1450.0 3616.0 L 1450.0 4240.0" stroke-width="1.8" stroke-dasharray="16 10"/>
+  <path d="M 1950.0 3616.0 L 1950.0 4240.0" stroke-width="1.8" stroke-dasharray="16 10"/>
+  <path d="M 2450.0 3616.0 L 2450.0 4240.0" stroke-width="1.8" stroke-dasharray="16 10"/>
+  <path d="M 1580.0 4240.0 L 1410.0 5488.0 L 2490.0 5488.0 L 2320.0 4240.0"/>
+</g>
+<g id="CENTER" stroke="#1a1a1a" fill="none">
+  <path d="M 1870.0 3616.0 L 1950.0 4240.0" stroke-width="3"/>  # 外露襟缘＝V口：实线
+  <path d="M 2030.0 3616.0 L 1950.0 4240.0" stroke-width="3"/>  # 外露襟缘＝V口：实线
+  <path d="M 1899.8 3612.2 L 1979.8 4243.8" stroke-width="1.8" stroke-dasharray="16 10"/>
+  <path d="M 2000.2 3612.2 L 1920.2 4243.8" stroke-width="1.8" stroke-dasharray="16 10"/>
+  <path d="M 1950.0 3616.0 L 1950.0 5488.0" stroke-width="2.2" stroke-dasharray="24 14"/>
+</g>
+<g id="COLLAR" stroke="#1a1a1a" stroke-width="3" fill="none">
+  <path d="M 1870.0 3616.0 L 1899.8 3612.2 L 1896.4 3586.0 Z"/>
+  <path d="M 1870.0 3616.0 L 1896.4 3586.0 L 2003.6 3586.0 L 2030.0 3616.0 Z"/>
+  <path d="M 2030.0 3616.0 L 2000.2 3612.2 L 2003.6 3586.0 Z"/>
+  <path d="M 1870.0 3616.0 L 1896.4 3586.0 L 2003.6 3586.0 L 2030.0 3616.0 Z"/>
+</g>
+<g stroke="#6f6f6f" stroke-width="2" fill="none">
+  <path d="M 950.0 3496.0 L 2950.0 3496.0 M 950.0 3484.0 L 950.0 3508.0 M 2950.0 3484.0 L 2950.0 3508.0"/>
+</g>
+<g font-family="sans-serif" font-size="28" fill="#1a1a1a">
+  <text x="1950.0" y="3480.0" text-anchor="middle">通袖 2000</text>
+  <text x="2990.0" y="3959.2">衣长 624</text>
+  <text x="2990.0" y="4864.0">裳 1248</text>
+  <text x="920.0" y="4250.0" text-anchor="end">腰宽 740</text>
+  <text x="920.0" y="5482.0" text-anchor="end">摆宽 1080</text>
+</g>
+<g font-family="sans-serif">
+  <text x="150.0" y="5596.0" font-size="52" font-weight="600" fill="#1a1a1a">③ 平铺：直领交襟 · 上衣连袖 + 下裳</text>
+  <text x="150.0" y="5646.0" font-size="30" fill="#6f6f6f">袖带高 624（＝衣长）｜裳高 1248｜腰线即衣身接缝｜前中 | 领条 30 | 后片 100（后中缝居中）| 领条 30 | 弦止于腰线中点 O｜裳前中缝＝衣身前中缝（只不缝合）｜裳本体 6 幅 × 1248｜领条宽＝立起高＝30</text>
+</g>
+
+<g id="LAYER_NAMES" font-family="sans-serif" font-weight="600" paint-order="stroke" stroke="#ffffff" stroke-width="9" stroke-linejoin="round">
+  <text x="1722.5" y="4884.0" font-size="58" text-anchor="middle" fill="#154b86">内襟</text>
+  <text x="2177.5" y="4884.0" font-size="58" text-anchor="middle" fill="#8c2c22">外襟</text>
+</g>
+<g id="LAYER_LEGEND" font-family="sans-serif" font-size="30" fill="#111111">
+  <rect x="170.0" y="5736.0" width="52" height="32" fill="#c3c2bf" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="5763.0">后片　最底（灰）· 被前襟盖住，只在开口露出</text>
+  <rect x="170.0" y="5788.0" width="52" height="32" fill="#4f7f5c" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="5815.0">后领梯形　最深绿 · 随后片放最底</text>
+  <rect x="170.0" y="5840.0" width="52" height="32" fill="#acc5df" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="5867.0">内襟原生　浅蓝 · 左前片（含同侧下裳 / 接襕）</text>
+  <rect x="170.0" y="5892.0" width="52" height="32" fill="#93c17d" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="5919.0">内襟领带　较深绿 · 随内襟（被外襟压）</text>
+  <rect x="170.0" y="5944.0" width="52" height="32" fill="#e3b8ac" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="5971.0">外襟原生　浅红 · 右前片（含同侧下裳 / 接襕）</text>
+  <rect x="170.0" y="5996.0" width="52" height="32" fill="#cfe5b5" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="6023.0">外襟领带　浅绿 · 随外襟（压内襟）</text>
+</g>
+<g id="LAYER_NOTES" font-family="sans-serif" font-size="30" fill="#111111">
+  <text x="170" y="6078.0">层序（下→上）：后片 → 后领梯形 → 内襟原生 → 内襟领带 → 外襟原生 → 外襟领带；上层盖住下层。</text>
+  <text x="170" y="6128.0">续衽：本版型无续衽层。</text>
+  <text x="170" y="6178.0">领子：不算全局一层，按依附的襟走——外襟领带浅绿（随外襟，压内襟），内襟领带较深绿（随内襟，被压），后领梯形最深绿（随后片，放最底）；共三档绿。</text>
+  <text x="170" y="6228.0">色块只做分层标注，不另裁片；轮廓 / 领条 / 开口线沿用 build 的成衣平铺（净版）线稿。</text>
+  <text x="170" y="6278.0">穿法：平铺对襟、交襟闭合；本项目无系带纽扣。（2026-12-19 暂行 V2 副本口径；旧 V4B 交领原句作废）</text>
+</g>
+</svg>

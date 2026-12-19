@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-窄袖深衣 V4（含 V4B 变体 arc_po）· 裁片与平铺（2026-11-18 从 V3 分出；V4B 2026-11-22 重置：左片＝右片镜像 + 古制通用上领；**续衽＝三角 O-H-F / O-H′-F′，左右各一片**，沿斜襟缘 F→O 拼上前片）
+窄袖深衣 V4（含 V4B 变体 arc_po）· 裁片与平铺（2026-11-18 从 V3 分出；V4B 2026-11-22 重置：左片＝右片镜像 + 古制通用上领；**续衽＝三角 O-H-P′ / O-H′-P，左右各一片**，沿斜襟缘 P′→O 拼上前片）
 ────────────────────────────────────────────────────────────────
 依据：深衣三步图 / 剪裁与平铺图（原图 02-深衣_古制/，未入库）
       孙韬《拒绝碰瓷，一篇文章说清楚西周矩领》"窄袖深衣的腰线，实为高腰甚至齐胸位置"
@@ -10,7 +10,7 @@
   · 前中直接剪开两道（间距 160，不折）
   · 领条两套，按 NECK_MODE 选：
       ec（V4）    ＝ 新领口 PP′D′D ＋ 领条统一算法（E-C 45° 交叉，见「一步一画」注释块）
-      arc_po（V4B）＝ 古制平行领条（collar.py）：宽＝领宽，立起高 ≡ 带宽，沿上领路线 H→F→P′
+arc_po（V4B）＝ 古制平行领条（collar.py）：宽＝领宽，立起高 ≡ 带宽，沿上领路线 H→P′ 直连
   · 腰线（衣身接缝）= 上衣段下边 = 裳段上边
 
 ★ V3 的两个旋钮（仍可调，但版型已是 V3 自己的一套）：
@@ -22,7 +22,7 @@
 像素反测（1 幅 = 87.75 px 剪裁图 / 84 px 平铺 → 5.698 / 5.952 mm/px）
   段高 218.5 px → 1248 ｜ 衣长 109 px → 624 ｜ 裳高 215 px → 1248
   剪开间距 27 px → 160 ｜ 腰宽 125 px → 744 ｜ 摆宽 181 px → 1077
-  腋点 ±68 px → ±388 ≈ ±372（= 腰宽/2）
+  半腰宽 ±68 px → ±388 ≈ ±372（= 腰宽/2 → WAIST_HALF 370）
 坐标系：x 右为正、y 上为正，原点 = 布片下边中点
 """
 import os, json, math
@@ -42,10 +42,7 @@ _DEF = dict(
     LL_W=30.0,          # ★领宽（旋钮）：领条全路线统一带宽（含中缝两边），暂 3cm
     NECK_MODE="ec",     # ★领口形态：ec=矩领（EC 交叉版）｜arc_po=V4B（左片＝右片镜像，襟缘斜线 P→O / P′→O）
     # 派生：NECK_H ≡ COLLAR_W；后领带顶半宽 = SLIT_HALF − COLLAR_W；压边可见 = COLLAR_W
-    ARMPIT=370.0,       # 躯干衣身边缘到中线的距离（钩形记号竖段；高分辨率图量得 ±368；**与裳无关**）
-    ARMPIT_H=200.0,     # V2 时腋点距腰线高度（剪裁图量 195，平铺量 205）；V3 按 L_BODY 比例缩
-    HOOK_OUT=60.0,      # 钩形记号：竖线在腰线上再向外弯出的水平量（量得 56~88）
-    HOOK_H=70.0,        # V2 时弯折段高度（量得 68）；V3 按 L_BODY 比例缩
+    WAIST_HALF=370.0,   # 裳腰半宽（平铺正面轮廓；高分辨率图量得 ±368）
     N_SHANG=4,          # 裳幅数（左右折：4 幅＝一条带，与上衣同宽）
     HEM_HALF=540.0,     # 摆半宽（裳正面轮廓，≈ 半周长 2000/2 再收）
 )
@@ -59,15 +56,9 @@ SLIT_HALF = NECK_W / 2.0            # 前中开口半宽
 COLLAR_W = P["COLLAR_W"]                       # 30 领宽
 NECK_H = COLLAR_W                              # 立起高 ≡ 带宽
 
-ARMPIT = P["ARMPIT"]
+WAIST_HALF = P["WAIST_HALF"]
 HEM_HALF_ASK = P["HEM_HALF"]        # 标准衣长下的摆半宽（只用来定斜率，不再直接当输出）
-HOOK_OUT = P["HOOK_OUT"]
 L_BODY = P["L_BODY"]                    # 衣长 = 袖肥 = 袖口
-
-# 腋下记号的竖向尺寸随衣长等比缩（原图是 624 衣长下量的）
-_K = L_BODY / 624.0
-ARMPIT_H = P["ARMPIT_H"] * _K
-HOOK_H = P["HOOK_H"] * _K
 
 HALF_S = FAB_W * N_PANEL / 2.0          # 1000（中段＝上衣，4 幅）
 HALF_SH = FAB_W * N_SHANG / 2.0         # 1000（裳段 4 幅，与上衣同宽）
@@ -77,13 +68,13 @@ SHANG_H = P["GARMENT_L"] - L_BODY       # 裳高 = 成衣总长 − 衣长
 # ★平行 x 轴截取裳（2026-11-18 用户定）：裳侧边斜率固定，改衣长＝沿平行 x 轴截线截取，
 #   摆宽按同一斜率派生 → 斜率不随衣长变。标准（L_BODY=195, GARMENT_L=770）下摆宽夹到
 #   FAB_W=500、斜率 130/575≈0.226087，与旧图一致。
-_HEM_SLOPE = (min(_DEF["HEM_HALF"], _DEF["FAB_W"]) - ARMPIT) / (_DEF["GARMENT_L"] - _DEF["L_BODY"])
+_HEM_SLOPE = (min(_DEF["HEM_HALF"], _DEF["FAB_W"]) - WAIST_HALF) / (_DEF["GARMENT_L"] - _DEF["L_BODY"])
 # 截线受「摆半宽 ≤ 布幅」约束：衣长再长也不能让摆超出 1 幅；到顶就截在物理上限处
-_MAX_SHANG_H = (FAB_W - ARMPIT) / _HEM_SLOPE
+_MAX_SHANG_H = (FAB_W - WAIST_HALF) / _HEM_SLOPE
 HEM_CLIP = SHANG_H > _MAX_SHANG_H
 if HEM_CLIP:
     SHANG_H = _MAX_SHANG_H
-HEM_HALF = ARMPIT + _HEM_SLOPE * SHANG_H
+HEM_HALF = WAIST_HALF + _HEM_SLOPE * SHANG_H
 CLOTH_H = SEG_MID + SHANG_H             # 布片高 = 上衣段 + 裳段（两段，同宽 4 幅，无台阶）
 Y_WAIST = SHANG_H                       # 裳上边 = 腰线（衣裳接缝）
 Y_FOLD = SHANG_H + L_BODY               # 上衣段正中 = 对折线 = 肩线
@@ -148,16 +139,14 @@ if _NECK == "arc_po":
     N_X, N_Y = _CG["nx"], _CG["ny"]        # 指向领口内侧的单位法向（右襟；左襟取负）
     NTH = _CG["top_half"]                  # 后领条顶半宽（miter 解出）
     _LS_W = COLLAR_W                       # 领条带宽＝领宽＝立起高
-    # ── 第⑤步（2026-11-22 用户定）：上领路线 H→F→P′；三角形 O-H-F ＝ 续衽 ──────────
-    #   H＝下摆上的自由点（旋钮 H_X）；F＝右片边缘(弦 P′O)上与**腋点**同高的点；
-    #   腋点＝腋下记号竖线上端 (ARMPIT, Y_WAIST + ARMPIT_H)。
-    #   上领路线（右片）＝ H → F → P′，内襟同样镜像；三条线围出的三角形 O-H-F 为续衽。
+    # ── 第⑤步（2026-11-22 用户定；2026-12-18 改直连）：上领路线 H→P′；三角形 O-H-P′ ＝ 续衽 ──
+    #   H＝下摆上的自由点（旋钮 H_X）；P′＝右片颈侧点 (SLIT_HALF, Y_FOLD)。
+    #   上领路线（右片）＝ H → P′ 直连，内襟同样镜像；三条线围出的三角形 O-H-P′ 为续衽。
     _H_X = float(P.get("H_X", -270.0))
     _H_PT = (_H_X, _O_PT[1])                                       # H＝(H_X, 下摆)
-    _ARM_PT = (ARMPIT, Y_WAIST + ARMPIT_H)                          # 右腋点
-    _uF = (_ARM_PT[1] - _O_PT[1]) / (Y_FOLD - _O_PT[1])
-    _F_PT = (_O_PT[0] + _uF * (SLIT_HALF - _O_PT[0]), _ARM_PT[1])   # F＝弦上与腋点同高处
-    _ROUTE_R = [_H_PT, _F_PT, (SLIT_HALF, Y_FOLD)]                  # 上领路线 H→F→P′
+    _P_R_PT = (SLIT_HALF, Y_FOLD)                                  # P′＝颈侧点（右片）
+    _P_L_PT = (-SLIT_HALF, Y_FOLD)                                 # P＝颈侧点（左片，镜像）
+    _ROUTE_R = [_H_PT, _P_R_PT]                                    # 上领路线 H→P′（直连）
 
     def _offset_route(pts, w):
         """折线按「行进方向左侧」内让 w，拐点用斜接。返回偏移后的点列（含两端）。"""
@@ -177,24 +166,23 @@ if _NECK == "arc_po":
                 res.append(p2)
             else:
                 t = ((p2[0] - p1[0]) * u2[1] - (p2[1] - p1[1]) * u2[0]) / den
-                res.append((p1[0] + t * u1[0], p1[1] + t * u1[1]))    # F 处斜接点
+            res.append((p1[0] + t * u1[0], p1[1] + t * u1[1]))    # 拐点斜接
         res.append((pts[-1][0] - segs[-1][1] * w, pts[-1][1] + segs[-1][0] * w))
         return res
     _INNER_R = _offset_route(_ROUTE_R, _LS_W)      # 领条内缘（右片）
     _INNER_L = _mir(_INNER_R)                      # 内襟镜像
-    #   ★内外襟完全对称：H/F 与续衽三角形都镜像一份（H′、F′）
+    #   ★内外襟完全对称：H 与续衽三角形都镜像一份（H′、P）
     _H_M_PT = (-_H_PT[0], _H_PT[1])                 # H′（内襟）
-    _F_M_PT = (-_F_PT[0], _F_PT[1])                 # F′（内襟）
     _XUR_FILL = "#f6e9de"                           # 续衽填充（ORANGE 13% 叠白预混合；studio 解析器不认 fill-opacity）
-    _XUR_R = [_O_PT, _H_PT, _F_PT]                  # 续衽（外襟·右）
-    _XUR_L = [_O_PT, _H_M_PT, _F_M_PT]              # 续衽（内襟·左，镜像）
-    # 领条长 = 2×(|HF| + |FP′|) + 后领宽 2a（沿上领路线量，不再用整条弦）
-    _LEAD_LEN = 2 * (math.dist(_H_PT, _F_PT) + math.dist(_F_PT, (SLIT_HALF, Y_FOLD))) + 2 * SLIT_HALF
-    _LEAD_NOTCH = [math.dist(_H_PT, _F_PT), math.dist(_H_PT, _F_PT) + math.dist(_F_PT, (SLIT_HALF, Y_FOLD))]
-    print("[古制上领] arc_po：开领宽=%.0f 带宽=%.0f 顶半宽=%.1f H=(%.0f,%.0f) F=(%.1f,%.1f) "
-          "内缘斜接=(%.1f,%.1f)" %
-          (2 * SLIT_HALF, _LS_W, NTH, _H_PT[0], _H_PT[1], _F_PT[0], _F_PT[1],
-           _INNER_R[1][0], _INNER_R[1][1]), file=sys.stderr)
+    _XUR_R = [_O_PT, _H_PT, _P_R_PT]                # 续衽（外襟·右）三角形 O-H-P′
+    _XUR_L = [_O_PT, _H_M_PT, _P_L_PT]              # 续衽（内襟·左，镜像）
+    # 领条长 = 2×|HP′| + 后领宽 2a（沿上领路线直连量）
+    _LEAD_LEN = 2 * math.dist(_H_PT, _P_R_PT) + 2 * SLIT_HALF
+    _LEAD_NOTCH = [math.dist(_H_PT, _P_R_PT)]
+    print("[古制上领] arc_po：开领宽=%.0f 带宽=%.0f 顶半宽=%.1f H=(%.0f,%.0f) P′=(%.1f,%.1f) "
+          "内缘=(%.1f,%.1f)→(%.1f,%.1f)" %
+          (2 * SLIT_HALF, _LS_W, NTH, _H_PT[0], _H_PT[1], _P_R_PT[0], _P_R_PT[1],
+           _INNER_R[0][0], _INNER_R[0][1], _INNER_R[-1][0], _INNER_R[-1][1]), file=sys.stderr)
 
 if _NECK != "arc_po":
     _LEAD_LEN = COLLAR_L                           # 矩领：仍用 collar.py 的领条长
@@ -311,8 +299,8 @@ if _NECK == "arc_po":
     _lx, _ly = 1980.0, 96.0
     _legend = ((RED, None, "红线＝开领/襟缘（弦 P→O、P′→O）"),
                (GREEN, "18 12", "绿虚线＝领条内缘（沿上领路线内让一个领宽）"),
-               (ORANGE, None, "橙＝续衽三角 O-H-F 与 O-H′-F′"),
-               (PURPLE, None, "紫＝H/H′（下摆自由点）、F/F′（与腋点同高）"),
+               (ORANGE, None, "橙＝续衽三角 O-H-P′ 与 O-H′-P"),
+               (PURPLE, None, "紫＝H/H′（下摆自由点）"),
                (BLACK, None, "黑＝布片轮廓 / 颈口三角＋后片梯形"))
     for _i, (_c, _d, _t) in enumerate(_legend):
         _yy = _ly + _i * 34
@@ -419,7 +407,7 @@ def _poly_main(pts, fill_op=None):
     if fill_op is not None:
         s.append('<polygon points="%s" fill="%s" fill-opacity="%.2f" stroke="none"/>' % (_ps, GREEN, fill_op))
     else:
-        s.append('<polygon points="%s" fill="none" stroke="%s" stroke-width="2.2"/>' % (_ps, GREEN))
+        s.append('<polygon points="%s" fill="none" stroke="%s" stroke-width="2.2"/>' % (_ps, BLACK))
 def _line_main(a, b, dash=False, w=2.2):
     s.append('  <path d="M %.1f %.1f L %.1f %.1f"%s stroke="%s" stroke-width="%.1f" fill="none"/>' % (
         X(a[0]), Y(a[1]), X(b[0]), Y(b[1]),
@@ -445,12 +433,12 @@ if _NECK == "arc_po":
     # ── 古制通用上领（主图·折布）：领条内缘 = 与襟缘平行的等宽带外沿 ──────────────
     #   照 V3 同款画法（build_v3.py::LAPELFOLD）：内缘＝襟缘点 + 带宽·法向；颈侧点向下
     #   130 的短竖线接到内缘起点（＝领条在颈口折转的那条边，平铺图里展开成三角/梯形）。
-    #   ★续衽＝三角 O-H-F（外襟）/ O-H′-F′（内襟镜像），左右各一片（见第⑤步）；
+#   ★续衽＝三角 O-H-P′（外襟）/ O-H′-P（内襟镜像），左右各一片（见第⑤步）；
     s.append('<g id="LAPELFOLD" stroke="%s" stroke-width="2.6" fill="none" stroke-dasharray="18 12">' % GREEN)
     for _inr, _sx in ((_INNER_R, 1), (_INNER_L, -1)):
         s.append('  <path d="%s"/>' % " ".join(
             "%s %.1f %.1f" % ("M" if _i == 0 else "L", X(_q[0]), Y(_q[1]))
-            for _i, _q in enumerate(_inr)))                     # 内缘＝上领路线 H→F→P′ 的内让折线
+            for _i, _q in enumerate(_inr)))                     # 内缘＝上领路线 H→P′ 的内让折线
         s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
             X(_sx * SLIT_HALF), Y(Y_FOLD - 130), X(_inr[-1][0]), Y(_inr[-1][1])))
     s.append('</g>')
@@ -502,16 +490,14 @@ if _NECK == "ec":
 _xmark(X(_O_PT[0]), Y(_O_PT[1]), BLUE, 14)           # O＝弦下端（下摆中点）
 if _NECK == "arc_po":
     _xmark(X(_H_PT[0]), Y(_H_PT[1]), PURPLE, 14)     # H＝下摆上的自由点（旋钮 H_X）
-    _xmark(X(_F_PT[0]), Y(_F_PT[1]), PURPLE, 14)     # F＝弦上与腋点同高处（分段点）
     _xmark(X(_H_M_PT[0]), Y(_H_M_PT[1]), PURPLE, 14)  # H′（内襟镜像）
-    _xmark(X(_F_M_PT[0]), Y(_F_M_PT[1]), PURPLE, 14)  # F′（内襟镜像）
-    # 直连 H—F（外襟）与 H′—F′（内襟）
-    s.append('<g id="HF_LINE" stroke="%s" stroke-width="2.4" fill="none">' % PURPLE)
-    for _a, _b in ((_H_PT, _F_PT), (_H_M_PT, _F_M_PT)):
+    # 直连 H—P′（外襟）与 H′—P（内襟）
+    s.append('<g id="HP_LINE" stroke="%s" stroke-width="2.4" fill="none">' % PURPLE)
+    for _a, _b in ((_H_PT, _P_R_PT), (_H_M_PT, _P_L_PT)):
         s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
             X(_a[0]), Y(_a[1]), X(_b[0]), Y(_b[1])))
     s.append('</g>')
-    # 续衽＝三角形 O-H-F（外襟）与 O-H′-F′（内襟镜像），淡橙填充＋橙实线
+    # 续衽＝三角形 O-H-P′（外襟）与 O-H′-P（内襟镜像），淡橙填充＋橙实线
     s.append('<g id="XURAN">')
     for _tri in (_XUR_L, _XUR_R):                                # 先内襟后外襟（外襟压上）
         _p = "M %.1f %.1f L %.1f %.1f L %.1f %.1f Z" % (
@@ -533,38 +519,6 @@ if _NECK == "arc_po":
         X(_H_PT[0]) + 14, Y(_H_PT[1]) - 20, PURPLE))
     s.append('  <text x="%.1f" y="%.1f" fill="%s">H′</text>' % (
         X(_H_M_PT[0]) - 46, Y(_H_M_PT[1]) - 20, PURPLE))
-    s.append('  <text x="%.1f" y="%.1f" fill="%s">F</text>' % (
-        X(_F_PT[0]) + 24, Y(_F_PT[1]) + 8, PURPLE))
-    s.append('  <text x="%.1f" y="%.1f" fill="%s">F′</text>' % (
-        X(_F_M_PT[0]) - 52, Y(_F_M_PT[1]) + 8, PURPLE))
-s.append('</g>')
-
-# ── 腋下：垂线（躯干衣身边缘）＋ 在腰线上向外弯出的转向（袖底缝）──────────
-#   垂线：自腰线竖直向上 ARMPIT_H 到腋点。弯：自垂线下段向外弯 HOOK_OUT 落到腰线上。
-#   两条线在腋点（腰线上那个转向点）共顶点 → 不加缝合＝袖到衣身全敞口（侧视倒 U），
-#   加了＝侧视闭成 0。腰线上没有别的横线。
-def armpit_hook(sx, y_w, d, draw):
-    """y_w＝腰线的布面坐标；d=+1 腋点在该腰线上方（前片），-1 下方（后片）"""
-    y0 = Y(y_w)                                   # 腰线（画布 y）
-    yv = Y(y_w + d * ARMPIT_H)                    # 腋点（垂线另一端）
-    yb = Y(y_w + d * HOOK_H)                      # 转向的起点
-    xf, xa = X(sx * (ARMPIT + HOOK_OUT)), X(sx * ARMPIT)   # 脚 / 垂线
-    # ① 垂线（实线，自腰线到腋点）
-    draw.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (xa, y0, xa, yv))
-    # ② 转向：自垂线下段向外弯，落到腰线上
-    draw.append('  <path d="M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f"/>' % (
-        xa, yb, xa, yb + 0.45 * (y0 - yb), xa + 0.55 * (xf - xa), y0, xf, y0))
-s.append('<g id="ARMPIT" stroke="%s" stroke-width="3" fill="none">' % GREEN)
-for sx in (-1, 1):
-    armpit_hook(sx, Y_SEG1, +1, s)
-    armpit_hook(sx, Y_SEG2, -1, s)
-s.append('</g>')
-# 袖底缝（腰线上 ±(ARMPIT+HOOK_OUT) 以外到袖口，前后片缝合；与腋点同顶点）
-s.append('<g id="SLEEVESEAM" stroke="%s" stroke-width="4" fill="none" opacity="0.8">' % GREEN)
-for yy in (Y_SEG1, Y_SEG2):
-    for sx in (-1, 1):
-        s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
-            X(sx * (ARMPIT + HOOK_OUT)), Y(yy), X(sx * HALF_S), Y(yy)))
 s.append('</g>')
 
 # ── 经向布纹（每幅一个，只在中段里画）────────────────────────────
@@ -594,11 +548,11 @@ s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (FX(SLIT_HALF), FY(0), FX(HAL
 # 拼幅缝
 for k in range(1, N_PANEL):
     xx = -HALF_S + FAB_W * k
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8"/>' % (FX(xx), FY(0), FX(xx), FY(L_BODY)))
-# 裳（正面轮廓）：腰 ±ARMPIT → 摆 ±HEM_HALF
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="16 10"/>' % (FX(xx), FY(0), FX(xx), FY(L_BODY)))
+# 裳（正面轮廓）：腰 ±WAIST_HALF → 摆 ±HEM_HALF
 s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f"/>' % (
-    FX(-ARMPIT), FY(L_BODY), FX(-HEM_HALF), FY(L_BODY + SHANG_H),
-    FX(HEM_HALF), FY(L_BODY + SHANG_H), FX(ARMPIT), FY(L_BODY)))
+    FX(-WAIST_HALF), FY(L_BODY), FX(-HEM_HALF), FY(L_BODY + SHANG_H),
+    FX(HEM_HALF), FY(L_BODY + SHANG_H), FX(WAIST_HALF), FY(L_BODY)))
 s.append('</g>')
 
 # ── 平铺前中（同步③统一算法）：新领口 PP′D′D ＋ 领条线稿 ─────────────────
@@ -606,7 +560,7 @@ s.append('</g>')
 #   领条（含中缝两段）由统一算法 _BANDS 在下方以线稿画出（无填充，虚实线表遮挡）。
 #   旧画法（襟缘斜弦贯通到摆＋平行领条内缘＋颈口三角/梯形）已随主图一并移除。
 _D0 = Y_FOLD - DY                                 # 领口深（肩线→DD′）
-s.append('<g id="NECK_FLAT" stroke="%s" stroke-width="3.6" fill="none">' % RED)
+s.append('<g id="NECK_FLAT" stroke="%s" stroke-width="%s" fill="none"%s>' % (BLACK if _NECK == "ec" else RED, "2.6" if _NECK == "ec" else "3.6", ' stroke-dasharray="16 10"' if _NECK == "ec" else ''))  # V4 ec：黑虚线内部领口边；arc_po旧样保留
 if _NECK == "ec":
     for sx in (-1, 1):                            # 领口两侧边 P→D / P′→D′
         s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
@@ -622,7 +576,7 @@ else:
 s.append('</g>')
 s.append('<g id="CENTER" stroke="%s" fill="none">' % BLACK)
 if _NECK == "ec":
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3.6"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="2.6" stroke-dasharray="16 10"/>' % (
         FX(-DX), FY(_D0), FX(DX), FY(_D0)))        # DD′（领口封口线，仅矩领）
 s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="26 14"/>' % (
     FX(0), FY(0), FX(0), FY(L_BODY + SHANG_H)))    # 中缝（虚线，保留）
@@ -635,7 +589,7 @@ def _poly_flat(pts):
 def _line_flat(a, b, dash=False, w=2.2):
     s.append('  <path d="M %.1f %.1f L %.1f %.1f"%s stroke="%s" stroke-width="%.1f" fill="none"/>' % (
         FX(a[0]), FY(Y_FOLD - a[1]), FX(b[0]), FY(Y_FOLD - b[1]),
-        ' stroke-dasharray="14 10"' if dash else '', GREEN, w))
+        ' stroke-dasharray="14 10"' if dash else '', BLACK, w))
 if _NECK == "ec":                              # 矩领（EC 交叉版）才画领条线稿
     s.append('<g id="COLLAR_BAND_FLAT" fill="none">')
     for _bd in _BANDS:
@@ -662,7 +616,7 @@ if _NECK == "arc_po":
         s.append('  <path d="%s"/>' % " ".join(
             "%s %.1f %.1f" % ("M" if _i == 0 else "L", *_fd(_q)) for _i, _q in enumerate(_inr)))
     s.append('</g>')
-    # 续衽三角形（平铺）：内襟 O-H′-F′ 与外襟 O-H-F 各一份，淡橙＋橙线
+# 续衽三角形（平铺）：内襟 O-H′-P 与外襟 O-H-P′ 各一份，淡橙＋橙线
     s.append('<g id="XURAN_FLAT">')
     for _tri in (_XUR_L, _XUR_R):
         _XURF = "M %.1f %.1f L %.1f %.1f L %.1f %.1f Z" % (
@@ -683,41 +637,25 @@ if _NECK == "arc_po":
         FX(-SLIT_HALF), FY(0), FX(-NTH), FY(-NECK_H), FX(NTH), FY(-NECK_H), FX(SLIT_HALF), FY(0)))
     s.append('</g>')
 
-    # ③ H、F 两点（第④步按参考图量角确立；平铺同标）
-    s.append('<g id="HF_FLAT" stroke="%s" stroke-width="2.8" fill="none">' % PURPLE)
-    for _p in (_H_PT, _F_PT, _H_M_PT, _F_M_PT):
+    # ③ H、H′ 两点（第④步按参考图量角确立；平铺同标）
+    s.append('<g id="HH_FLAT" stroke="%s" stroke-width="2.8" fill="none">' % PURPLE)
+    for _p in (_H_PT, _H_M_PT):
         _cx, _cy = FX(_p[0]), FY(Y_FOLD - _p[1])
         s.append('  <path d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"/>'
                  '<circle cx="%.1f" cy="%.1f" r="4" fill="%s"/>' % (
                      _cx - 12, _cy - 12, _cx + 12, _cy + 12, _cx - 12, _cy + 12, _cx + 12, _cy - 12,
                      _cx, _cy, PURPLE))
     s.append('</g>')
-    s.append('<g id="HF_LINE_FLAT" stroke="%s" stroke-width="2.4" fill="none">' % PURPLE)
-    for _a, _b in ((_H_PT, _F_PT), (_H_M_PT, _F_M_PT)):
+    s.append('<g id="HP_LINE_FLAT" stroke="%s" stroke-width="2.4" fill="none">' % PURPLE)
+    for _a, _b in ((_H_PT, _P_R_PT), (_H_M_PT, _P_L_PT)):
         s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
             FX(_a[0]), FY(Y_FOLD - _a[1]), FX(_b[0]), FY(Y_FOLD - _b[1])))
     s.append('</g>')
     s.append('<g font-family="sans-serif" font-size="28" font-weight="600" fill="%s">' % PURPLE)
     s.append('  <text x="%.1f" y="%.1f">H</text>' % (FX(_H_PT[0]) + 14, FY(Y_FOLD - _H_PT[1]) - 16))
     s.append('  <text x="%.1f" y="%.1f">H′</text>' % (FX(_H_M_PT[0]) - 46, FY(Y_FOLD - _H_M_PT[1]) - 16))
-    s.append('  <text x="%.1f" y="%.1f">F</text>' % (FX(_F_PT[0]) + 20, FY(Y_FOLD - _F_PT[1]) + 10))
-    s.append('  <text x="%.1f" y="%.1f">F′</text>' % (FX(_F_M_PT[0]) - 52, FY(Y_FOLD - _F_M_PT[1]) + 10))
     s.append('</g>')
 
-
-# 腋下（平铺）：垂线（躯干衣身边缘，自腰线竖直向上 ARMPIT_H）＋ 转向（自垂线下段
-# 向外弯出 HOOK_OUT 落到腰线上，接袖底缝）。两条线在腋点共顶点；腰线上不再画别的横线。
-s.append('<g id="ARMPIT_FLAT" stroke="%s" stroke-width="3" fill="none">' % GREEN)
-for sx in (-1, 1):
-    y0 = FY(L_BODY)
-    yv = FY(L_BODY - ARMPIT_H)
-    yb = FY(L_BODY - HOOK_H)
-    xf, xa = FX(sx * (ARMPIT + HOOK_OUT)), FX(sx * ARMPIT)
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (xa, y0, xa, yv))
-    s.append('  <path d="M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f"/>' % (
-        xa, yb, xa, yb + 0.45 * (y0 - yb), xa + 0.55 * (xf - xa), y0, xf, y0))
-s.append('</g>')
-# 注：平铺腰线上不另涂色 —— 袖底缝就是那条腰线本身（原图也只画这一条）。
 
 # （尺寸标注数字与平铺标题文字移除；版型几何线保留）
 _CLIP_NOTE = "｜⚠裳高已截到布幅上限（衣长按可容纳范围输出）" if HEM_CLIP else ""
@@ -727,7 +665,7 @@ s.append('<g id="CUT" stroke="%s" stroke-width="3" fill="none">' % BLACK)
 s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (
     MARGIN, COLLAR_OY, MARGIN + _LEAD_LEN, COLLAR_OY,
     MARGIN + _LEAD_LEN, COLLAR_OY + COLLAR_W, MARGIN, COLLAR_OY + COLLAR_W))
-if _NECK == "arc_po":                            # 刀口（仅 V4B：F 处与 P′/P 处，上下各一组）
+if _NECK == "arc_po":                            # 刀口（仅 V4B：P′/P 处，上下各一组）
     for _nx in _LEAD_NOTCH + [_LEAD_LEN - _nx for _nx in _LEAD_NOTCH]:
         s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
             MARGIN + _nx, COLLAR_OY + 18, MARGIN + _nx, COLLAR_OY + COLLAR_W - 18))
@@ -736,8 +674,7 @@ s.append('</g>')
 
 # ── 图内文字（小节标题＋关键尺寸；仅 arc_po，保 ec 输出不变）───────────────
 if _NECK == "arc_po":
-    _HF_L = math.dist(_H_PT, _F_PT)
-    _FP_L = math.dist(_F_PT, (SLIT_HALF, Y_FOLD))
+    _HP_L = math.dist(_H_PT, _P_R_PT)
     # ① 折布图
     _txt(MARGIN, MAIN_OY - 26,
          "① 折布图：4 幅 ×（上衣段 %.0f 水平对折 ＋ 裳段 %.0f）" % (2 * L_BODY, SHANG_H), 30, BLACK, "600")
@@ -747,20 +684,20 @@ if _NECK == "arc_po":
     _txt(_rx, Y(0) + 10, "摆（下摆）", 24, "#3a3a3a")
     # ③ 平铺
     _txt(MARGIN, FTOP - 26,
-         "③ 平铺（正面）：P/P′ 颈侧点｜O 下摆中点｜H/H′ 续衽下角｜F/F′ 领条分界（与腋点同高）", 30, BLACK, "600")
+         "③ 平铺（正面）：P/P′ 颈侧点｜O 下摆中点｜H/H′ 续衽下角", 30, BLACK, "600")
     _txt(MAIN_OX + HEM_HALF + 60, FTOP + FLAT_H + 40, "下摆", 24, "#3a3a3a")
     _ny = FTOP + FLAT_H * 0.30
-    _nx = MAIN_OX + ARMPIT + 120
+    _nx = MAIN_OX + WAIST_HALF + 120
     _txt(_nx, _ny, "续衽（左右各一片）：", 24, ORANGE, "600")
-    _txt(_nx, _ny + 32, "OH %.0f｜OF %.1f｜HF %.1f" % (
-        abs(_H_PT[0] - _O_PT[0]), math.dist(_O_PT, _F_PT), _HF_L), 24, ORANGE)
-    _txt(_nx, _ny + 64, "上领路线 H→F→P′（内襟 H′→F′→P 镜像）", 22, "#4a4a4a")
-    _txt(_nx, _ny + 94, "开领宽 %.0f｜领宽 %.0f｜F 高 %.0f" % (NECK_W, COLLAR_W, _F_PT[1]), 22, "#4a4a4a")
+    _txt(_nx, _ny + 32, "OH %.0f｜OP′ %.1f｜HP′ %.1f" % (
+        abs(_H_PT[0] - _O_PT[0]), math.dist(_O_PT, _P_R_PT), _HP_L), 24, ORANGE)
+    _txt(_nx, _ny + 64, "上领路线 H→P′（内襟 H′→P 镜像）", 22, "#4a4a4a")
+    _txt(_nx, _ny + 94, "开领宽 %.0f｜领宽 %.0f" % (NECK_W, COLLAR_W), 22, "#4a4a4a")
     # ④ 领条裁片
     _txt(MARGIN, COLLAR_OY - 26,
          "④ 领条裁片 ×1：长 %.1f × 宽 %.0f（按上领路线展开）" % (_LEAD_LEN, COLLAR_W), 30, BLACK, "600")
     _txt(MARGIN, COLLAR_OY + COLLAR_W + 42,
-         "刀口：距左端 %.1f（F）与 %.1f（P′）；右端对称（F′、P）" % (_HF_L, _HF_L + _FP_L), 24, "#4a4a4a")
+         "刀口：距左端 %.1f（P′）；右端对称（P）" % _HP_L, 24, "#4a4a4a")
 
 # ── 100mm 标尺 ────────────────────────────────────────────────────
 # （标尺文字移除，保留标尺刻度线）
@@ -790,13 +727,12 @@ json.dump({
     "resolved": {"S": S, "HALF_S": HALF_S, "CLOTH_H": CLOTH_H,
                  "SEG_MID": SEG_MID, "SEG_OUT": SHANG_H, "Y_WAIST": Y_WAIST, "GARMENT_L": L_BODY + SHANG_H,
                  "Y_SEG1": Y_SEG1, "Y_FOLD": Y_FOLD, "Y_SEG2": Y_SEG2,
-                 "L_BODY": L_BODY, "SHANG_H": SHANG_H, "ARMPIT": ARMPIT,
-                 "ARMPIT_H": ARMPIT_H, "HOOK_H": HOOK_H, "HOOK_OUT": HOOK_OUT,
+                 "L_BODY": L_BODY, "SHANG_H": SHANG_H, "WAIST_HALF": WAIST_HALF,
                  "HEM_HALF": HEM_HALF, "HEM_CLIP": HEM_CLIP, "COLLAR_L": COLLAR_L,
                  "PD": PD, "DX": DX, "DY": DY, "D1_X": D1_X, "LAPEL_W": LL_W, "DO_W": DO_W,
                  "LEAD_LEN": _LEAD_LEN, "LEAD_NOTCH": _LEAD_NOTCH,
                  "NECK_MODE": _NECK, "COLLAR_W": COLLAR_W,
-                 "H_X": float(P.get("H_X", -ARMPIT)), "ARM_Y": Y_WAIST + ARMPIT_H},
+                 "H_X": float(P.get("H_X", -WAIST_HALF))},
     "canvas": [CANVAS_W, TOTAL_H],
     "net_strips": _net_strips(),
     "seam_rule": dict(seam=SEAM_SA, hem=HEM_SA, waist=WAIST_SA, end=END_SA, fold=0.0,
@@ -809,6 +745,6 @@ json.dump({
 print(json.dumps({"file": fp, "canvas": [CANVAS_W, round(TOTAL_H, 1)],
                   "S": S, "CLOTH_H": CLOTH_H, "SEG_MID": SEG_MID, "SEG_OUT": round(SHANG_H, 1),
                   "L_BODY": L_BODY, "SHANG_H": round(SHANG_H, 1),
-                  "ARMPIT": ARMPIT, "ARMPIT_H": round(ARMPIT_H, 1), "COLLAR_L": COLLAR_L,
+                  "WAIST_HALF": WAIST_HALF, "COLLAR_L": COLLAR_L,
                   "LEAD_LEN": round(_LEAD_LEN, 1)},
                  ensure_ascii=False))

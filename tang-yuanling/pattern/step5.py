@@ -36,6 +36,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import geo
+from shapely.geometry import Polygon, LineString
+from shapely.ops import unary_union
+from shapely.affinity import scale as _scale_geom
 
 BLACK = "#1a1a1a"
 RED = "#c0392b"
@@ -131,107 +134,99 @@ def dot(pt, color, rad=4.5):
     return f'<circle cx="{X(pt[0]):.1f}" cy="{Y(pt[1]):.1f}" r="{rad}" fill="{color}"/>'
 
 
+ig = IG  # 兼容下方打印/数据里的内襟变量名
 out = os.environ.get("HANFU_FLAT_OUT") or os.path.join(ROOT, "out", "平铺预览.svg")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 
+# ── 用户 2026-12-19 口径：平铺线稿统一黑色、外实线内虚线，不填色 ──────
+#   外襟（前片 + 续衽 + 前领带）轮廓＝黑实线；内襟/被遮线＝黑虚线；后片外轮廓＝黑实线。
+W, H = 2200.0, 1500.0
+OX, OY = 1100.0, 1250.0
+
+def X(x):
+    return OX + x
+
+def Y(y):
+    return OY - y
+
+def _cmds_poly(cmds, n=32):
+    pts, cur = [], None
+    for c in cmds:
+        k = c[0]
+        if k == "M":
+            cur = (float(c[1][0]), float(c[1][1])); pts.append(cur)
+        elif k == "L":
+            cur = (float(c[1][0]), float(c[1][1])); pts.append(cur)
+        elif k == "C":
+            p0, p1, p2, p3 = cur, tuple(c[1]), tuple(c[2]), tuple(c[3])
+            for i in range(1, n + 1):
+                t = i / float(n); mt = 1.0 - t
+                pts.append((mt**3*p0[0]+3*mt*mt*t*p1[0]+3*mt*t*t*p2[0]+t**3*p3[0],
+                            mt**3*p0[1]+3*mt*mt*t*p1[1]+3*mt*t*t*p2[1]+t**3*p3[1]))
+            cur = p3
+    return Polygon(pts).buffer(0)
+
+def _ring_d(coords):
+    q = list(coords)
+    if len(q) > 1 and abs(q[0][0]-q[-1][0]) < 1e-9 and abs(q[0][1]-q[-1][1]) < 1e-9:
+        q = q[:-1]
+    return "M " + " L ".join("%.2f %.2f" % (X(px), Y(py)) for px, py in q) + " Z"
+
+def _geom_d(g):
+    if g is None or g.is_empty:
+        return ""
+    if g.geom_type == "LineString":
+        return "M " + " L ".join("%.2f %.2f" % (X(px), Y(py)) for px, py in g.coords)
+    if g.geom_type == "MultiLineString":
+        return " ".join("M " + " L ".join("%.2f %.2f" % (X(px), Y(py)) for px, py in ln.coords) for ln in g.geoms)
+    if g.geom_type == "Polygon":
+        return _ring_d(g.exterior.coords) + " ".join(_ring_d(h.coords) for h in g.interiors)
+    if g.geom_type in ("MultiPolygon", "GeometryCollection"):
+        return " ".join(_geom_d(x) for x in g.geoms)
+    return ""
+
+def _put(g, width, dash=""):
+    d = _geom_d(g)
+    if d:
+        s.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" stroke-linejoin="round" stroke-linecap="round"%s/>'
+                 % (d, BLACK, width, (' stroke-dasharray="%s"' % dash) if dash else ""))
+
+# 分层几何（与分层图同源）：外襟＝前片＋续衽＋前领带；内襟＝镜像；后片＝后片整片
+front_p = _cmds_poly(geo.front_body_cmds(d, 32))
+xur_p = Polygon([tuple(q) for q in XUREN["outline"]]).buffer(0)
+band_p = Polygon(list(EA) + list(reversed(EB))).buffer(0)
+outer_g = unary_union([front_p, xur_p, band_p]).buffer(0)
+inner_g = _scale_geom(outer_g, xfact=-1.0, yfact=1.0, origin=(0.0, 0.0))
+back_g = Polygon([tuple(q) for q in geo.back_whole_points(d, 24)]).buffer(0)
+overall_g = unary_union([outer_g, inner_g, back_g]).buffer(0)
+
 s = ['<?xml version="1.0" encoding="UTF-8"?>',
-     f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(W)}" height="{int(H)}" '
-     f'viewBox="0 0 {int(W)} {int(H)}">',
+     '<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" viewBox="0 0 %d %d">' % (W, H, W, H),
      '<rect width="100%" height="100%" fill="#ffffff"/>']
 
-# ── 层 1 · 后片（模板后片半 ×2，画在后层）────────────────────────
-for half in (BACK_R, BACK_L):
-    s.append(f'<path d="{cmds_path(half)}" stroke="{BACK}" stroke-width="1.8" '
-             f'stroke-dasharray="14 10" fill="none"/>')
+# 后片/内襟被遮线＝黑虚线
+_put(inner_g.boundary, 1.8, "14 10")
+_put(back_g.boundary, 1.7, "14 10")
+# 外襟与整衣外轮廓＝黑实线
+_put(outer_g.boundary, 2.8)
+_put(overall_g.boundary, 2.8)
+# 前中缝＝内部黑虚线（外襟/内襟在此相接）
+_put(LineString([(0.0, C[1] - r), (0.0, 0.0)]), 1.8, "14 10")
 
-# ── 层 1.5 · 续衽片（分段积分定义的闭合区域，淡蓝填充）─────────
-xr_pts = " ".join(f"{X(q[0]):.1f},{Y(q[1]):.1f}" for q in XUREN["outline"])
-s.append(f'<polygon points="{xr_pts}" fill="{XUREN_FILL}" '
-         f'fill-opacity="0.62" stroke="none"/>')
-s.append(dot(Q1, BLUE, 4.5))
-s.append(txt(X(Q1[0]) + 12, Y(Q1[1]) - 20, "Q 左缘∩下摆", 16, BLUE))
-
-# ── 层 2 · 内襟（外襟关于前中缝的镜像）──────────────────────────
-ig = IG
-ic = INNER_C
-s.append(line(ig["body_edge"][0], ig["body_edge"][1], ic, 1.6, "12 8"))
-s.append(line(ig["seam"][0], ig["seam"][1], ic, 2.6))
-for a, b in ig["ends"]:
-    s.append(line(a, b, ic, 2.0))
-for edge in ig["band"]:
-    s.append(polyline(edge, ic, 1.2))
-
-# ── 层 3 · 外襟（前几步已定的几何）──────────────────────────────
-s.append(line((0, 0), (0, L), BLACK, 2.0))                 # 前中缝
-s.append(line((-HALF, L), (HALF, L), BLACK, 2.0))           # 顶边 / 肩线
-s.append(f'<circle cx="{X(C[0]):.1f}" cy="{Y(C[1]):.1f}" r="{r:.1f}" fill="none" '
-         f'stroke="{GRAY}" stroke-width="1.4" stroke-dasharray="10 7"/>')
-s.append(line(Pp, P, BLUE, 1.2, "10 6"))                   # 直径
-s.append(line(EDGE_A, EDGE_B, GRAY, 1.8, "12 8"))          # 衣身左缘（参照）
-s.append(line(Q0, Q1, BLACK, 3.0))                         # 续衽左缘
-
-# ── 层 4 · 领子（定积分扫掠带子，压在最上）─────────────────────
-poly = [(X(x), Y(y)) for x, y in EA] + [(X(x), Y(y)) for x, y in reversed(EB)]
-s.append('<polygon points="%s" fill="%s" fill-opacity="0.82" stroke="none"/>'
-         % (" ".join(f"{px:.1f},{py:.1f}" for px, py in poly), FILL))
-s.append(polyline(EA, ORANGE, 1.8))
-s.append(polyline(EB, ORANGE, 1.8))
-# 后领段（后片顶边上 P→P'）：与前领带子接成一条连续带子
-s.append(line(P, Pp, ORANGE, 3.0, "12 7"))
-s.append(polyline(ARC, BLACK, 3.2))                        # 领口下半圆
-for a, b in ((CA, CB), (CAp, CBp)):
-    s.append(line(a, b, ORANGE, 3.6))
-for pt in (P, Pp):
-    s.append(f'<path d="M {X(pt[0])-8:.1f} {Y(pt[1])-8:.1f} L {X(pt[0])+8:.1f} {Y(pt[1])+8:.1f} '
-             f'M {X(pt[0])-8:.1f} {Y(pt[1])+8:.1f} L {X(pt[0])+8:.1f} {Y(pt[1])-8:.1f}" '
-             f'stroke="{RED}" stroke-width="2" fill="none"/>')
-for pt in (CA, CB, CAp, CBp):
-    s.append(dot(pt, ORANGE, 4.5))
-s.append(f'<path d="M {X(C[0])-6:.1f} {Y(C[1])-6:.1f} L {X(C[0])+6:.1f} {Y(C[1])+6:.1f} '
-         f'M {X(C[0])-6:.1f} {Y(C[1])+6:.1f} L {X(C[0])+6:.1f} {Y(C[1])-6:.1f}" '
-         f'stroke="{GRAY}" stroke-width="1.6" fill="none"/>')
-
-# ── 标注 ───────────────────────────────────────────────────────
-s.append(txt(30, 38, "唐圆领 · 平铺预览", 22, BLACK))
-s.append(txt(300, 30, f"领长 {FULL_LEN:.2f} ＝ {S1_LEN:.2f}＋{BACK_LEN:.0f}＋{S3_LEN:.2f}"
-                      f"　开放长条 {FULL_LEN:.2f}×{CW:.0f}", 17, GRAY))
-
-# 点名（只标字母，坐标在数据文件里）
-for pt, lab, dx, dy, col in (
-        (P, "P", 12, -12, RED), (Pp, "P′", -12, -12, RED),
-        (CA, "A", -14, 18, ORANGE), (CB, "B", 12, -8, ORANGE),
-        (CAp, "A′", 14, 18, ORANGE), (CBp, "B′", -12, -8, ORANGE)):
-    anchor = "end" if dx < 0 else "start"
-    s.append(txt(X(pt[0]) + dx, Y(pt[1]) + dy, lab, 20, col, anchor))
-
-# 三条主线的名称
-s.append(txt(30, 300, "外襟 · 续衽左缘", 18, BLACK))
-s.append(f'<path d="M 175 295 L 360 305" stroke="{BLACK}" stroke-width="1.2" fill="none"/>')
-s.append(txt(960, 380, "内襟 · 续衽缘（镜像）", 18, ic, "end"))
-s.append(f'<path d="M 755 375 L 660 352" stroke="{ic}" stroke-width="1.2" fill="none"/>')
-s.append(txt(640, 250, "领子＝连续带子（不闭合）", 20, ORANGE))
-s.append(txt(640, 280, "①③ 几何重合，分属外襟／内襟两片", 16, GRAY))
-s.append(txt(650, 205, f"② 后领段 = 2r = {BACK_LEN:.0f}（后片）", 18, ORANGE))
-s.append(f'<path d="M 645 198 L 575 108" stroke="{ORANGE}" stroke-width="1.2" fill="none"/>')
-
-# 图例与关键数据
-s.append(txt(30, 916, "黑＝外襟　蓝灰＝内襟（镜像）　灰虚线＝后片（后层）　"
-                      "橙＝领子　淡蓝＝续衽", 16, BLACK))
-s.append(txt(30, 937, f"路线 ①外襟 P′→P ②后片 ③内襟 P′→P（不闭合）　"
-                      f"∫ds = {FULL_LEN:.2f}　续衽面积 {XUREN_AREA:.2f}（四段积分）　"
-                      f"倾角 {TILT_DEG:.2f}°", 16, GRAY))
+s.append('<text x="60" y="72" font-family="sans-serif" font-size="42" font-weight="600" fill="%s">唐圆领 · 成衣平铺（净版）</text>' % BLACK)
+s.append('<text x="60" y="116" font-family="sans-serif" font-size="24" fill="%s">黑实线＝外露轮廓/外襟/领口　｜　黑虚线＝内襟/被遮线/中缝　｜　续衽/领条随襟</text>' % GRAY)
 
 # 100mm 校验标尺
-s.append(f'<g stroke="{BLACK}" stroke-width="2" fill="none">')
-for k in range(6):
-    s.append(f'  <path d="M {120+k*100} 960 L {120+k*100} 946"/>')
-s.append('  <path d="M 120 960 L 620 960"/>')
+bx, by = 70.0, H - 70.0
+s.append('<g stroke="%s" stroke-width="2" fill="none">' % BLACK)
+for k in range(11):
+    hh = 28 if k % 5 == 0 else 15
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (bx + k * 100.0, by, bx + k * 100.0, by - hh))
+s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (bx, by, bx + 1000.0, by))
 s.append('</g>')
-s.append(txt(120, 990, "100mm 校验标尺", 20, BLACK))
-
+s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="20" fill="%s">100mm 校验标尺</text>' % (bx, by + 30.0, BLACK))
 s.append('</svg>')
 open(out, "w", encoding="utf-8").write("\n".join(s))
-
 # ── 领子完整数据 ───────────────────────────────────────────────
 jpath = os.path.join(os.path.dirname(out), "领子完整数据.json")
 with open(jpath, "w", encoding="utf-8") as f:

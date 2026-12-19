@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="3400mm" height="2007mm" viewBox="0 2070 3400 2007">
+<title>原始直领交襟衣 V1C · 分层图（成衣平铺·净版）</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g id="LAYER_TITLE" font-family="sans-serif">
+  <text x="170" y="2156.0" font-size="58" font-weight="600" fill="#111111">原始直领交襟衣 V1C · 分层图（成衣平铺 · 净版）</text>
+  <text x="170" y="2202.0" font-size="30" fill="#4a4a4a">古制 · 按襟分层 ｜ 后片（灰）→ 内襟（浅蓝）→ 外襟（浅红）｜ 无续衽 ｜ 领子三档绿（随襟）</text>
+</g>
+
+<g id="LAYER_FILLS" stroke="none">
+  <g id="LAYER_BACK" fill="#c3c2bf">
+    <path d="M 2200.00 3325.00 L 1200.00 3325.00 L 1200.00 2980.00 L 1200.00 2813.00 L 700.00 2813.00 L 700.00 2500.00 L 2700.00 2500.00 L 2700.00 2813.00 L 2200.00 2813.00 L 2200.00 2980.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_COLLAR_BACK" fill="#4f7f5c">
+    <path d="M 1645.41 2470.00 L 1754.59 2470.00 L 1749.59 2500.00 L 1650.41 2500.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_INNER" fill="#acc5df">
+    <path d="M 1700.00 3325.00 L 1200.00 3325.00 L 1200.00 2980.00 L 1200.00 2813.00 L 700.00 2813.00 L 700.00 2500.00 L 1620.00 2500.00 L 1700.00 2980.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_COLLAR_INNER" fill="#93c17d">
+    <path d="M 1620.00 2500.00 L 1645.41 2470.00 L 1649.59 2495.07 L 1729.59 2975.07 L 1730.00 2977.52 L 1730.00 3325.00 L 1700.00 3325.00 L 1700.00 2980.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_OUTER" fill="#e3b8ac">
+    <path d="M 2200.00 3325.00 L 1700.00 3325.00 L 1700.00 2980.00 L 1780.00 2500.00 L 2700.00 2500.00 L 2700.00 2813.00 L 2200.00 2813.00 L 2200.00 2980.00 Z" fill-rule="evenodd"/>
+  </g>
+  <g id="LAYER_COLLAR_OUTER" fill="#cfe5b5">
+    <path d="M 1780.00 2500.00 L 1754.59 2470.00 L 1750.41 2495.07 L 1670.41 2975.07 L 1670.00 2977.52 L 1670.00 3325.00 L 1700.00 3325.00 L 1700.00 2980.00 Z" fill-rule="evenodd"/>
+  </g>
+</g>
+<g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 700.00 2813.00 L 700.00 2500.00 L 2700.00 2500.00 L 2700.00 2813.00 L 2200.00 2813.00 L 2200.00 2980.00 L 1200.00 2980.00 L 1200.00 2813.00 Z"/>
+</g>
+<g id="FSEAM" stroke="#1a1a1a" stroke-width="1.8" fill="none">
+  <path d="M 1200.0 2813.0 L 1200.0 2500.0" stroke-dasharray="16 10"/>
+  <path d="M 2200.0 2813.0 L 2200.0 2500.0" stroke-dasharray="16 10"/>
+  <path d="M 1700.0 2980.0 L 1700.0 2500.0" stroke-dasharray="24 14"/>
+  <path d="M 1620.0 2500.0 L 1700.0 2980.0" stroke-width="3"/>  # 外露襟缘＝V口：实线
+  <path d="M 1780.0 2500.0 L 1700.0 2980.0" stroke-width="3"/>  # 外露襟缘＝V口：实线
+  <path d="M 1649.6 2495.1 L 1729.6 2984.9 L 1730.0 2977.5 L 1730.0 3325.0" stroke-width="1.8" stroke-dasharray="16 10"/>
+  <path d="M 1750.4 2495.1 L 1670.4 2984.9 L 1670.0 2977.5 L 1670.0 3325.0" stroke-width="1.8" stroke-dasharray="16 10"/>
+</g>
+<g id="FCOLLAR" stroke="#1a1a1a" stroke-width="3" fill="none">
+  <path d="M 1620.0 2500.0 L 1645.4 2470.0 L 1754.6 2470.0 L 1780.0 2500.0 Z"/>
+</g>
+<g id="JIELAN" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 1200.0 2980.0 L 2200.0 2980.0 L 2200.0 3325.0 L 1200.0 3325.0 Z"/>
+  <path d="M 1700.0 2980.0 L 1700.0 3325.0" stroke-width="2.4" stroke-dasharray="16 10"/>
+</g>
+<text x="1778.0" y="3238.4" font-family="sans-serif" font-size="30" fill="#1a1a1a">接襕（前）500 × 345 ×2 ｜ O 处两端不缝合 ｜ 领条沿两边各延长 345</text>
+<g id="PT" font-family="sans-serif" fill="#1a1a1a">
+  <circle cx="700.0" cy="2500.0" r="9"/>
+  <text x="595.0" y="2445.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">A</text>
+  <circle cx="700.0" cy="2813.0" r="9"/>
+  <text x="595.0" y="2868.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">B</text>
+  <circle cx="1200.0" cy="2813.0" r="9"/>
+  <text x="1138.0" y="2875.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">C</text>
+  <circle cx="1200.0" cy="2980.0" r="9"/>
+  <text x="1122.0" y="3046.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">D</text>
+  <circle cx="2200.0" cy="2980.0" r="9"/>
+  <text x="2278.0" y="3046.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">E</text>
+  <circle cx="2200.0" cy="2813.0" r="9"/>
+  <text x="2262.0" y="2875.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">F</text>
+  <circle cx="2700.0" cy="2813.0" r="9"/>
+  <text x="2805.0" y="2868.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">G</text>
+  <circle cx="2700.0" cy="2500.0" r="9"/>
+  <text x="2805.0" y="2445.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">H</text>
+  <circle cx="1780.0" cy="2500.0" r="9"/>
+  <text x="1858.0" y="2450.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">I</text>
+  <circle cx="1754.6" cy="2470.0" r="9"/>
+  <text x="1790.6" y="2390.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">J</text>
+  <circle cx="1645.4" cy="2470.0" r="9"/>
+  <text x="1609.4" y="2390.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">K</text>
+  <circle cx="1620.0" cy="2500.0" r="9"/>
+  <text x="1542.0" y="2450.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">L</text>
+  <circle cx="1780.0" cy="2500.0" r="9"/>
+  <text x="1858.0" y="2510.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">M</text>
+  <circle cx="1620.0" cy="2500.0" r="9"/>
+  <text x="1542.0" y="2510.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">N</text>
+  <circle cx="1700.0" cy="2980.0" r="9"/>
+  <text x="1700.0" y="3064.0" font-size="34" font-weight="600" text-anchor="middle" fill="#1a1a1a">O</text>
+</g>
+<g font-family="sans-serif" fill="#1a1a1a">
+  <text x="170.0" y="2260.0" font-size="52" font-weight="600">③ 成衣平铺：衣身 480 ＋ 接襕 345 ＝ 总衣长 825</text>
+  <text x="170.0" y="2314.0" font-size="30" fill="#6f6f6f">平铺 2000（通袖）× 高 825（连襕总长）｜ 袖 500 长 × 袖口 313 高 ｜ 侧缝 y 0…167（以下单侧 500，圆角 R0），接袖缝 y 167…480 ｜ 接襕净 2000 × 345（500＋1000＋500；正面单侧 500）｜ 领条延长至 1823.2</text>
+</g>
+<text x="170.0" y="2366.0" font-family="sans-serif" font-size="27" fill="#b3241c">点位：A–H＝外轮廓八角 ｜ I、L＝领口点 ｜ J、K＝领条梯形上角 ｜ M、N＝与 I、L 同点 ｜ O＝下摆中点（接襕两端）</text>
+
+<g id="LAYER_LEGEND" font-family="sans-serif" font-size="30" fill="#111111">
+  <rect x="170.0" y="3415.0" width="52" height="32" fill="#c3c2bf" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="3442.0">后片　最底（灰）· 被前襟盖住，只在开口露出</text>
+  <rect x="170.0" y="3467.0" width="52" height="32" fill="#4f7f5c" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="3494.0">后领梯形　最深绿 · 随后片放最底</text>
+  <rect x="170.0" y="3519.0" width="52" height="32" fill="#acc5df" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="3546.0">内襟原生　浅蓝 · 左前片（含同侧下裳 / 接襕）</text>
+  <rect x="170.0" y="3571.0" width="52" height="32" fill="#93c17d" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="3598.0">内襟领带　较深绿 · 随内襟（被外襟压）</text>
+  <rect x="170.0" y="3623.0" width="52" height="32" fill="#e3b8ac" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="3650.0">外襟原生　浅红 · 右前片（含同侧下裳 / 接襕）</text>
+  <rect x="170.0" y="3675.0" width="52" height="32" fill="#cfe5b5" stroke="#111111" stroke-width="1.8"/>
+  <text x="234.0" y="3702.0">外襟领带　浅绿 · 随外襟（压内襟）</text>
+</g>
+<g id="LAYER_NOTES" font-family="sans-serif" font-size="30" fill="#111111">
+  <text x="170" y="3757.0">层序（下→上）：后片 → 后领梯形 → 内襟原生 → 内襟领带 → 外襟原生 → 外襟领带；上层盖住下层。</text>
+  <text x="170" y="3807.0">续衽：本版型无续衽层。</text>
+  <text x="170" y="3857.0">领子：不算全局一层，按依附的襟走——外襟领带浅绿（随外襟，压内襟），内襟领带较深绿（随内襟，被压），后领梯形最深绿（随后片，放最底）；共三档绿。</text>
+  <text x="170" y="3907.0">色块只做分层标注，不另裁片；轮廓 / 领条 / 开口线沿用 build 的成衣平铺（净版）线稿。</text>
+  <text x="170" y="3957.0">穿法：平铺＝对襟：两襟在前中相接、不重叠；交襟只是穿法（外襟压内襟闭合），不是裁法（V1C 无旧图，按 V1/V1B 同款）。</text>
+  <text x="170" y="4007.0">本项目未配系带、纽扣——实物应当有，这里不画、不算、不进几何。</text>
+</g>
+</svg>

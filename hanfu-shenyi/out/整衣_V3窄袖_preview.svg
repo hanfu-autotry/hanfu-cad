@@ -9,21 +9,13 @@
 <line x1="1750.0" y1="910.0" x2="1750.0" y2="520.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
 <line x1="1250.0" y1="1485.0" x2="1250.0" y2="520.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
 <line x1="750.0" y1="910.0" x2="250.0" y2="910.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
-<line x1="880.0" y1="910.0" x2="880.0" y2="847.5" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
 <line x1="1750.0" y1="910.0" x2="2250.0" y2="910.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
-<line x1="1620.0" y1="910.0" x2="1620.0" y2="847.5" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
 <line x1="750.0" y1="520.0" x2="250.0" y2="520.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
-<line x1="880.0" y1="520.0" x2="880.0" y2="582.5" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
 <line x1="1750.0" y1="520.0" x2="2250.0" y2="520.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
-<line x1="1620.0" y1="520.0" x2="1620.0" y2="582.5" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
 <polyline points="250 900 1170 900" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
 <polyline points="1330 900 2250 900" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
 <polyline points="250 920 1170 920" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
 <polyline points="1330 920 2250 920" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
-<polyline points="880 888.125 879.183 889.993 876.813 891.891 873.016 893.799 867.914 895.696 861.631 897.56 854.292 899.372 846.019 901.11 836.938 902.754 827.17 904.282 816.841 905.674 806.074 906.909 794.992 907.966 783.72 908.825 772.382 909.464 761.1 909.862 750 910" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
-<polyline points="1620 888.125 1620.82 889.993 1623.19 891.891 1626.98 893.799 1632.09 895.696 1638.37 897.56 1645.71 899.372 1653.98 901.11 1663.06 902.754 1672.83 904.282 1683.16 905.674 1693.93 906.909 1705.01 907.966 1716.28 908.825 1727.62 909.464 1738.9 909.862 1750 910" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
-<polyline points="880 541.875 879.183 540.007 876.813 538.109 873.016 536.201 867.914 534.304 861.631 532.44 854.292 530.628 846.019 528.89 836.938 527.246 827.17 525.718 816.841 524.326 806.074 523.091 794.992 522.034 783.72 521.175 772.382 520.536 761.1 520.138 750 520" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
-<polyline points="1620 541.875 1620.82 540.007 1623.19 538.109 1626.98 536.201 1632.09 534.304 1638.37 532.44 1645.71 530.628 1653.98 528.89 1663.06 527.246 1672.83 525.718 1683.16 524.326 1693.93 523.091 1705.01 522.034 1716.28 521.175 1727.62 520.536 1738.9 520.138 1750 520" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10" stroke-linejoin="round"/>
 <polyline points="260 1485 740 1485 740 910 260 910" stroke="#1a4d8f" stroke-width="3.50" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
 <polyline points="760 1485 1240 1485 1240 910 760 910" stroke="#1a4d8f" stroke-width="3.50" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
 <polyline points="1260 1485 1740 1485 1740 910 1260 910" stroke="#1a4d8f" stroke-width="3.50" fill="none" stroke-dasharray="16 10" stroke-linejoin="round"/>
@@ -47,10 +39,6 @@
 <line x1="1000.0" y1="1365.0" x2="1000.0" y2="1030.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
 <line x1="1500.0" y1="1365.0" x2="1500.0" y2="1030.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
 <line x1="2000.0" y1="1365.0" x2="2000.0" y2="1030.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
-<path d="M 872.0 839.5 L 888.0 855.5 M 872.0 855.5 L 888.0 839.5" stroke="#b3241c" stroke-width="4.31"/>
-<path d="M 1612.0 839.5 L 1628.0 855.5 M 1612.0 855.5 L 1628.0 839.5" stroke="#b3241c" stroke-width="4.31"/>
-<path d="M 872.0 574.5 L 888.0 590.5 M 872.0 590.5 L 888.0 574.5" stroke="#b3241c" stroke-width="4.31"/>
-<path d="M 1612.0 574.5 L 1628.0 590.5 M 1612.0 590.5 L 1628.0 574.5" stroke="#b3241c" stroke-width="4.31"/>
 <g font-family="sans-serif" fill="#111111">
 <text x="60" y="70" font-size="42" font-weight="600">古制 · 整衣铺开一片（V3窄袖）｜ 一条连续外轮廓：裳段 + 上衣段（水平对折）</text>
 <text x="60" y="130" font-size="27" fill="#444444">通袖 2000 ＝ 4 幅 × 500 ｜ 布片高 965 ＝ 上衣段 390（水平对折＝上衣，衣长 195＝袖口）＋ 裳段 575</text>

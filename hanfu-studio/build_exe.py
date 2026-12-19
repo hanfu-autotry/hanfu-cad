@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # exe 的「源码指纹」：build_exe.py 写进 dist/hanfu-studio.build.json，
 # tools/check_studio_build.py 对照当前源码 / 并用 --check-handoff 验新字段。
-SOURCE_FILES = ("studio.py", "svgview.py", "adapters.py", "layout_dxf.py", "dxf_io.py", "gates.py")
+SOURCE_FILES = ("studio.py", "svgview.py", "adapters.py", "layout_dxf.py", "dxf_io.py", "gates.py", "patterns.json", "config.json")
 
 
 def source_hash():

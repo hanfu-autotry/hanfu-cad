@@ -91,7 +91,7 @@
 | **含缝份** | 主裁片图全显：毛样实线（OUTLINE）＋ 净样蓝虚线（NET） | 全部版型 |
 | **净版** | 只留净样层（NET；古制按 `NET*` 前缀），并把净样画成**黑色实线**；毛样层（OUTLINE / `CUT*`）隐藏 | 有独立净样线的版型；没有就提示"净版＝轮廓" |
 | **平铺线稿** | 成衣态线稿，按注册表 `spec["flat"]` 取（见下） | ming / jiexiu / tang / zhidui / shiyan；其余置灰 |
-| **分层图** | 脚本丢失，先置灰（另一路在补） | — |
+| **分层图** | 古制 V4C 已接：注册表 `shenyiv4.layer` → `layer/make_v4c_layer.py`（按当前参数现算，**随旋钮联动**；彩色层色，不压黑白；只读视图） | **仅 `shenyiv4` 的 V4C**（V4/V4B 暂无） |
 
 `spec["flat"]` 两种来源：
 
@@ -106,9 +106,21 @@
 
 **边界**：平铺线稿是**只读视图**——不参与排料、不能保存布局工程、不能导出排料 DXF；要排料先切回「含缝份 / 净版」。
 
+**分层图（2026-12-18 接入；同日推广到全部古制）**：
+- 注册表：shenyi→V2、shenyiv3→V3、shenyiv4→V4/V4B/V4C、zhiling→V1、zhilingv1b→V1B、zhilingv1c→V1C 都声明 `layer.sizes`。V4C 用 `layer/make_v4c_layer.py`；其余 7 个用 `layer/make_guzhi_layer.py`；`shenyiv4.layer.scripts` 按号型选脚本（V4/V4B→guzhi，V4C→v4c）。 V4B 2026-12-19 暂行：shenyiv4.run.scripts.V4B=pattern/build_v4b.py（build_shenyi.py 的独立副本，fixture 同 V2），六层、无续衽，等另一 agent 重构。
+- `adapters.layer_svg()` 把 `HANFU_PARAMS`（probe_params＋界面 overrides）、`HANFU_LAYER_OUT` 和 `HANFU_LAYER_SIZE` 交给对应 layer 脚本（V4C 走 make_v4c_layer.py，其余走 make_guzhi_layer.py --no-png ／ HANFU_LAYER_SIZE）；脚本内部现调对应 build_* 取得成衣平铺线稿，再按层序铺层色（V4C：8 组含续衽；V4B 暂行=6 组；其余 6 组）（后片→后领梯形→内襟→[内襟续衽深蓝]→内襟领带较深绿→外襟→[外襟续衽深红]→外襟领带浅绿；方括号只 V4C）。
+- 旋钮/号型/模式一变，`studio._on_param()` 清 `_layer` 缓存并在 debounce 后 `render()`；`_work()` 里 `want_layer` 再调 `A.layer_svg`，所以拖动滑杆时分层图跟着重算。
+- 返回的是**彩色** SVG（不走 `lineart_svg`，否则 layer 的 fill 会被抹掉）；布局里的层清单是 `LAYER_*`（可单独显隐）。
+- 只读：和平铺线稿一样不参与排料、不能保存布局工程/导出排料 DXF；`Ctrl+4` 是「分层图」快捷键。
+- **SvgView 不解析 `<g transform>`**：layer 图不能靠 transform 平移平铺块；V4C 用 viewBox 的 y0 偏移取景，所有元素都在同一套原坐标里（否则 studio 只显示标题+图例、主图空白）。
+- **平铺线型统一（2026-12-19）**：古制各 build 的平铺块已从源头改为黑色线稿、按 V4C 可见边原则：外轮廓、外露襟缘/V口、领片顶边实线；拼幅缝/中缝/领条内缘等内线虚线。V4C 原样（仅它保留有续衽的淡灰 V 口）；V4 矩形领口内部四边虚线、领带可见边实线。V1C 层色坐标锚点已改回 FLAT_H=480（接襕 345 为下方延长），不再整体错位。
+- **默认系列分层图（2026-12-19）**：只为明制高交领、唐圆领、直领对襟、竖领浅交襟注册 `layer`（sizes=["本案"]，分别对应 layer/make_minggaojiaoling_layer.py 等 4 个脚本；banbi/jiexiu 按用户定不做）。三段底色沿用旧图（后片灰→内襟浅蓝→外襟浅红）；**2026-12-19 用户修正：领条＋门襟缘边统一 V4C 三档绿（后领段最深绿、内襟段较深绿、外襟段浅绿），续衽统一深色（内襟深蓝、外襟深红）**，都随所在襟、不算独立裁片层。脚本先取对应成衣平铺净版线稿（black/outer solid/inner dashed）再在底色后注入层色。
+- **默认平铺线型统一（2026-12-19）**：改 ming-gaojiaoling/pattern/flat.py、tang-yuanling/pattern/step5.py、hanfu-zhidui/pattern/flat.py、shiyan-shuling/pattern/flat_only.py：黑色线稿、外露轮廓/襟缘/领缘实线、内部/被遮线/中缝虚线；旧彩色辅助标注/填充在新平铺线稿中去掉（蓝/红/绿/橙工艺色不再作线色）。
+- **古制穿法说明（2026-12-19 补）**：读取 layer/旧版备份/ 的旧图原文补回 8 张古制分层图（V1/V1B/V2/V3/V4/V4B/V4C，及无旧图的 V1C 按 V1/V1B 拟写）；V4B 暂行＝V2 副本，按用户定改用 V2 口径（平铺对襟、交襟闭合；本项目无系带纽扣），旧 V4B arc_po 穿法句作废。
+
 > 竖领（shiyanshuling）的平铺线稿是**成衣平铺**：后片整片 ＋ 两条前襟边（P₂→J / P₂→J′）＋ 过 J 的外边缘（J→F / J′→F′）＋ 门襟缘边（**每个 P₂–J 只在其衣身外侧**＝离中缝那侧，单层宽由独立旋钮 `PLACKET_W` 控制；内襟/外襟各一条；领口端随 P2 所在弧补长/截去）＋ 两个闭合领环——**① A–D–F–G–A**（G→A 走右前领口弧）、**② C–B–A–E–C**（B→A 走左前领口弧）＋ **③ C–F**（后领上缘）；删掉 C–D / E–F（2026-12-12 用户定）。
 
-> 古制 V1B / V1C / V4C：内布宽 `IN_W`、外布宽 `OUT_W` 是**独立旋钮**（250–500，默认 500）；通袖＝2×(IN_W＋OUT_W) 自由跟随；V1C 接襕净长＝4×IN_W；V4C 裳高上限＝min(IN_W, OUT_W)。
+> 古制 V1B / V1C / V4C：幅宽固定 500（内外布宽旋钮已移除）；通袖＝4 幅 × 500 ＝ 2000。2026-12-18 新增**衣身宽 `BODY_W`** 旋钮（袖底以下单侧半宽，默认 500、袖底及以上仍 500）：V1B 250–500、V1C 250–500、V4C 300–500（H_X 须在内）；袖底平面以下内侧布外缘收窄、只圆内凹转角（毛样 R=min(30,500−BODY_W)，净样同心 R+10）。联动：V1C 接襕净长＝4×BODY_W（默认 2000）；V4C 裳长＝4×BODY_W＋2|H_X|（默认 2540）、裳高上限仍 500。
 
 ## 5 组件库（studio 自有资产）
 
@@ -230,7 +242,7 @@ hanfu-studio/
 exe 里不带几何，照样调用各项目 `pattern/*.py`，所以项目要留在原位（与 exe 同一仓）。
 解释器顺序见 `adapters.python_exe()`：`HANFU_PY` → 随包 `runtime\` → `config.json` → 本机 venv → `sys.executable`。
 
-**构建指纹 / 验收**：`build_exe.py` 成功后会写 `dist/hanfu-studio.build.json`（`SOURCE_FILES` 的 sha256、构建时间、git head），并调用 `stage_runtime()`。重打后从仓库根跑：
+**构建指纹 / 验收**：`build_exe.py` 成功后会写 `dist/hanfu-studio.build.json`（`SOURCE_FILES` 的 sha256、构建时间、git head），并调用 `stage_runtime()`。**2026-12-18 起 `SOURCE_FILES` 也包含 `patterns.json`（注册表）与 `config.json`**——以前只算 6 个 .py，改了旋钮表推不动指纹，旧 exe 会被误判为一致。另：`dist/patterns.json` 曾残留 12-12 的旧副本，而 frozen 的 `registry_file()` 优先读 exe 旁/上层的 `patterns.json`，于是界面一直显示旧旋钮；该副本现已删除，冻版会读到仓库当前 `hanfu-studio/patterns.json`（找不到才回退到 exe 内嵌的当前副本）。不要再往 `dist/` 放 `patterns.json` 旧副本。重打后从仓库根跑：
 
 ```bash
 <python> tools/check_studio_build.py   # manifest.source_hash == 当前源码？+ 实际跑 exe --check-handoff 验 job/result

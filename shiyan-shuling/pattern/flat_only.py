@@ -73,7 +73,7 @@ def build(out_svg):
     s.append('<path d="%s" fill="none" stroke="%s" stroke-width="2.6" '
              'stroke-linejoin="round"/>' % (solid_d, INK))
     # 2 后中缝
-    s.append(_poly([(0, 0), (0, L)], 1.6, TX, GRAY, "26 14"))
+    s.append(_poly([(0, 0), (0, L)], 1.6, TX, INK, "26 14"))  # 黑虚线内部线
     # 3 两条前襟边（成品边：P₂→J / P₂→J′，随 JY/XUR 旋钮移动）
     s.append(_poly([R2, Jp], 3.0, TX))
     s.append(_poly([L2, Jm], 3.0, TX))

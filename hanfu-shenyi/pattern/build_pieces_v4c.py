@@ -5,12 +5,12 @@
     HANFU_PARAMS='{"L_BODY":825,"JS":313}' python build_v4c.py     # 先出 pieces.json
     python build_pieces_v4c.py 深衣_V4C.pieces.json
 
-切分（V4C ＝ V1B 基座的四块布双长 ＋ V4B 的 arc_po 上领 ＋ 裳另裁）：
+切分（V4C ＝ V1B 基座的四块布双长 ＋ V4B 的 arc_po 上领 ＋ 接襕另裁）：
   ① 内侧布 ×2   幅宽 500 × 净经向 2×衣身长；左右幅缝 10、上下下摆 20（对折后两端都是摆）
   ② 外侧布 ×2   幅宽 500 × 净经向 2×接袖长；内侧幅缝 10、外侧袖口 20、上下袖底缝 10
-  ③ 领条 ×1    直条：长＝2×(|HF|+|FP|)+开领宽 2a，宽＝领宽；刀口标 F 折角（与 V4B 同法）
-  ④ 裳   ×1    条带：长＝外襟段＋后片段＋内襟段，高＝裳高；上缘接摆 10、下摆 20、两端 10
-  ⑤ 续衽 ×2    三角形 O–H–F：O→H 下摆 20、H→F 与 F→O 各 10（裁 2 片，左右镜像）
+  ③ 领条 ×1    直条：长＝2×|HP|+开领宽 2a，宽＝领宽；刀口标 P/P′（与 V4B 同法）
+  ④ 接襕   ×1    条带：长＝外襟段＋后片段＋内襟段，高＝接襕高；上缘接摆 10、下摆 20、两端 10
+  ⑤ 续衽 ×2    三角形 O–H–P：O→H 下摆 20、H→P 与 P→O 各 10（裁 2 片，左右镜像）
 
 坐标：cmds 用件内坐标（y 向上、原点在件左下），ox/oy 负责在预览画布摆位；
 oy 一律取画布高，使 CAD 的 y 就等于件内 y（与 build_pieces_v4.py 同一约定）。
@@ -21,6 +21,7 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import seam
+import bodywide
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "深衣_V4C.pieces.json")
 OUT = SRC if os.path.isabs(SRC) else os.path.join(HERE, SRC)
@@ -28,8 +29,7 @@ P = json.load(open(OUT, encoding="utf-8"))
 R = P["resolved"]
 Q = P["params"]
 
-IN_W = float(R["IN_W"])
-OUT_W = float(R["OUT_W"])
+FAB_W = float(R["FAB_W"])
 L_BODY = float(R["L_BODY"])
 JS = float(R["JS"])
 CLOTH_H = float(R["CLOTH_H"])        # 内侧布净经向 = 2×衣身长
@@ -39,6 +39,8 @@ COLLAR_W = float(R["COLLAR_W"])
 SLIT_HALF = float(R["SLIT_HALF"])
 SHANG_L = float(R["SHANG_L"])
 SHANG_H = float(R["SHANG_H"])
+BODY_W = float(R["BODY_W"]) if "BODY_W" in R else 500.0
+BODY_R = float(R["BODY_R"]) if "BODY_R" in R else bodywide.eff_r(FAB_W, BODY_W)
 SA = R.get("SA") or {}
 SEAM_SA = float(SA.get("seam", 10.0))
 HEM_SA = float(SA.get("hem", 20.0))
@@ -77,49 +79,70 @@ TOP = 100.0
 H_CANVAS = TOP * 2 + CLOTH_H + 2 * HEM_SA     # 画布高由最高的内侧布决定
 
 x = 100.0
-# ① 内侧布 ×2
-_p = finish(with_seam(dict(
-    name="内侧布", qty=2, ox=x, oy=H_CANVAS,
-    grain=[0, 1],
-), rect(IN_W - 2 * SEAM_SA, CLOTH_H, SEAM_SA, HEM_SA),
-    [("hem", HEM_SA), ("seam", SEAM_SA), ("hem", HEM_SA), ("seam", SEAM_SA)]))
+# ① 内侧布 ×2：袖底以上幅宽 500；袖底以下单侧 BODY_W，内凹圆角（毛样 BODY_R / 净样 BODY_R+10）
+_y_arm = L_BODY - JS
+_y_out_hi = L_BODY + JS
+_r_net = BODY_R + SEAM_SA if BODY_R > 0 else 0.0
+_net = bodywide.inner_cmds(SEAM_SA, FAB_W - SEAM_SA, BODY_W - SEAM_SA, _r_net,
+                           _y_arm + HEM_SA, _y_out_hi + HEM_SA,
+                           HEM_SA, HEM_SA + CLOTH_H)
+_cut = bodywide.inner_cmds(0.0, FAB_W, BODY_W, BODY_R,
+                           _y_arm + HEM_SA - SEAM_SA, _y_out_hi + HEM_SA + SEAM_SA, 0.0, CLOTH_H + 2 * HEM_SA)
+if BODY_R > 0:
+    _seam_info = dict(ok=True, mode="bodywide", msgs=[
+        "净样：左右幅缝各 10、上下下摆 20；袖底以下单侧 %d（毛样）/ %d（净样）"
+        % (round(BODY_W), round(BODY_W - SEAM_SA)),
+        "凹角圆角：毛样 R%.0f、净样同心 R%.0f；袖底及以上仍 %d"
+        % (BODY_R, _r_net, round(FAB_W))])
+else:
+    _seam_info = dict(ok=True, mode="rect", msgs=["净样：左右幅缝各 10、上下下摆各 20"])
+_p = finish(dict(
+    name="内侧布", qty=2, ox=x, oy=H_CANVAS, grain=[0, 1],
+    cmds=_net, cmds_net=[_net], cmds_cut=_cut, seam_info=_seam_info, edge_kind=None,
+))
 _y_fold = _p["box"][1] + L_BODY                     # 肩线（折线）在毛样坐标里的 y
 _p["notches"] = [[_p["box"][0], _y_fold], [_p["box"][2], _y_fold],
                  [SLIT_HALF, _y_fold]]
-_p["note"] = "幅宽 %.0f × 净经向 %d（对折后＝衣身长 %d）；左右幅缝各 10、上下下摆各 20" % (
-    IN_W, round(CLOTH_H), round(L_BODY))
+if BODY_R > 0:
+    _p["note"] = ("袖底以上幅宽 %d／以下单侧 %d（毛样；净 %d）· 净经向 %d（对折后＝衣身长 %d）；"
+                  "左右幅缝各 10、上下下摆各 20；凹角圆角毛样 R%.0f／净样同心 R%.0f"
+                  % (round(FAB_W), round(BODY_W), round(BODY_W - SEAM_SA), round(CLOTH_H),
+                     round(L_BODY), BODY_R, _r_net))
+else:
+    _p["note"] = "幅宽 500 × 净经向 %d（对折后＝衣身长 %d）；左右幅缝各 10、上下下摆各 20" % (
+        round(CLOTH_H), round(L_BODY))
 pieces.append(_p)
-x += IN_W + 130.0
+x += FAB_W + 130.0
 
 # ② 外侧布 ×2
 _p = finish(with_seam(dict(
     name="外侧布", qty=2, ox=x, oy=H_CANVAS,
     grain=[0, 1],
-), rect(OUT_W - SEAM_SA - CUFF_SA, OUT_H, SEAM_SA, SEAM_SA),
+), rect(FAB_W - SEAM_SA - CUFF_SA, OUT_H, SEAM_SA, SEAM_SA),
     [("seam", SEAM_SA), ("cuff", CUFF_SA), ("seam", SEAM_SA), ("seam", SEAM_SA)]))
 _y_cuff = _p["box"][1] + JS                         # 袖底＝袖口高的分界
 _p["notches"] = [[_p["box"][0], _y_cuff], [_p["box"][2], _y_cuff]]
-_p["note"] = "幅宽 %.0f × 净经向 %d（对折后＝接袖长 %d）；内侧幅缝 10、外侧袖口 20、上下袖底缝 10" % (
-    OUT_W, round(OUT_H), round(JS))
+_p["note"] = "幅宽 500 × 净经向 %d（对折后＝接袖长 %d）；内侧幅缝 10、外侧袖口 20、上下袖底缝 10" % (
+    round(OUT_H), round(JS))
 pieces.append(_p)
-x += OUT_W + 130.0
+x += FAB_W + 130.0
 
 # ③ 领条 ×1：直条另裁（与 V4B 同法：CUT ＝ NET，不再加缝份）
-_d1 = math.dist(R["H_PT"], R["F_PT"])          # H→F 的弧长（刀口位置）
+_d1 = math.dist(R["H_PT"], R["P_PT"])          # H→P 的长度（刀口位置）
 _pieces_lead = dict(
     name="领条（V4C·古制平行领条）", qty=1, ox=x, oy=H_CANVAS,
     cmds=rect(LEAD_LEN, COLLAR_W), cmds_net=[rect(LEAD_LEN, COLLAR_W)],
     grain=[1, 0],
     notches=[[_d1, 0.0], [_d1, COLLAR_W], [LEAD_LEN - _d1, 0.0], [LEAD_LEN - _d1, COLLAR_W]],
-    note="长＝2×(|HF|+|FP|)+开领宽 %d＝%.1f；宽＝领宽 %.0f；刀口 F/F′ 各一组" % (
+    note="长＝2×|HP|+开领宽 %d＝%.1f；宽＝领宽 %.0f；刀口 P/P′ 各一组" % (
         round(2 * float(R["SLIT_HALF"])), LEAD_LEN, COLLAR_W),
 )
 pieces.append(finish(_pieces_lead))
 x += LEAD_LEN + 130.0
 
-# ④ 裳 ×1
+# ④ 接襕 ×1
 _p = finish(with_seam(dict(
-    name="裳（3 段·沿下摆）", qty=1, ox=x, oy=H_CANVAS,
+    name="接襕（3 段·沿下摆）", qty=1, ox=x, oy=H_CANVAS,
     grain=[0, 1],
 ), rect(SHANG_L, SHANG_H),
     [("hem", HEM_SA), ("seam", SEAM_SA), ("seam", SEAM_SA), ("seam", SEAM_SA)]))
@@ -131,18 +154,18 @@ _p["note"] = "长 %.1f ＝ 外襟 %.1f ＋ 后片 %.1f ＋ 内襟 %.1f；高 %d�
 pieces.append(_p)
 x += SHANG_L + 130.0
 
-# ⑤ 续衽 ×2：三角形 O(0,0)–H(H_X,0)–F(F.x,ARM_Y)
+# ⑤ 续衽 ×2：三角形 O(0,0)–H(H_X,0)–P(a,L_BODY)
 hpt = (float(R["H_PT"][0]), float(R["H_PT"][1]))
-fpt = (float(R["F_PT"][0]), float(R["F_PT"][1]))
-tri = [(0.0, 0.0), hpt, fpt]
+ppt = (float(R["P_PT"][0]), float(R["P_PT"][1]))
+tri = [(0.0, 0.0), hpt, ppt]
 dx0 = min(p[0] for p in tri)
 dy0 = min(p[1] for p in tri)
 tri = [(p[0] - dx0, p[1] - dy0) for p in tri]
 _tri_cmds = [["M", list(tri[0])]] + [["L", list(q)] for q in tri[1:]] + [["Z"]]
-_p = dict(name="续衽片（V4C·三角形 O-H-F）", qty=2, ox=x, oy=H_CANVAS,
+_p = dict(name="续衽片（V4C·三角形 O-H-P）", qty=2, ox=x, oy=H_CANVAS,
           grain=[0, 1], notches=[list(q) for q in tri],
-          note="O–H（下摆）%.1f、H–F %.1f、F–O %.1f；左右镜像同形，裁 2 片" % (
-              abs(hpt[0]), math.dist(hpt, fpt), math.dist((0.0, 0.0), fpt)))
+          note="O–H（下摆）%.1f、H–P %.1f、P–O %.1f；左右镜像同形，裁 2 片" % (
+              abs(hpt[0]), math.dist(hpt, ppt), math.dist((0.0, 0.0), ppt)))
 pieces.append(finish(with_seam(_p, _tri_cmds,
                                [("free", HEM_SA), ("seam", SEAM_SA), ("seam", SEAM_SA)])))
 x += max(q[0] for q in tri) + 130.0

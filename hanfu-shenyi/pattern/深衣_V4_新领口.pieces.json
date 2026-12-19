@@ -9,10 +9,7 @@
   "PD": 70.0,
   "LL_W": 30.0,
   "NECK_MODE": "ec",
-  "ARMPIT": 370.0,
-  "ARMPIT_H": 200.0,
-  "HOOK_OUT": 60.0,
-  "HOOK_H": 70.0,
+  "WAIST_HALF": 370.0,
   "N_SHANG": 4,
   "HEM_HALF": 540.0
  },
@@ -29,10 +26,7 @@
   "Y_SEG2": 965.0,
   "L_BODY": 195.0,
   "SHANG_H": 575.0,
-  "ARMPIT": 370.0,
-  "ARMPIT_H": 62.5,
-  "HOOK_H": 21.875,
-  "HOOK_OUT": 60.0,
+  "WAIST_HALF": 370.0,
   "HEM_HALF": 500.0,
   "HEM_CLIP": false,
   "COLLAR_L": 1708.2893786369523,
@@ -49,8 +43,7 @@
   ],
   "NECK_MODE": "ec",
   "COLLAR_W": 30.0,
-  "H_X": -370.0,
-  "ARM_Y": 637.5
+  "H_X": -370.0
  },
  "canvas": [
   3100.0,

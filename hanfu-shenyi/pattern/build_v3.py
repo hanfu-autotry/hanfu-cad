@@ -21,7 +21,7 @@
 像素反测（1 幅 = 87.75 px 剪裁图 / 84 px 平铺 → 5.698 / 5.952 mm/px）
   段高 218.5 px → 1248 ｜ 衣长 109 px → 624 ｜ 裳高 215 px → 1248
   剪开间距 27 px → 160 ｜ 腰宽 125 px → 744 ｜ 摆宽 181 px → 1077
-  腋点 ±68 px → ±388 ≈ ±372（= 腰宽/2）
+  半腰宽 ±68 px → ±388 ≈ ±372（= 腰宽/2 → WAIST_HALF 370）
 坐标系：x 右为正、y 上为正，原点 = 布片下边中点
 """
 import os, json
@@ -37,10 +37,7 @@ _DEF = dict(
     NECK_W=160.0,       # ★领口宽（旋钮）＝前中开口宽（两剪开线间距）
     COLLAR_W=30.0,      # ★领宽（3cm）= 领条宽 = 立起高（与 hanfu-zhidui 同一口径）
     # 派生：NECK_H ≡ COLLAR_W；后领带顶半宽 = SLIT_HALF − COLLAR_W；压边可见 = COLLAR_W
-    ARMPIT=370.0,       # 躯干衣身边缘到中线的距离（钩形记号竖段；高分辨率图量得 ±368；**与裳无关**）
-    ARMPIT_H=200.0,     # V2 时腋点距腰线高度（剪裁图量 195，平铺量 205）；V3 按 L_BODY 比例缩
-    HOOK_OUT=60.0,      # 钩形记号：竖线在腰线上再向外弯出的水平量（量得 56~88）
-    HOOK_H=70.0,        # V2 时弯折段高度（量得 68）；V3 按 L_BODY 比例缩
+    WAIST_HALF=370.0,   # 裳腰半宽（平铺正面轮廓；高分辨率图量得 ±368）
     N_SHANG=4,          # 裳幅数（左右折：4 幅＝一条带，与上衣同宽）
     HEM_HALF=540.0,     # 摆半宽（裳正面轮廓，≈ 半周长 2000/2 再收）
 )
@@ -55,15 +52,9 @@ COLLAR_W = P["COLLAR_W"]                       # 30 领宽
 LAPEL_FOLD = COLLAR_W                          # 压边可见 = 整条带宽（不再单列）
 NECK_H = COLLAR_W                              # 立起高 ≡ 带宽
 
-ARMPIT = P["ARMPIT"]
+WAIST_HALF = P["WAIST_HALF"]
 HEM_HALF_ASK = P["HEM_HALF"]        # 标准衣长下的摆半宽（只用来定斜率，不再直接当输出）
-HOOK_OUT = P["HOOK_OUT"]
 L_BODY = P["L_BODY"]                    # 衣长 = 袖肥 = 袖口
-
-# 腋下记号的竖向尺寸随衣长等比缩（原图是 624 衣长下量的）
-_K = L_BODY / 624.0
-ARMPIT_H = P["ARMPIT_H"] * _K
-HOOK_H = P["HOOK_H"] * _K
 
 HALF_S = FAB_W * N_PANEL / 2.0          # 1000（中段＝上衣，4 幅）
 HALF_SH = FAB_W * N_SHANG / 2.0         # 1000（裳段 4 幅，与上衣同宽）
@@ -73,13 +64,13 @@ SHANG_H = P["GARMENT_L"] - L_BODY       # 裳高 = 成衣总长 − 衣长
 # ★平行 x 轴截取裳（2026-11-18 用户定）：裳侧边斜率固定，改衣长＝沿平行 x 轴截线截取，
 #   摆宽按同一斜率派生 → 斜率不随衣长变。标准（L_BODY=195, GARMENT_L=770）下摆宽夹到
 #   FAB_W=500、斜率 130/575≈0.226087，与旧图一致。
-_HEM_SLOPE = (min(_DEF["HEM_HALF"], _DEF["FAB_W"]) - ARMPIT) / (_DEF["GARMENT_L"] - _DEF["L_BODY"])
+_HEM_SLOPE = (min(_DEF["HEM_HALF"], _DEF["FAB_W"]) - WAIST_HALF) / (_DEF["GARMENT_L"] - _DEF["L_BODY"])
 # 截线受「摆半宽 ≤ 布幅」约束：衣长再长也不能让摆超出 1 幅；到顶就截在物理上限处
-_MAX_SHANG_H = (FAB_W - ARMPIT) / _HEM_SLOPE
+_MAX_SHANG_H = (FAB_W - WAIST_HALF) / _HEM_SLOPE
 HEM_CLIP = SHANG_H > _MAX_SHANG_H
 if HEM_CLIP:
     SHANG_H = _MAX_SHANG_H
-HEM_HALF = ARMPIT + _HEM_SLOPE * SHANG_H
+HEM_HALF = WAIST_HALF + _HEM_SLOPE * SHANG_H
 CLOTH_H = SEG_MID + SHANG_H             # 布片高 = 上衣段 + 裳段（两段，同宽 4 幅，无台阶）
 Y_WAIST = SHANG_H                       # 裳上边 = 腰线（衣裳接缝）
 Y_FOLD = SHANG_H + L_BODY               # 上衣段正中 = 对折线 = 肩线
@@ -90,7 +81,7 @@ EDGE_LEN, N_X, N_Y = _CG["edge"], _CG["nx"], _CG["ny"]
 NTH, COLLAR_L, NECK_H = _CG["top_half"], _CG["length"], _CG["stand"]
 Y_SEG1 = Y_WAIST                        # （兼容旧名）腰线
 Y_SEG2 = CLOTH_H                        # （兼容旧名）布片顶边
-HALF_WAIST = ARMPIT                     # 裳腰半宽（平铺正面轮廓）
+HALF_WAIST = WAIST_HALF                 # 裳腰半宽（平铺正面轮廓）
 
 # ── 布局 ───────────────────────────────────────────────────────────
 CANVAS_W = 3100.0
@@ -128,9 +119,9 @@ s.append('<g font-family="sans-serif" fill="%s">' % BLACK)
 s.append('  <text x="%.1f" y="%.1f" font-size="52" font-weight="600">深衣 · ① 材料与 ② 制作（%s · 衣长＝袖口 %d · 总长 %d）</text>' % (MARGIN, 100, NAME, round(L_BODY), round(L_BODY + SHANG_H)))
 s.append('  <text x="%.1f" y="%.1f" font-size="32" fill="%s">上衣段 %d 幅·水平对折＝上衣（衣长 %d ＝ 袖口宽）｜裳段 %d 幅·左右折＝下裳（裳高 %d，两侧折、中缝缝合）· 前中剪开 %d · 上领条</text>'
          % (MARGIN, 158, GRAY, N_PANEL, round(L_BODY), N_SHANG, round(SHANG_H), round(SLIT_HALF * 2)))
-s.append('  <text x="%.1f" y="%.1f" font-size="30" fill="%s">通袖 %d ＝ %d 幅 × %.0f ｜ 总料长 %d ＝ 上衣段 %d（2×衣长）+ 裳段 %d ｜ 腰线（衣身接缝）＝ 两段交界 = 齐胸高腰 ｜ 腋点 ±%d</text>'
+s.append('  <text x="%.1f" y="%.1f" font-size="30" fill="%s">通袖 %d ＝ %d 幅 × %.0f ｜ 总料长 %d ＝ 上衣段 %d（2×衣长）+ 裳段 %d ｜ 腰线（衣身接缝）＝ 两段交界 = 齐胸高腰</text>'
          % (MARGIN, 210, GRAY, round(S), N_PANEL, FAB_W, round(CLOTH_H),
-            round(SEG_MID), round(SHANG_H), round(ARMPIT)))
+            round(SEG_MID), round(SHANG_H)))
 s.append('</g>')
 
 # ── ① 布片外框 ────────────────────────────────────────────────────
@@ -263,34 +254,6 @@ for sx in (-1, 1):
         X(sx * SLIT_HALF), Y(Y_FOLD - 130), X(ox), Y(oy)))
 s.append('</g>')
 
-# ── 腋下：垂线（躯干衣身边缘）＋ 在腰线上向外弯出的转向（袖底缝）──────────
-#   垂线：自腰线竖直向上 ARMPIT_H 到腋点。弯：自垂线下段向外弯 HOOK_OUT 落到腰线上。
-#   两条线在腋点（腰线上那个转向点）共顶点 → 不加缝合＝袖到衣身全敞口（侧视倒 U），
-#   加了＝侧视闭成 0。腰线上没有别的横线。
-def armpit_hook(sx, y_w, d, draw):
-    """y_w＝腰线的布面坐标；d=+1 腋点在该腰线上方（前片），-1 下方（后片）"""
-    y0 = Y(y_w)                                   # 腰线（画布 y）
-    yv = Y(y_w + d * ARMPIT_H)                    # 腋点（垂线另一端）
-    yb = Y(y_w + d * HOOK_H)                      # 转向的起点
-    xf, xa = X(sx * (ARMPIT + HOOK_OUT)), X(sx * ARMPIT)   # 脚 / 垂线
-    # ① 垂线（实线，自腰线到腋点）
-    draw.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (xa, y0, xa, yv))
-    # ② 转向：自垂线下段向外弯，落到腰线上
-    draw.append('  <path d="M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f"/>' % (
-        xa, yb, xa, yb + 0.45 * (y0 - yb), xa + 0.55 * (xf - xa), y0, xf, y0))
-s.append('<g id="ARMPIT" stroke="%s" stroke-width="3" fill="none">' % GREEN)
-for sx in (-1, 1):
-    armpit_hook(sx, Y_SEG1, +1, s)
-    armpit_hook(sx, Y_SEG2, -1, s)
-s.append('</g>')
-# 袖底缝（腰线上 ±(ARMPIT+HOOK_OUT) 以外到袖口，前后片缝合；与腋点同顶点）
-s.append('<g id="SLEEVESEAM" stroke="%s" stroke-width="4" fill="none" opacity="0.8">' % GREEN)
-for yy in (Y_SEG1, Y_SEG2):
-    for sx in (-1, 1):
-        s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (
-            X(sx * (ARMPIT + HOOK_OUT)), Y(yy), X(sx * HALF_S), Y(yy)))
-s.append('</g>')
-
 # ── 经向布纹（每幅一个，只在中段里画）────────────────────────────
 s.append('<g id="GRAIN" stroke="%s" stroke-width="2.2" fill="none" opacity="0.9">' % GRAY)
 def darrow(xc, y0, y1):
@@ -311,8 +274,6 @@ s.append('  <text x="%.1f" y="%.1f" fill="%s">┄ 段的分界＝腰线（衣身
 s.append('  <text x="%.1f" y="%.1f" fill="%s">┈ 对折线（上衣段正中；折后即肩线，衣长 %d）</text>' % (MARGIN, ly + 88, ORANGE, round(L_BODY)))
 s.append('  <text x="%.1f" y="%.1f" fill="%s">— 开领线（两道弦：颈侧点 ±%d → 下摆中点，贯通到摆；间距 %d 只在颈口）</text>' % (MARGIN, ly + 132, RED, round(SLIT_HALF), round(SLIT_HALF * 2)))
 s.append('  <text x="%.1f" y="%.1f" fill="%s">┈ 领条内缘（平行于襟缘弦、内让 %d；颈口处露出后片 %d）</text>' % (MARGIN, ly + 176, GREEN, round(COLLAR_W), round(SLIT_HALF * 2 - COLLAR_W * 2)))
-s.append('  <text x="%.1f" y="%.1f" fill="%s">— 躯干衣身边缘（竖段）：自腰线往上 %d，另一端即腋点（与裳无关）</text>' % (MARGIN, ly + 220, GREEN, round(ARMPIT_H)))
-s.append('  <text x="%.1f" y="%.1f" fill="%s">— 袖底缝（腰线 ±%d 以外到袖口，前后片缝合）：与竖段在腋点共顶点 → 不加＝敞口(侧视倒U)，加了＝闭成 0</text>' % (MARGIN, ly + 264, GREEN, round(ARMPIT + HOOK_OUT)))
 s.append('</g>')
 
 # ── ③ 平铺 ────────────────────────────────────────────────────────
@@ -328,20 +289,20 @@ s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (FX(SLIT_HALF), FY(0), FX(HAL
 # 拼幅缝
 for k in range(1, N_PANEL):
     xx = -HALF_S + FAB_W * k
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8"/>' % (FX(xx), FY(0), FX(xx), FY(L_BODY)))
-# 裳（正面轮廓）：腰 ±ARMPIT → 摆 ±HEM_HALF
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="16 10"/>' % (FX(xx), FY(0), FX(xx), FY(L_BODY)))
+# 裳（正面轮廓）：腰 ±WAIST_HALF → 摆 ±HEM_HALF
 s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f"/>' % (
-    FX(-ARMPIT), FY(L_BODY), FX(-HEM_HALF), FY(L_BODY + SHANG_H),
-    FX(HEM_HALF), FY(L_BODY + SHANG_H), FX(ARMPIT), FY(L_BODY)))
+    FX(-WAIST_HALF), FY(L_BODY), FX(-HEM_HALF), FY(L_BODY + SHANG_H),
+    FX(HEM_HALF), FY(L_BODY + SHANG_H), FX(WAIST_HALF), FY(L_BODY)))
 s.append('</g>')
 
 # 中心五条线（同 V1 ③ 的画法）：|领条|后片80|领条|，自领口贯通到摆
 s.append('<g id="CENTER" stroke="%s" fill="none">' % BLACK)
 for sx in (-1, 1):                      # 襟缘＝弦：颈侧点 → 下摆中点
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3"/>  # 外露襟缘＝V口：实线' % (
         FX(sx * SLIT_HALF), FY(0), FX(0.0), FY(L_BODY + SHANG_H)))
 for sx in (-1, 1):                      # 领条内缘：平行于弦，向内侧让 COLLAR_W
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="16 10"/>' % (
         FX(sx * SLIT_HALF + sx * N_X * COLLAR_W), FY(-N_Y * COLLAR_W),
         FX(sx * N_X * COLLAR_W), FY(L_BODY + SHANG_H + N_Y * COLLAR_W)))
 s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="26 14"/>' % (
@@ -362,20 +323,6 @@ s.append('  <path d="M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"/>' % (  
     FX(-SLIT_HALF), FY(0), FX(-NTH), FY(-NECK_H), FX(NTH), FY(-NECK_H), FX(SLIT_HALF), FY(0)))
 s.append('</g>')
 
-# 腋下（平铺）：垂线（躯干衣身边缘，自腰线竖直向上 ARMPIT_H）＋ 转向（自垂线下段
-# 向外弯出 HOOK_OUT 落到腰线上，接袖底缝）。两条线在腋点共顶点；腰线上不再画别的横线。
-s.append('<g id="ARMPIT_FLAT" stroke="%s" stroke-width="3" fill="none">' % GREEN)
-for sx in (-1, 1):
-    y0 = FY(L_BODY)
-    yv = FY(L_BODY - ARMPIT_H)
-    yb = FY(L_BODY - HOOK_H)
-    xf, xa = FX(sx * (ARMPIT + HOOK_OUT)), FX(sx * ARMPIT)
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (xa, y0, xa, yv))
-    s.append('  <path d="M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f"/>' % (
-        xa, yb, xa, yb + 0.45 * (y0 - yb), xa + 0.55 * (xf - xa), y0, xf, y0))
-s.append('</g>')
-# 注：平铺腰线上不另涂色 —— 袖底缝就是那条腰线本身（原图也只画这一条）。
-
 # 尺寸标注
 s.append('<g stroke="%s" stroke-width="2" fill="none">' % GRAY)
 s.append('  <path d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"/>' % (
@@ -387,10 +334,8 @@ s.append('<g font-family="sans-serif" font-size="28" fill="%s">' % BLACK)
 s.append('  <text x="%.1f" y="%.1f" text-anchor="middle">通袖 %d</text>' % (FX(0), FY(0) - 136, round(S)))
 s.append('  <text x="%.1f" y="%.1f">衣长 %d</text>' % (FX(HALF_S + 40), FY(L_BODY * 0.55), round(L_BODY)))
 s.append('  <text x="%.1f" y="%.1f">裳 %d</text>' % (FX(HALF_S + 40), FY(L_BODY + SHANG_H * 0.5), round(SHANG_H)))
-s.append('  <text x="%.1f" y="%.1f" text-anchor="end">腰宽 %d</text>' % (FX(-HALF_S - 30), FY(L_BODY) + 10, round(ARMPIT * 2)))
+s.append('  <text x="%.1f" y="%.1f" text-anchor="end">腰宽 %d</text>' % (FX(-HALF_S - 30), FY(L_BODY) + 10, round(WAIST_HALF * 2)))
 s.append('  <text x="%.1f" y="%.1f" text-anchor="end">摆宽 %d</text>' % (FX(-HALF_S - 30), FY(L_BODY + SHANG_H) - 6, round(HEM_HALF * 2)))
-s.append('  <text x="%.1f" y="%.1f" font-size="24" fill="%s" text-anchor="end">腋点 ±%d ｜ 垂线 %d ｜ 外弯 %d</text>' % (
-    FX(-HALF_S - 40), FY(L_BODY - ARMPIT_H) + 8, GREEN, round(ARMPIT), round(ARMPIT_H), round(HOOK_OUT)))
 s.append('</g>')
 
 s.append('<g font-family="sans-serif">')
@@ -456,8 +401,7 @@ json.dump({
     "resolved": {"S": S, "HALF_S": HALF_S, "CLOTH_H": CLOTH_H,
                  "SEG_MID": SEG_MID, "SEG_OUT": SHANG_H, "Y_WAIST": Y_WAIST, "GARMENT_L": L_BODY + SHANG_H,
                  "Y_SEG1": Y_SEG1, "Y_FOLD": Y_FOLD, "Y_SEG2": Y_SEG2,
-                 "L_BODY": L_BODY, "SHANG_H": SHANG_H, "ARMPIT": ARMPIT,
-                 "ARMPIT_H": ARMPIT_H, "HOOK_H": HOOK_H, "HOOK_OUT": HOOK_OUT,
+                 "L_BODY": L_BODY, "SHANG_H": SHANG_H, "WAIST_HALF": WAIST_HALF,
                  "HEM_HALF": HEM_HALF, "HEM_CLIP": HEM_CLIP, "COLLAR_L": COLLAR_L},
     "canvas": [CANVAS_W, TOTAL_H],
     "net_strips": _piece_strips(),
@@ -472,5 +416,5 @@ json.dump({
 print(json.dumps({"file": fp, "canvas": [CANVAS_W, round(TOTAL_H, 1)],
                   "S": S, "CLOTH_H": CLOTH_H, "SEG_MID": SEG_MID, "SEG_OUT": round(SHANG_H, 1),
                   "L_BODY": L_BODY, "SHANG_H": round(SHANG_H, 1),
-                  "ARMPIT": ARMPIT, "ARMPIT_H": round(ARMPIT_H, 1), "COLLAR_L": COLLAR_L},
+                  "WAIST_HALF": WAIST_HALF, "COLLAR_L": COLLAR_L},
                  ensure_ascii=False))

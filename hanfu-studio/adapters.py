@@ -1220,6 +1220,65 @@ def flat_svg(pid, size, sex="女", overrides=None, profile=None, ease=None, meta
     return text
 
 
+def layer_svg(pid, size, sex="女", overrides=None, profile=None, ease=None, meta=None):
+    """分层图（古制 V4C 第一样板）：studio 的「分层图」视图，随旋钮联动。
+
+    由注册表 spec["layer"] 声明：script 相对仓根；sizes 限定哪些夹具可用；
+    同一个版型不同号型用不同脚本时，可给 scripts: {"V4": "...", "V4C": "..."}。
+      · 把当前完整参数表 (probe_params + 界面 overrides) 放 HANFU_PARAMS，
+        HANFU_LAYER_OUT 指向临时 SVG；脚本自己调对应 build_* 出平铺线稿再上层色标注。
+      · HANFU_LAYER_SIZE=当前号型/模式（V1/V1B/V1C/V2/V3/V4/V4B/V4C），统一 dispatcher 用它选版型。
+    注意：分层图是彩色标注，**不能**走 lineart_svg 压黑白（会抹掉层色）。
+    """
+    overrides = overrides or {}
+    spec = spec_of(pid)
+    cfg = spec.get("layer") or {}
+    if not cfg:
+        raise KeyError("这个版型没有分层图")
+    sizes = cfg.get("sizes")
+    if sizes and size not in sizes:
+        raise KeyError("这个尺寸没有分层图（%s）" % size)
+    ws = ws_root()
+    script = ((cfg.get("scripts") or {}).get(size) or cfg.get("script"))
+    if not script:
+        raise KeyError("这个尺寸没有分层图脚本（%s）" % size)
+    if not os.path.isabs(script):
+        script = os.path.join(ws, script)
+    if not os.path.exists(script):
+        raise FileNotFoundError("分层图脚本不存在：%s" % script)
+
+    tmp = tempfile.mkdtemp(prefix="studio_layer_")
+    layer_path = os.path.join(tmp, "分层图.svg")
+    env = child_env()
+    env["HANFU_LAYER_OUT"] = layer_path
+    env["HANFU_LAYER_SIZE"] = str(size)
+    # shapely/numpy 随包时 OpenBLAS 可能按 CPU 数开很多线程，和 studio 并发出图时偶发
+    # “Memory allocation still failed after 10 retries”；分层图子进程单线程即可。
+    env.setdefault("OPENBLAS_NUM_THREADS", "1")
+    env.setdefault("OMP_NUM_THREADS", "1")
+    try:
+        params = probe_params(pid, size, sex, profile, ease)
+    except Exception as e:
+        log("layer.probe_fail", pid=pid, size=size, err="%s: %s" % (type(e).__name__, e))
+        params = {}
+    params.update({k: float(v) for k, v in overrides.items()})
+    if params:
+        env["HANFU_PARAMS"] = json.dumps(params, ensure_ascii=False)
+
+    t0 = time.time()
+    r = _run([PY, script, "--no-png"], cwd=os.path.dirname(script), env=env,
+             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    if r.returncode != 0 or not os.path.exists(layer_path):
+        log("layer.fail", pid=pid, size=size, rc=r.returncode,
+            stderr=(r.stderr or "")[-600:], stdout=(r.stdout or "")[-300:])
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise RuntimeError("分层图失败：%s" % ((r.stderr or r.stdout or "没有产出")[-500:]))
+    text = open(layer_path, encoding="utf-8").read()
+    shutil.rmtree(tmp, ignore_errors=True)
+    log("layer.ok", pid=pid, size=size, bytes=len(text), ms=int((time.time() - t0) * 1000))
+    return text
+
+
 def export(pid, size, sex="女", overrides=None, outdir=None, profile=None, ease=None):
     """把当前配置的产物落盘（不改几何，只是让脚本写到指定目录）。
 

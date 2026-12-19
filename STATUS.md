@@ -6,7 +6,7 @@
 ## 概览
 
 - 注册项 **12** ｜ 项目 **7** ｜ 口径：默认 **6** ／ 古制 **6**
-- 运行方式：make **6** ／ params **6** ｜ 旋钮 **75** 个 ｜ 号型组合 **34** 个
+- 运行方式：make **6** ／ params **6** ｜ 旋钮 **72** 个 ｜ 号型组合 **34** 个
 - 有平铺线稿 **5** 个 ｜ 有附加产物 **4** 个
 
 ## 版型
@@ -17,7 +17,7 @@
 | jiexiu | 对穿交接袖 | 默认 | hanfu-jiexiu | make | `pattern/make.py` | artifact、vendor | 女 6 ／ 男 5 | `pattern/assembly.py` | — |
 | shenyi | 深衣 | 古制 | hanfu-shenyi | params | `pattern/build_shenyi.py` | V2 | — 1 | — | pieces_dxf、whole_dxf、cmp |
 | shenyiv3 | 深衣·窄袖（V3） | 古制 | hanfu-shenyi | params | `pattern/build_v3.py` | V3 | — 1 | — | whole_dxf、cmp |
-| shenyiv4 | V4S | 古制 | hanfu-shenyi | params | `pattern/build_v4.py`；V4C→`pattern/build_v4c.py` | V4、V4B、V4C | — 3 | — | pieces_dxf、whole_dxf、cmp |
+| shenyiv4 | V4S | 古制 | hanfu-shenyi | params | `pattern/build_v4.py`；V4C→`pattern/build_v4c.py`；V4B→`pattern/build_v4b.py` | V4、V4B、V4C | — 3 | — | pieces_dxf、whole_dxf、cmp |
 | zhiling | 原始直领交襟衣 | 古制 | hanfu-shenyi | params | `pattern/build.py` | V1 | — 1 | — | whole_dxf、cmp |
 | zhilingv1b | 原始直领交襟衣 V1B（双长） | 古制 | hanfu-shenyi | params | `pattern/build_v1b.py` | V1B | — 1 | — | — |
 | zhilingv1c | 原始直领交襟衣 V1C | 古制 | hanfu-shenyi | params | `pattern/build_v1c.py` | V1C | — 1 | — | — |
@@ -36,10 +36,10 @@
 | jiexiu | 10 | `L`、`W_HEM`、`OV`、`Y_ARM`、`SLEEVE_LEN`、`CUFF`、`NECK`、`COL_W`、`JS`、`WRIST` |
 | shenyi | 4 | `L_BODY`、`GARMENT_L`、`NECK_W`、`COLLAR_W` |
 | shenyiv3 | 4 | `L_BODY`、`GARMENT_L`、`NECK_W`、`COLLAR_W` |
-| shenyiv4 | 11 | `L_BODY`、`GARMENT_L`、`NECK_W`、`PD`、`COLLAR_W`、`LL_W`、`H_X`、`JS`、`SHANG_H`、`IN_W`、`OUT_W` |
+| shenyiv4 | 10 | `L_BODY`、`GARMENT_L`、`NECK_W`、`PD`、`COLLAR_W`、`LL_W`、`H_X`、`JS`、`BODY_W`、`SHANG_H` |
 | zhiling | 3 | `HALF_L`、`NECK_W`、`COLLAR_W` |
-| zhilingv1b | 6 | `L_BODY`、`JS`、`NECK_W`、`COLLAR_W`、`IN_W`、`OUT_W` |
-| zhilingv1c | 7 | `L_BODY`、`JL_H`、`JS`、`NECK_W`、`COLLAR_W`、`IN_W`、`OUT_W` |
+| zhilingv1b | 5 | `L_BODY`、`JS`、`BODY_W`、`NECK_W`、`COLLAR_W` |
+| zhilingv1c | 6 | `L_BODY`、`JL_H`、`JS`、`BODY_W`、`NECK_W`、`COLLAR_W` |
 | minggaojiaoling | 9 | `L`、`HALF`、`DARM`、`RISE`、`X_SH`、`SLV`、`SEAM_H`、`NECKW`、`XUR_H` |
 | tangyuanling | 5 | `L`、`P_SHIFT`、`COLLAR_W`、`COLLAR_SPLIT`、`XUREN_TILT_DEG` |
 | zhilingduijin | 3 | `L`、`NECK_W`、`COLLAR_W` |

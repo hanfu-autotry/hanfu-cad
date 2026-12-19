@@ -12,6 +12,8 @@ import math
 
 import geo
 import sheet
+from shapely.geometry import Polygon, LineString
+from shapely.ops import unary_union
 
 # 领宽：不再硬编码，由 geo.solve_collar_w() 反解（B 落中缝）；此处仅作未初始化时的兜底
 COLLAR_W = 97.05141
@@ -130,6 +132,21 @@ def collar_band(d, n=96, mirror=False):
                       ytop=ytop, inner=inner_l, upper=upper_l, pts=pts)
 
 
+def _cmds_poly(cmds, n=32):
+    pts, cur = [], None
+    for c in cmds:
+        k = c[0]
+        if k in ("M", "L"):
+            cur = (float(c[1][0]), float(c[1][1])); pts.append(cur)
+        elif k == "C":
+            p0, p1, p2, p3 = cur, tuple(c[1]), tuple(c[2]), tuple(c[3])
+            for i in range(1, n + 1):
+                t = i / float(n); mt = 1.0 - t
+                pts.append((mt**3*p0[0]+3*mt*mt*t*p1[0]+3*mt*t*t*p2[0]+t**3*p3[0],
+                            mt**3*p0[1]+3*mt*mt*t*p1[1]+3*mt*t*t*p2[1]+t**3*p3[1]))
+            cur = p3
+    return Polygon(pts).buffer(0)
+
 def write(d, out_svg):
     global COLLAR_W
     pcs = geo.pieces(d)
@@ -152,17 +169,38 @@ def write(d, out_svg):
                  % (sheet.path_d(cm, ox, oy), stroke, wd, fill,
                     (' stroke-dasharray="%s"' % dash) if dash else ""))
 
-    put(back_shift, "#c9c9c9", 1.4, dash="22 12")
-    put(nei, "#9aa7b4", 1.6)
-    put(nei_xur, "#9aa7b4", 1.6)
-    put(front, "#1a1a1a", 2.4)
-    put(xur, "#1a1a1a", 2.4)
-    put(nei_xur, "#9aa7b4", 1.6)
+    put(back_shift, "#1a1a1a", 1.7, dash="14 10")
+    put(nei, "#1a1a1a", 1.8, dash="14 10")
+    put(nei_xur, "#1a1a1a", 1.8, dash="14 10")
+    put(front, "#1a1a1a", 1.8, dash="14 10")   # 内部线先虚线；外轮廓/外襟由下面 union 边实线盖回
+    put(xur, "#1a1a1a", 1.8, dash="14 10")
+    # 2026-12-19：可见外层＋整衣外轮廓补黑实线（内襟/后片虚线仍在底层，外露边实线盖住）
+    def _bpoly(g, wd):
+        def ring_path(coords):
+            return "M " + " L ".join("%.2f %.2f" % (ox + float(px), oy - float(py)) for px, py in coords)
+        if g.is_empty:
+            return
+        for ln in (g.geoms if hasattr(g, "geoms") else [g]):
+            if ln.geom_type == "LineString":
+                s.append('<path d="%s" stroke="#1a1a1a" stroke-width="%.1f" fill="none" stroke-linejoin="round" stroke-linecap="round"/>' % (ring_path(ln.coords), wd))
+    _outer_u = unary_union([_cmds_poly(front), _cmds_poly(xur)]).buffer(0)
+    _inner_u = unary_union([_cmds_poly(nei), _cmds_poly(nei_xur)]).buffer(0)
+    _bpoly(unary_union([_outer_u, _inner_u]).boundary, 2.6)
+    _bpoly(_outer_u.boundary, 2.8)
+    # 前中缝：先以白线盖掉多层虚线/实线的叠加，再画单一道黑虚线（保持内虚线的清晰可读）
+    _seam = _cmds_poly(front).boundary.intersection(LineString([(0.0, 0.0), (0.0, float(d["L"]))]))
+    _seams = list(_seam.geoms) if hasattr(_seam, "geoms") else ([ _seam ] if _seam.geom_type == "LineString" else [])
+    for ln in _seams:
+        pts = list(ln.coords)
+        pd = "M " + " L ".join("%.2f %.2f" % (ox + float(px), oy - float(py)) for px, py in pts)
+        s.append('<path d="%s" stroke="#ffffff" stroke-width="3.4" fill="none" stroke-linejoin="round"/>' % pd)
+        s.append('<path d="%s" stroke="#1a1a1a" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-dasharray="24 14"/>' % pd)
+    put(nei_xur, "#1a1a1a", 1.8, dash="14 10")
     # 各片的辅助线（续衽里的 l）同步画成蓝虚线
     for pc in pcs[:4]:
         for mk in pc.get("marks") or []:
             cm = [["M", list(mk[0])]] + [["L", list(q)] for q in mk[1:]]
-            put(cm, "#4a78c8", 1.4, dash="18 10")
+            put(cm, "#1a1a1a", 1.4, dash="14 10")
 
     # ─── 领子（领缘条原位：缝线＝领口线、带宽＝COLLAR_W、恒向领口外）───
     seam, P0 = collar_seam(d)
@@ -171,7 +209,7 @@ def write(d, out_svg):
     collar_pc = [p for p in pcs if p["name"].startswith("领缘条")][0]
     bx = geo.bbox(collar_pc["cmds"])
     band, cm = collar_band(d)
-    put(band, "#1a1a1a", 2.0)          # 外→后→内 一条带，跨后中不断
+    put(band, "#1a1a1a", 2.4)          # 外→后→内 一条带，跨后中不断
     # 领口点 P 连到上缘顶点（后领段与前后领的交界）
     pp, pu = cm["P"], cm["Pu"]
     for sx in (1.0, -1.0):
@@ -191,22 +229,22 @@ def write(d, out_svg):
     # ─── A／A′ 标记：端面就落在 HH1 上，AA′ ＝ 领宽 C ───
     A_, A2_ = cm["A"], cm["A2"]
     for sx in (1.0, -1.0):
-        s.append('<path d="M %.1f %.1f L %.1f %.1f" stroke="#c0392b" stroke-width="2.0"/>'
+        s.append('<path d="M %.1f %.1f L %.1f %.1f" stroke="#1a1a1a" stroke-width="2.0"/>'
                  % (sx * A_[0] + ox, oy - A_[1], sx * A2_[0] + ox, oy - A2_[1]))
         for q, lab in ((A_, "A"), (A2_, "A′")):
-            s.append('<circle cx="%.1f" cy="%.1f" r="5" fill="#c0392b"/>'
+            s.append('<circle cx="%.1f" cy="%.1f" r="5" fill="#1a1a1a"/>'
                      % (sx * q[0] + ox, oy - q[1]))
-            s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="26" fill="#c0392b">%s</text>'
+            s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="26" fill="#1a1a1a">%s</text>'
                      % (sx * q[0] + ox + (8.0 if sx > 0 else -30.0), oy - q[1] - 10, lab))
-    s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="26" fill="#c0392b">AA′ = PB = %.1f</text>'
+    s.append('<text x="%.1f" y="%.1f" font-family="sans-serif" font-size="26" fill="#1a1a1a">AA′ = PB = %.1f</text>'
              % (A_[0] + ox - 30, oy - A_[1] + 46, cm["w"]))
 
-    s.append('<path d="M %.1f %.1f L %.1f %.1f" stroke="#e0e6ec" stroke-width="1.4" stroke-dasharray="14 12"/>'
+    s.append('<path d="M %.1f %.1f L %.1f %.1f" stroke="#1a1a1a" stroke-width="1.4" stroke-dasharray="14 10"/>'
              % (ox, oy - 900, ox, oy + 100))
     s.append('<text x="150" y="150" font-family="sans-serif" font-size="50" font-weight="600" fill="#1a1a1a">'
-             '平铺线稿</text>')
+             '明制高交领 · 成衣平铺（净版）</text>')
     s.append('<text x="150" y="210" font-family="sans-serif" font-size="26" fill="#555">'
-             '实线＝前片＋续衽（外襟）｜灰细线＝内襟／内襟续衽｜灰虚线＝后片（共用侧缝与接袖缝，标在后层）</text>')
+             '黑实线＝外露的领缘/外襟（前片＋续衽）｜黑虚线＝内襟、内襟续衽、后片（被前片盖住）</text>')
     s.append('<text x="150" y="250" font-family="sans-serif" font-size="26" fill="#555">'
              '黑粗带＝领子（领缘条原位，一条跨后中不断）：下缘＝L、上缘＝同心 R−C（法向等宽 %.1f）、'
              '左端面沿 HH1、P 连顶点；两半缝线 %.1f×2＋后领 %.0f＝领条长 %.1f</text>'

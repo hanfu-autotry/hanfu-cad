@@ -24,7 +24,7 @@ STUDIO = os.path.join(ROOT, "hanfu-studio")
 EXE = os.path.join(STUDIO, "dist", "hanfu-studio.exe")
 MANIFEST = os.path.join(STUDIO, "dist", "hanfu-studio.build.json")
 HANDOFF = os.path.join(STUDIO, "out", "handoff_check.txt")
-SOURCE_FILES = ("studio.py", "svgview.py", "adapters.py", "layout_dxf.py", "dxf_io.py", "gates.py")
+SOURCE_FILES = ("studio.py", "svgview.py", "adapters.py", "layout_dxf.py", "dxf_io.py", "gates.py", "patterns.json", "config.json")
 
 
 def source_hash():

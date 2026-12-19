@@ -314,18 +314,18 @@ s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (X(-(SLIT_HALF + N_X * COLLAR
 s.append('  <path d="M %.1f %.1f L %.1f %.1f"/>' % (X(SLIT_HALF), FLAT_OY, X(HALF_S), FLAT_OY))
 for k in range(1, N_PANEL):
     xx = -HALF_S + FAB_W * k
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8"/>' % (X(xx), FLAT_OY, X(xx), FLAT_OY + FLAT_H))
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="16 10"/>' % (X(xx), FLAT_OY, X(xx), FLAT_OY + FLAT_H))
 s.append('</g>')
 
 # 中央五条线（照原图 ③ 的画法：纯黑，不填色）
 s.append('<g id="CENTER" stroke="%s" fill="none">' % BLACK)
 # 剪开线（开口两侧 = 领条外边）
 for sx in (-1, 1):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="3"/>  # 外露襟缘＝V口：实线' % (
         X(sx * SLIT_HALF), FLAT_OY, X(0.0), FLAT_OY + FLAT_H))
 # 领条内边：从下摆一直通到梯形顶边（原图 723 / 760 贯通于此）
 for sx in (-1, 1):
-    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8"/>' % (
+    s.append('  <path d="M %.1f %.1f L %.1f %.1f" stroke-width="1.8" stroke-dasharray="16 10"/>' % (
         X(sx * (SLIT_HALF + N_X * COLLAR_W)), FLAT_OY - N_Y * COLLAR_W,
         X(sx * N_X * COLLAR_W), FLAT_OY + FLAT_H + N_Y * COLLAR_W))
 # 后中缝：只在横带内，不进领口
