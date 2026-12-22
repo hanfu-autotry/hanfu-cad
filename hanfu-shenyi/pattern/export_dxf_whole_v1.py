@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """古制 · V1 原始直领交襟衣 · 整衣铺开一片 DXF（方案 B）
 ────────────────────────────────────────────────────────────────
-V1 无裳：整衣＝一块布（通袖 2000＝4 幅 × 500，高＝对折线×2），
+V1 无裳：整衣＝内侧布×2（不接外侧布）＝通袖 1000（2 幅 × 500），高＝对折线×2，
   肩线在对折线（不剪），前中开领＝斜线：颈侧点（±80）斜向下摆中点贯通（两襟可滑），领条直条另裁绕颈后。
-  袖＝布的两个端头；袖底缝＝幅缝(±500)到袖口(±1000)，与镜像缝合（与深衣同构）。
-  几何里没有"交"；数值全部取自 pattern/build.py 的 DEF / HANFU_PARAMS，不新增尺寸。
+2026-12-20：去掉外侧布；新增 袖宽 SLEEVE_W（肩线→袖底＝折后袖口高）与 衣身宽 BODY_W（袖底以下单侧半宽）。
+  几何里没有"交"；数值全部取自 pattern/build.py 的 _DEF / HANFU_PARAMS，不新增尺寸。
 用法：python export_dxf_whole_v1.py（或 studio 产物下拉/导出自动调用）
 输出：整衣_V1直领交襟.dxf + 预览 svg/png（交付前必须自己看过）
 """
@@ -14,22 +14,32 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import collar
+import bodywide
 
-_DEF = dict(FAB_W=500.0, N_PANEL=4, HALF_L=624.0,
+_DEF = dict(FAB_W=500.0, N_PANEL=2, HALF_L=624.0, SLEEVE_W=313.0, BODY_W=500.0,
             NECK_W=160.0,        # ★领口宽＝前中开口宽（旋钮）
             COLLAR_W=30.0)       # ★领条宽＝立起高（旋钮；古制统一算法 pattern/collar.py）
 P = dict(_DEF)
 P.update(json.loads(os.environ.get("HANFU_PARAMS", "{}")))
 
 FAB_W = P["FAB_W"]; N = int(P["N_PANEL"])
-L = P["HALF_L"]; NECK_W = P["NECK_W"]
-SLIT = NECK_W / 2.0                 # 前中开口半宽
-COLLAR_W = P["COLLAR_W"]
+L = float(P["HALF_L"]); SLEEVE_W = float(P["SLEEVE_W"]); BODY_W = float(P["BODY_W"])
+NECK_W = P["NECK_W"]; COLLAR_W = P["COLLAR_W"]
+if SLEEVE_W > L:
+    raise SystemExit("袖宽 %.0f > 对折后衣长 %.0f" % (SLEEVE_W, L))
+if not (0.0 < BODY_W <= FAB_W + 1e-9):
+    raise SystemExit("衣身宽 %.1f 越界：必须在 (0, 幅宽 %.0f] 内" % (BODY_W, FAB_W))
 
-S = FAB_W * N / 2.0            # 布片半宽 1000
-HEM_SA, SEAM_SA, END_SA = 20.0, 10.0, 20.0   # 缝份：下摆 20、幅缝 10、两端外缘 20、对折 0
+S = FAB_W * N / 2.0            # 布片半宽 500（通袖 1000）
+HEM_SA, SEAM_SA, CUFF_SA = 20.0, 10.0, 20.0   # 缝份：下摆 20、中缝 10、袖口 20、侧缝 10、袖底缝 10、对折 0
 H = L * 2                      # 布片总高
 F = L                          # 对折线＝肩线
+Y_ARM = L - SLEEVE_W           # 折后袖底
+Y_OUT_HI = L + SLEEVE_W        # 袖底的展开镜像上界
+BODY_R = bodywide.eff_r(FAB_W, BODY_W, limit=Y_ARM)
+R_NET = max(0.0, min(BODY_R + SEAM_SA, (FAB_W - CUFF_SA) - (BODY_W - SEAM_SA))) if BODY_R > 0 else 0.0
+FINISHED_S = S * 2 - 2 * SEAM_SA - 2 * CUFF_SA
+SLIT = NECK_W / 2.0                 # 前中开口半宽
 SLIT_W = SLIT * 2
 # 领条（古制统一算法）：开领＝颈侧点→下摆中点的弦；领条＝平行襟缘等宽带
 _CG = collar.geom(SLIT, F, COLLAR_W)
@@ -48,23 +58,20 @@ os.makedirs(OUTDIR, exist_ok=True)
 
 # ── 几何（布片坐标：x 右正、y 上正、原点＝布片下边中点）────────────────
 # 前中开领＝斜线（与画图 build.py / 裁片一致）：颈侧点 (±SLIT, F) → 下摆中点 (0, 0)。
-# 布片轮廓保持完整矩形，开领斜线只走 cutline 图层；不再挖 x=±SLIT 的垂线矩形口。
-# 毛样（裁剪线）＝**规整矩形**，每条边一条直线：宽度方向是布边（幅缝/袖口由 NET 体现），
-#   长度方向统一按外缘 20 外放（下摆 20、袖底缝 10，差的 10 缝合时剪掉；不做折线台阶）
-outline = [(-S, -HEM_SA), (S, -HEM_SA), (S, H + HEM_SA), (-S, H + HEM_SA)]
-seams = []
-for k in range(1, N):
-    x = -S + FAB_W * k
-    if abs(x) < 1:
-        seams.append(((0, F), (0, H)))       # 背中缝（肩线以上）
-        continue
-    seams.append(((x, 0), (x, H)))           # 拼幅缝（通高）
+# 布片轮廓＝毛样（bodywide.inner_cmds 的双侧合形）：袖底以下单侧 BODY_W，以上 500，凹角圆角 BODY_R。
+# 高度方向：毛样下摆外放 20（y=-20），上端镜像外放 20（y=H+20）。
+outline = bodywide.inner_outline_points(0.0, FAB_W, BODY_W, BODY_R,
+                                        Y_ARM - SEAM_SA, Y_OUT_HI + SEAM_SA,
+                                        -HEM_SA, H + HEM_SA, n=16)
+seams = [((0, F), (0, H))]          # 背中缝（肩线以上，x=0 幅缝）
+cutline = [((-SLIT, F), (0, 0)), ((SLIT, F), (0, 0))]   # 斜线开领：颈侧点 → 下摆中点
+# 袖底缝（袖底台阶的横边）：折后 y=Y_ARM 那条在展开片的上下镜像两侧
+sleeve = []
+if BODY_W < FAB_W - 1e-9:          # BODY_W=500 无台阶，不画零长度袖底缝
+    for yy in (Y_ARM - SEAM_SA, Y_OUT_HI + SEAM_SA):
+        for sx in (-1, 1):
+            sleeve.append(((sx * BODY_W, yy), (sx * FAB_W, yy)))
 fold = [((-S, F), (-SLIT, F)), ((SLIT, F), (S, F))]
-cutline = [((-SLIT, F), (0, 0)), ((SLIT, F), (0, 0))]   # 斜线开领：颈侧点 → 下摆中点（与画图一致）
-sleeve = []                                   # 袖底缝：幅缝→袖口（前后片缝合）
-for yy in (0, H):
-    for sx in (-1, 1):
-        sleeve.append(((sx * FAB_W, yy), (sx * S, yy)))
 band = [((-SLIT, 0), (-LFLD, 0)), ((SLIT, 0), (LFLD, 0)),
         ((-SLIT, F), (-LFLD, F)), ((SLIT, F), (LFLD, F))]
 band_tab = [(-SLIT, F), (-NTH, F + NH), (NTH, F + NH), (SLIT, F)]
@@ -76,17 +83,24 @@ collar = [(S + 300, 0), (S + 300 + COLLAR_L, 0),
           (S + 300 + COLLAR_L, COLLAR_W), (S + 300, COLLAR_W)]
 
 ANN = [
-    "通袖 %d ＝ %d 幅 × %.0f ｜ 布片高 %d ＝ 对折线 ×2（衣长 %d ＝ 肩线到下摆）" % (
+    "通袖 %d ＝ %d 幅 × %.0f（不接外侧布）｜ 布片高 %d ＝ 对折线×2（衣长 %d ＝ 肩线到下摆）" % (
         round(S * 2), N, FAB_W, round(H), round(L)),
     "上下对折（肩线折出，不另裁前后片）→ 前中开领＝两道斜线（颈侧点→下摆中点，不折），领条压边",
     "前中开口 %d：颈侧点 ±%d 斜向汇聚到下摆中点（两襟独立可滑）；交襟＝系出来的，几何里没有'交'" % (round(SLIT_W), round(SLIT)),
     "领条压边可见 %d（中间露出后片 %d）；领条另裁 %d × %d，直条绕颈后" % (
         round(LFLD), round(SLIT_W - LFLD * 2), round(COLLAR_L), round(COLLAR_W)),
-    "袖底缝：幅缝 ±%d 到袖口 ±%d（与镜像缝合，沿外幅整条）；幅缝 ±%d＝拼幅缝" % (
-        round(FAB_W), round(S), round(FAB_W)),
-    "缝份：宽度向内让（4 幅锁死）/ 长度向外加（可接长）｜ 幅缝各 10（60）｜ 袖口 20（40）⇒ 通袖 1900；毛样长度方向统一外放 20（下摆 20／袖底缝 10，差的 10 缝合时剪掉）⇒ 衣长 624",
-    "净样见 NET_净样 层（4 幅条带 + 领条）；单位 mm；本件无裳（上衣下裳另接）",
+    "袖宽 %d＝肩线→袖底（折后袖口高）｜ 衣身宽 %d＝袖底以下单侧半宽（袖底及以上仍 %d）｜ 毛样圆角 R%.1f" % (
+        round(SLEEVE_W), round(BODY_W), round(FAB_W), BODY_R),
+    "缝份：中缝 10 ／ 袖口 20 ／ 侧缝 10 ／ 下摆 20 ／ 袖底缝 10 ／ 对折 0 ⇒ 成衣通袖 %d × 衣长 %d" % (
+        round(FINISHED_S), round(L)),
+    "净样见 NET_净样 层（2 幅 + 领条）；单位 mm；本件无裳（上衣下裳另接）",
 ]
+
+
+def _net_ring(sx):
+    return bodywide.sample(bodywide.inner_cmds(
+        SEAM_SA, FAB_W - CUFF_SA, BODY_W - SEAM_SA, R_NET,
+        Y_ARM, Y_OUT_HI, 0.0, H, side=sx), 16)
 
 
 def write_dxf():
@@ -106,12 +120,10 @@ def write_dxf():
     C = lambda p: (p[0] + OX, p[1] + OY)
     msp.add_lwpolyline([C(p) for p in outline], close=True, dxfattribs={"layer": "CUT_轮廓"})
     msp.add_lwpolyline([C(p) for p in collar], close=True, dxfattribs={"layer": "CUT_轮廓"})
-    # 净样（成衣边）：4 幅各一条 —— 幅缝各让 10、下摆 20、布边 0
-    for k in range(N):
-        x0 = -S + FAB_W * k + (END_SA if k == 0 else SEAM_SA)
-        x1 = -S + FAB_W * (k + 1) - (END_SA if k == N - 1 else SEAM_SA)
-        msp.add_lwpolyline([C((x0, 0)), C((x1, 0)), C((x1, H)), C((x0, H))],
-                           close=True, dxfattribs={"layer": "NET_净样"})
+    # 净样（成衣边）：2 幅各一条 —— 中缝 10、袖口 20、侧缝 10、下摆 20、袖底缝 10（含圆角）
+    for sx in (-1, 1):
+        msp.add_lwpolyline([C(p) for p in _net_ring(sx)], close=True,
+                           dxfattribs={"layer": "NET_净样"})
     # 领条净样（端头各让 10）
     cx0, cy0 = collar[0]
     msp.add_lwpolyline([C((cx0 + 10, cy0)), C((collar[1][0] - 10, cy0)),
@@ -199,7 +211,8 @@ if __name__ == "__main__":
     write_svg(svg)
     print(json.dumps({"dxf": DST, "png": DST.replace(".dxf", "_preview.png"),
                       "outline_pts": nv, "resolved": {"S": S, "H": H, "F": F,
-                                                      "HALF_L": L, "COLLAR_L": COLLAR_L}},
+                                                      "HALF_L": L, "SLEEVE_W": SLEEVE_W, "Y_ARM": Y_ARM,
+                                                      "BODY_W": BODY_W, "COLLAR_L": COLLAR_L}},
                      ensure_ascii=False))
     try:
         from preview import render

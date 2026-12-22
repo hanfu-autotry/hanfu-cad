@@ -7,6 +7,9 @@ __pycache__/
 # ── 父程序（hanfu-studio）的生成物：不进仓库 ──
 /hanfu-studio/dist/
 /hanfu-studio/build/
+# ── tuyang 的打包/构建产物：exe 只留本地 dist ──
+/tuyang/dist/
+/tuyang/build/
 /hanfu-studio/logs/
 /hanfu-studio/out/
 /hanfu-studio/library/_project_catalog.json

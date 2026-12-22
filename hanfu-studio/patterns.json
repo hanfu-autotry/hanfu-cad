@@ -596,7 +596,7 @@
    "project": "hanfu-shenyi",
    "script": "pattern/build_v4.py",
    "pieces_post": {
-    "V4": "pattern/build_pieces_v4.py",
+    "V4": null,
     "V4B": "pattern/build_pieces_v4.py",
     "V4C": "pattern/build_pieces_v4c.py"
    },
@@ -604,10 +604,11 @@
     "kind": "params",
     "fixtures": {
      "V4": {
-      "L_BODY": 195,
-      "GARMENT_L": 770,
-      "N_SHANG": 4,
+      "L_BODY": 770,
+      "JS": 195,
+      "BODY_W": 500,
       "NECK_W": 160,
+      "COLLAR_W": 30,
       "PD": 70,
       "LL_W": 30,
       "NECK_MODE": "ec"
@@ -634,7 +635,7 @@
      "V4B": "pattern/build_v4b.py"
     }
    },
-   "note_split": "2026-11-20 从 V3 派生 build_v4.py；2026-11-22 重做为「古制过渡-襦」（V4B 夹具，构造口径见 hanfu-shenyi/README.md）；号型表补 V4B，否则点模式又按 V4 出图。 ｜ 2026-12-06：V4C 并入本条目（第三个夹具，脚本 build_v4c.py，V1 基座＋arc_po 上领＋接襕）｜ 2026-12-12：V4C 加内/外布宽独立旋钮（300–500，默认 500）｜ 2026-12-18：移除内外布宽旋钮（幅宽固定 500）与腋点；V4B/V4C 上领改 H→P 直连（F 移除）｜ 2026-12-18：新增衣身宽 BODY_W 旋钮（仅 V4C；袖底以下单侧半宽 300–500，默认 500；袖底及以上仍 500；凹角圆角毛样 R=min(30,500−BODY_W)，净样同心 R+10，只圆内凹角）；接襕长随下摆宽联动＝4W＋2|OH|（默认 2540）",
+   "note_split": "2026-12-20：V4 本体按用户更正改 **V1B 四块布双长** 基底（内侧布×2＋外侧布×2，通袖 2000，无裳；L_BODY 770／JS 195／BODY_W 500；复用 L_BODY/JS 原旋钮）；EC 矩领几何不变（DX/DY/D1_X/DO_W 同值），前中 x=0 从 DD′ 到摆开口不缝合；build_v4.py 直接出 pieces（V4 pieces_post=null）；V4B/V4C 不动。 ｜ 2026-11-20 从 V3 派生 build_v4.py；2026-11-22 重做为「古制过渡-襦」（V4B 夹具，构造口径见 hanfu-shenyi/README.md）；号型表补 V4B，否则点模式又按 V4 出图。 ｜ 2026-12-06：V4C 并入本条目（第三个夹具，脚本 build_v4c.py，V1 基座＋arc_po 上领＋接襕）｜ 2026-12-12：V4C 加内/外布宽独立旋钮（300–500，默认 500）｜ 2026-12-18：移除内外布宽旋钮（幅宽固定 500）与腋点；V4B/V4C 上领改 H→P 直连（F 移除）｜ 2026-12-18：新增衣身宽 BODY_W 旋钮（仅 V4C；袖底以下单侧半宽 300–500，默认 500；袖底及以上仍 500；凹角圆角毛样 R=min(30,500−BODY_W)，净样同心 R+10，只圆内凹角）；接襕长随下摆宽联动＝4W＋2|OH|（默认 2540）",
    "sexes": [
     "—"
    ],
@@ -648,10 +649,10 @@
    "knobs": [
     {
      "key": "L_BODY",
-     "label": "衣长（＝袖肥＝袖口）",
-     "min": 120,
-     "max": 700,
-     "step": 5,
+     "label": "衣身长（内侧布，＝中缝长）",
+     "min": 400,
+     "max": 900,
+     "step": 4,
      "unit": "mm"
     },
     {
@@ -704,15 +705,15 @@
     },
     {
      "key": "JS",
-     "label": "接袖长（袖根，仅 V4C）",
-     "min": 150,
-     "max": 400,
-     "step": 5,
+     "label": "接袖长（＝袖根长，控外侧布与袖口高）",
+     "min": 100,
+     "max": 500,
+     "step": 1,
      "unit": "mm"
     },
     {
      "key": "BODY_W",
-     "label": "衣身宽（仅 V4C；袖底以下单侧半宽，袖底及以上仍 500）",
+     "label": "衣身宽（V4/V4C；袖底以下单侧半宽，袖底及以上仍 500）",
      "min": 300,
      "max": 500,
      "step": 10,
@@ -732,16 +733,17 @@
      "id": "pieces_dxf",
      "label": "分片 DXF（每片 CUT 毛样 + NET 净样）",
      "script": "pattern/export_dxf.py",
-     "note": "吃 pieces_post 生成的 pieces.json：4 块布 ＋ 领条 ＋ 接襕 ＋ 续衽×2（V4C）／上衣·接襕·领片·续衽（V4/V4B），CUT 层毛样、NET 层净样"
+     "note": "吃 pieces.json：V4＝内侧布×2＋外侧布×2＋领条（V1B 四块布双长基底，build_v4.py 自带 pieces）；V4B/V4C 仍按各自 pieces_post。CUT 层毛样、NET 层净样"
     },
     {
      "id": "whole_dxf",
      "label": "整衣 DXF（方案B：一条连续外轮廓+标注）",
      "script": "pattern/export_dxf_whole.py",
      "scripts": {
+      "V4": "pattern/export_dxf_whole_v4.py",
       "V4C": "pattern/export_dxf_whole_v4c.py"
      },
-     "note": "V4/V4B：接襕段 + 上衣段（水平对折）；V4C：四块布双长的台阶轮廓 + 领条/接襕/续衽另裁片"
+     "note": "V4：V1B 四块布双长＋EC 矩领铺开（export_dxf_whole_v4.py）；V4B：按 V2 副本旧样；V4C：四块布双长台阶轮廓 + 领条/接襕/续衽另裁片"
     },
     {
      "id": "cmp",
@@ -758,7 +760,7 @@
     {
      "id": "V4",
      "label": "矩领（EC 交叉版）",
-     "note": "矩领（EC 交叉版）· 构造口径见 hanfu-shenyi/README.md「V4 / V4B（试验：古制过渡-襦）」节"
+     "note": "2026-12-20：按用户更正，V4 基底改 V1B 四块布双长（内侧布×2＋外侧布×2、通袖 2000、无裳；L_BODY 770、JS 195、BODY_W 500）；EC 矩领几何不变（P/D/D′/E/C/O′ 原值），前中 x=0 从 DD′ 到摆开口不缝合。构造口径见 hanfu-shenyi/README.md「V4 / V4B」节"
     },
     {
      "id": "V4B",
@@ -799,7 +801,7 @@
       "name": "剪裁图对照（幅数/前中开口/领条）",
       "cmd": "（原图未入库：深衣剪裁与平铺图）",
       "where": "—",
-      "last": "2 段（上衣段 390 + 接襕段 575）、接襕 4 幅一条带左右折、领口宽 160 / 领条宽 30（古制统一算法）"
+      "last": "V4（2026-12-20 起）＝V1B 四块布双长基底：内侧布×2＋外侧布×2、通袖 2000、对折衣长 770、接袖长 195、无裳；EC 矩领几何不变。领口宽 160 / 领条宽 30（古制统一算法）"
      }
     ],
     "parent": null,
@@ -831,6 +833,8 @@
     "fixtures": {
      "V1": {
       "HALF_L": 624,
+      "SLEEVE_W": 313,
+      "BODY_W": 500,
       "NECK_W": 160,
       "COLLAR_W": 30
      }
@@ -854,6 +858,22 @@
      "unit": "mm"
     },
     {
+     "key": "SLEEVE_W",
+     "label": "袖宽（＝折后袖口高＝肩线到袖底）",
+     "min": 100,
+     "max": 500,
+     "step": 1,
+     "unit": "mm"
+    },
+    {
+     "key": "BODY_W",
+     "label": "衣身宽（袖底以下单侧半宽；袖底及以上仍 500）",
+     "min": 250,
+     "max": 500,
+     "step": 10,
+     "unit": "mm"
+    },
+    {
      "key": "NECK_W",
      "label": "领口宽",
      "min": 80,
@@ -870,13 +890,13 @@
      "unit": "mm"
     }
    ],
-   "product": "①材料 ②制作(对折/折起/剪开/压边) ③平铺 ④领条 —— 由脚本一次画全；导出另含整衣 DXF",
+   "product": "①二幅拼幅（内侧布×2）②上下对折 ③前中剪开 ④平铺（台阶）⑤领条 —— 由脚本一次画全；导出另含整衣 DXF",
    "extras": [
     {
      "id": "whole_dxf",
      "label": "整衣 DXF（方案B：一条连续外轮廓+标注）",
      "script": "pattern/export_dxf_whole_v1.py",
-     "note": "本件无裳：一块布 2000×1248，前中开口贯通到摆，领条另裁；预览 PNG 同步出"
+     "note": "本件无裳：内侧布×2（2 幅）通袖 1000×1248，前中开口贯通到摆，领条另裁；预览 PNG 同步出"
     },
     {
      "id": "cmp",
@@ -889,16 +909,21 @@
     {
      "id": "V1",
      "label": "原衣 V1",
-     "note": "衣长 624（对折线上下各一段）；无裳"
+     "note": "2026-12-20：去掉外侧布，只留内侧布×2（通袖 1000）；新增袖宽 SLEEVE_W（肩线→袖底，默认 313，100–500）与衣身宽 BODY_W（袖底以下单侧半宽，默认 500，250–500）；衣长 624（对折线上下各一段）；无裳"
     }
    ],
    "mode_kind": "fixture",
-   "mode_note": "原始直领交襟衣：一块布，前中剪开贯通，两襟交叠可调。",
+   "mode_note": "原始直领交襟衣 V1：只留内侧布×2（每幅 500×1248，不接外侧布），上下对折、前中剪开贯通，两襟交叠可调。2026-12-20：去掉外侧布并新增 SLEEVE_W／BODY_W 两旋钮（同 V1B 的接袖长 / 衣身宽作用）。",
    "gates": {
     "fab_w": 500,
     "max_panels": 4,
     "min_radius": 10,
     "invariants": [
+     {
+      "name": "panels",
+      "n": 2,
+      "fab_w": 500
+     },
      {
       "name": "slit",
       "width": 160
@@ -906,6 +931,7 @@
      {
       "name": "piece_names",
       "expect": [
+       "内侧布",
        "领条"
       ]
      }
@@ -915,7 +941,7 @@
       "name": "三步图对照",
       "cmd": "（原图未入库：原始直领交襟衣三步图）",
       "where": "—",
-      "last": "前中开口 160 贯通、领条＝平行弦的等带宽 30（立起≡带宽）"
+      "last": "前中开口 160 贯通、领条＝平行弦的等带宽 30（立起≡带宽）；通袖 1000＝2 幅×500（不接外侧布）"
      }
     ],
     "parent": null,

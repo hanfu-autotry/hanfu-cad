@@ -6,7 +6,7 @@
 ## 概览
 
 - 注册项 **12** ｜ 项目 **7** ｜ 口径：默认 **6** ／ 古制 **6**
-- 运行方式：make **6** ／ params **6** ｜ 旋钮 **72** 个 ｜ 号型组合 **34** 个
+- 运行方式：make **6** ／ params **6** ｜ 旋钮 **74** 个 ｜ 号型组合 **34** 个
 - 有平铺线稿 **5** 个 ｜ 有附加产物 **4** 个
 
 ## 版型
@@ -37,7 +37,7 @@
 | shenyi | 4 | `L_BODY`、`GARMENT_L`、`NECK_W`、`COLLAR_W` |
 | shenyiv3 | 4 | `L_BODY`、`GARMENT_L`、`NECK_W`、`COLLAR_W` |
 | shenyiv4 | 10 | `L_BODY`、`GARMENT_L`、`NECK_W`、`PD`、`COLLAR_W`、`LL_W`、`H_X`、`JS`、`BODY_W`、`SHANG_H` |
-| zhiling | 3 | `HALF_L`、`NECK_W`、`COLLAR_W` |
+| zhiling | 5 | `HALF_L`、`SLEEVE_W`、`BODY_W`、`NECK_W`、`COLLAR_W` |
 | zhilingv1b | 5 | `L_BODY`、`JS`、`BODY_W`、`NECK_W`、`COLLAR_W` |
 | zhilingv1c | 6 | `L_BODY`、`JL_H`、`JS`、`BODY_W`、`NECK_W`、`COLLAR_W` |
 | minggaojiaoling | 9 | `L`、`HALF`、`DARM`、`RISE`、`X_SH`、`SLV`、`SEAM_H`、`NECKW`、`XUR_H` |
@@ -71,7 +71,7 @@
 | shenyi | 500 | 4 | 10 | panels(n=4; fab_w=500)、slit(width=160)、piece_names(expect 1 项) | — | 0 | 1 |
 | shenyiv3 | 500 | 4 | 10 | panels(n=4; fab_w=500)、slit(width=160)、piece_names(expect 1 项) | — | 0 | 1 |
 | shenyiv4 | 500 | 4 | 10 | panels(n=4; fab_w=500)、slit(width=160)、piece_names(expect 1 项) | — | 0 | 1 |
-| zhiling | 500 | 4 | 10 | slit(width=160)、piece_names(expect 1 项) | — | 0 | 1 |
+| zhiling | 500 | 4 | 10 | panels(n=2; fab_w=500)、slit(width=160)、piece_names(expect 2 项) | — | 0 | 1 |
 | zhilingv1b | 500 | 4 | 10 | panels(n=4; fab_w=500)、slit(width=160)、piece_names(expect 3 项) | — | 0 | 1 |
 | zhilingv1c | 500 | 4 | 10 | — | — | 0 | 0 |
 | minggaojiaoling | 600 | 4 | 10 | slit(width=274; note=前中开口 274 贯通（＝续衽越中 137 ×2）；前片轮廓上应有 x=±137)、piece_names(expect 6 项) | — | 0 | 1 |

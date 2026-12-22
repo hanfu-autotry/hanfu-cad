@@ -1,151 +1,154 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="3100mm" height="3485mm" viewBox="0 0 3100 3485">
-<title>深衣 · 裁片与制作（V4 一步一画）</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="3400mm" height="4540mm" viewBox="0 0 3400 4540">
+<title>深衣 V4 · 矩领（EC 交叉版）· 基底＝V1B 四块布双长</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<g id="CLOTH" stroke="#1a1a1a" stroke-width="3" fill="none">
-  <path d="M 550.0 760.0 L 2550.0 760.0 L 2550.0 350.0 L 550.0 350.0 Z"/>
-  <path d="M 550.0 1345.0 L 2550.0 1345.0 L 2550.0 740.0 L 550.0 740.0 Z"/>
+<g id="CLOTH" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 1700.00 2060.00 L 1200.00 2060.00 L 1200.00 480.00 L 1700.00 480.00"/>
+  <path d="M 1700.00 2060.00 L 2200.00 2060.00 L 2200.00 480.00 L 1700.00 480.00"/>
+  <path d="M 1200.0 1475.0 L 700.0 1475.0 L 700.0 1065.0 L 1200.0 1065.0 Z"/>
+  <path d="M 2200.0 1475.0 L 2700.0 1475.0 L 2700.0 1065.0 L 2200.0 1065.0 Z"/>
 </g>
 <g id="NET" stroke="#1a4d8f" stroke-width="1.6" fill="none" stroke-dasharray="16 10" opacity="0.9">
-  <path d="M 570.0 750.0 L 1040.0 750.0 L 1040.0 360.0 L 570.0 360.0 Z"/>
-  <path d="M 1060.0 750.0 L 1540.0 750.0 L 1540.0 360.0 L 1060.0 360.0 Z"/>
-  <path d="M 1560.0 750.0 L 2040.0 750.0 L 2040.0 360.0 L 1560.0 360.0 Z"/>
-  <path d="M 2060.0 750.0 L 2530.0 750.0 L 2530.0 360.0 L 2060.0 360.0 Z"/>
-  <path d="M 560.0 1325.0 L 1040.0 1325.0 L 1040.0 750.0 L 560.0 750.0 Z"/>
-  <path d="M 1060.0 1325.0 L 1540.0 1325.0 L 1540.0 750.0 L 1060.0 750.0 Z"/>
-  <path d="M 1560.0 1325.0 L 2040.0 1325.0 L 2040.0 750.0 L 1560.0 750.0 Z"/>
-  <path d="M 2060.0 1325.0 L 2540.0 1325.0 L 2540.0 750.0 L 2060.0 750.0 Z"/>
+  <path d="M 720.0 1465.0 L 1190.0 1465.0 L 1190.0 1075.0 L 720.0 1075.0 Z"/>
+  <path d="M 2210.0 1465.0 L 2680.0 1465.0 L 2680.0 1075.0 L 2210.0 1075.0 Z"/>
+  <path d="M 1690.00 2040.00 L 1210.00 2040.00 L 1210.00 500.00 L 1690.00 500.00 Z"/>
+  <path d="M 1710.00 2040.00 L 2190.00 2040.00 L 2190.00 500.00 L 1710.00 500.00 Z"/>
 </g>
-<g id="SEAM" stroke="#1a4d8f" stroke-width="2" fill="none" stroke-dasharray="26 10">
-  <path d="M 1050.0 360.0 L 1050.0 1325.0"/>
-  <path d="M 1550.0 360.0 L 1550.0 1325.0"/>
-  <path d="M 2050.0 360.0 L 2050.0 1325.0"/>
+<g id="SEAM" stroke="#1a4d8f" stroke-width="2.2" fill="none" stroke-dasharray="26 10">
+  <path d="M 1700.0 2040.0 L 1700.0 500.0"/>
+  <path d="M 1200.0 1465.0 L 1200.0 1075.0"/>
+  <path d="M 2200.0 1465.0 L 2200.0 1075.0"/>
 </g>
-<g id="SEGBD" stroke="#6a2c91" stroke-width="1.8" fill="none" stroke-dasharray="34 12" opacity="0.45">
-  <path d="M 520.0 750.0 L 2580.0 750.0"/>
+<g id="FREEEDGE" stroke="#6f6f6f" stroke-width="1.6" fill="none">
+  <path d="M 1200.00 2040.00 L 1200.00 500.00"/>
+  <path d="M 2200.00 2040.00 L 2200.00 500.00"/>
 </g>
-<g id="FOLD" stroke="#b85400" stroke-width="3" fill="none" stroke-dasharray="46 16 10 16">
-  <path d="M 495.0 555.0 L 2605.0 555.0"/>
+<g id="FOLD" stroke="#b85400" stroke-width="2.6" fill="none" stroke-dasharray="46 16 10 16">
+  <path d="M 675.0 1270.0 L 2725.0 1270.0"/>
 </g>
-<g id="FOLDARROW">
-<path d="M 420.0 390.0 C 335.0 452.5 335.0 452.5 420.0 515.0" stroke="#6f6f6f" stroke-width="6" fill="none" marker-end="url(#arr)" opacity="0.5"/>
-<path d="M 2680.0 390.0 C 2765.0 452.5 2765.0 452.5 2680.0 515.0" stroke="#6f6f6f" stroke-width="6" fill="none" marker-end="url(#arr)" opacity="0.5"/>
-<path d="M 2510.0 1026.0 C 2325.0 1121.0 2325.0 1121.0 2140.0 1026.0" stroke="#6f6f6f" stroke-width="6" fill="none" marker-end="url(#arr)" opacity="0.5"/>
-<path d="M 590.0 1026.0 C 775.0 1121.0 775.0 1121.0 960.0 1026.0" stroke="#6f6f6f" stroke-width="6" fill="none" marker-end="url(#arr)" opacity="0.5"/>
-</g>
-<g id="SHANGFOLD" stroke="#6a2c91" stroke-width="2.6" fill="none" stroke-dasharray="26 12">
-  <path d="M 980.0 1152.5 L 1120.0 1152.5"/>
-  <path d="M 1980.0 1152.5 L 2120.0 1152.5"/>
+<g id="GRAIN" stroke="#6f6f6f" stroke-width="2.2" fill="none">
+  <path d="M 950.0 1425.0 L 950.0 1115.0" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <path d="M 1450.0 1639.6 L 1450.0 900.4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <path d="M 1950.0 1639.6 L 1950.0 900.4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <path d="M 2450.0 1425.0 L 2450.0 1115.0" marker-start="url(#ar)" marker-end="url(#ar)"/>
 </g>
 <g id="COLLAR_BAND">
-<polygon points="1470.0,555.0 1477.2,624.6 1507.1,621.5 1499.8,551.9" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-<polygon points="1477.2,624.6 1550.0,624.6 1550.0,594.6 1504.3,594.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-<polygon points="1550.0,1325.0 1580.0,1325.0 1580.0,624.6 1550.0,624.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-<polygon points="1630.0,555.0 1622.8,624.6 1592.9,621.5 1600.2,551.9" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-<polygon points="1622.8,624.6 1550.0,624.6 1550.0,594.6 1595.7,594.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-<polygon points="1550.0,1325.0 1520.0,1325.0 1520.0,624.6 1550.0,624.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-<polygon points="1470.0,555.0 1630.0,555.0 1603.0,525.0 1497.0,525.0" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
-  <path d="M 1499.8 551.9 L 1504.3 594.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1504.3 594.6 L 1550.0 594.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1550.0 594.6 L 1580.0 624.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1580.0 624.6 L 1580.0 1325.0" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1477.2 624.6 L 1504.3 594.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1600.2 551.9 L 1595.7 594.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1595.7 594.6 L 1550.0 594.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1550.0 594.6 L 1520.0 624.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1520.0 624.6 L 1520.0 1325.0" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1622.8 624.6 L 1595.7 594.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1497.0 525.0 L 1603.0 525.0" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
-  <path d="M 1470.0 555.0 L 1497.0 525.0" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1630.0 555.0 L 1603.0 525.0" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
+<polygon points="1620.0,1270.0 1627.2,1339.6 1657.1,1336.5 1649.8,1266.9" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+<polygon points="1627.2,1339.6 1700.0,1339.6 1700.0,1309.6 1654.3,1309.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+<polygon points="1700.0,2040.0 1730.0,2040.0 1730.0,1339.6 1700.0,1339.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+<polygon points="1780.0,1270.0 1772.8,1339.6 1742.9,1336.5 1750.2,1266.9" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+<polygon points="1772.8,1339.6 1700.0,1339.6 1700.0,1309.6 1745.7,1309.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+<polygon points="1700.0,2040.0 1670.0,2040.0 1670.0,1339.6 1700.0,1339.6" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+<polygon points="1620.0,1270.0 1780.0,1270.0 1753.0,1240.0 1647.0,1240.0" fill="#1d6b3a" fill-opacity="0.14" stroke="none"/>
+  <path d="M 1649.8 1266.9 L 1654.3 1309.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1654.3 1309.6 L 1700.0 1309.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1700.0 1309.6 L 1730.0 1339.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1730.0 1339.6 L 1730.0 2040.0" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1627.2 1339.6 L 1654.3 1309.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
+  <path d="M 1750.2 1266.9 L 1745.7 1309.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1745.7 1309.6 L 1700.0 1309.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1700.0 1309.6 L 1670.0 1339.6" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1670.0 1339.6 L 1670.0 2040.0" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1772.8 1339.6 L 1745.7 1309.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
+  <path d="M 1647.0 1240.0 L 1753.0 1240.0" stroke-dasharray="18 12" stroke="#1d6b3a" stroke-width="2.6" fill="none"/>
+  <path d="M 1620.0 1270.0 L 1647.0 1240.0" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
+  <path d="M 1780.0 1270.0 L 1753.0 1240.0" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
 </g>
 <g id="NECK" stroke="#b3241c" stroke-width="3.6" fill="none">
-  <path d="M 1630.0 555.0 L 1470.0 555.0"/>
-  <path d="M 1630.0 555.0 L 1622.8 624.6"/>
-  <path d="M 1470.0 555.0 L 1477.2 624.6"/>
+  <path d="M 1780.0 1270.0 L 1620.0 1270.0"/>
+  <path d="M 1780.0 1270.0 L 1772.8 1339.6"/>
+  <path d="M 1620.0 1270.0 L 1627.2 1339.6"/>
 </g>
 <g id="DD" stroke="#1a1a1a" stroke-width="3.2" fill="none">
-  <path d="M 1622.8 624.6 L 1477.2 624.6"/>
+  <path d="M 1772.8 1339.6 L 1627.2 1339.6"/>
 </g>
-<g stroke="#b3241c" stroke-width="2.8" fill="none"><path d="M 1454.0 539.0 L 1486.0 571.0 M 1454.0 571.0 L 1486.0 539.0"/><circle cx="1470.0" cy="555.0" r="5" fill="#b3241c"/></g>
-<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1459.2 606.6 L 1495.2 642.6 M 1459.2 642.6 L 1495.2 606.6"/><circle cx="1477.2" cy="624.6" r="5" fill="#1a1a1a"/></g>
-<g stroke="#b3241c" stroke-width="2.8" fill="none"><path d="M 1614.0 539.0 L 1646.0 571.0 M 1614.0 571.0 L 1646.0 539.0"/><circle cx="1630.0" cy="555.0" r="5" fill="#b3241c"/></g>
-<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1604.8 606.6 L 1640.8 642.6 M 1604.8 642.6 L 1640.8 606.6"/><circle cx="1622.8" cy="624.6" r="5" fill="#1a1a1a"/></g>
+<g stroke="#b3241c" stroke-width="2.8" fill="none"><path d="M 1604.0 1254.0 L 1636.0 1286.0 M 1604.0 1286.0 L 1636.0 1254.0"/><circle cx="1620.0" cy="1270.0" r="5" fill="#b3241c"/></g>
+<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1609.2 1321.6 L 1645.2 1357.6 M 1609.2 1357.6 L 1645.2 1321.6"/><circle cx="1627.2" cy="1339.6" r="5" fill="#1a1a1a"/></g>
+<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1652.0 2022.0 L 1688.0 2058.0 M 1652.0 2058.0 L 1688.0 2022.0"/><circle cx="1670.0" cy="2040.0" r="5" fill="#1a1a1a"/></g>
+<g stroke="#b3241c" stroke-width="2.8" fill="none"><path d="M 1764.0 1254.0 L 1796.0 1286.0 M 1764.0 1286.0 L 1796.0 1254.0"/><circle cx="1780.0" cy="1270.0" r="5" fill="#b3241c"/></g>
+<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1754.8 1321.6 L 1790.8 1357.6 M 1754.8 1357.6 L 1790.8 1321.6"/><circle cx="1772.8" cy="1339.6" r="5" fill="#1a1a1a"/></g>
+<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1712.0 2022.0 L 1748.0 2058.0 M 1712.0 2058.0 L 1748.0 2022.0"/><circle cx="1730.0" cy="2040.0" r="5" fill="#1a1a1a"/></g>
+<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1686.0 1295.6 L 1714.0 1323.6 M 1686.0 1323.6 L 1714.0 1295.6"/><circle cx="1700.0" cy="1309.6" r="5" fill="#1a1a1a"/></g>
+<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1716.0 1325.6 L 1744.0 1353.6 M 1716.0 1353.6 L 1744.0 1325.6"/><circle cx="1730.0" cy="1339.6" r="5" fill="#1a1a1a"/></g>
+<g stroke="#1a4d8f" stroke-width="2.8" fill="none"><path d="M 1686.0 1325.6 L 1714.0 1353.6 M 1686.0 1353.6 L 1714.0 1325.6"/><circle cx="1700.0" cy="1339.6" r="5" fill="#1a4d8f"/></g>
+<g stroke="#1a4d8f" stroke-width="2.8" fill="none"><path d="M 1686.0 2026.0 L 1714.0 2054.0 M 1686.0 2054.0 L 1714.0 2026.0"/><circle cx="1700.0" cy="2040.0" r="5" fill="#1a4d8f"/></g>
 <g font-family="sans-serif" font-size="30" font-weight="600">
-  <text x="1424.0" y="531.0" fill="#b3241c">P</text>
-  <text x="1652.0" y="531.0" fill="#b3241c">P′</text>
-  <text x="1425.2" y="604.6" fill="#1a1a1a">D</text>
-  <text x="1646.8" y="604.6" fill="#1a1a1a">D′</text>
+  <text x="1574.0" y="1246.0" fill="#b3241c">P</text>
+  <text x="1802.0" y="1246.0" fill="#b3241c">P′</text>
+  <text x="1575.2" y="1319.6" fill="#1a1a1a">D</text>
+  <text x="1796.8" y="1319.6" fill="#1a1a1a">D′</text>
+  <text x="1608.0" y="2014.0" fill="#1a1a1a">D1</text>
+  <text x="1752.0" y="2014.0" fill="#1a1a1a">D2</text>
+  <text x="1720.0" y="1345.6" fill="#1a1a1a">E</text>
+  <text x="1756.0" y="1327.6" fill="#1a1a1a">C</text>
+  <text x="1718.0" y="1383.6" fill="#1a4d8f">O′</text>
+  <text x="1718.0" y="2006.0" fill="#1a4d8f">O</text>
 </g>
-<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1502.0 1307.0 L 1538.0 1343.0 M 1502.0 1343.0 L 1538.0 1307.0"/><circle cx="1520.0" cy="1325.0" r="5" fill="#1a1a1a"/></g>
-<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1562.0 1307.0 L 1598.0 1343.0 M 1562.0 1343.0 L 1598.0 1307.0"/><circle cx="1580.0" cy="1325.0" r="5" fill="#1a1a1a"/></g>
-<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1536.0 580.6 L 1564.0 608.6 M 1536.0 608.6 L 1564.0 580.6"/><circle cx="1550.0" cy="594.6" r="5" fill="#1a1a1a"/></g>
-<g stroke="#1a1a1a" stroke-width="2.8" fill="none"><path d="M 1566.0 610.6 L 1594.0 638.6 M 1566.0 638.6 L 1594.0 610.6"/><circle cx="1580.0" cy="624.6" r="5" fill="#1a1a1a"/></g>
-<g stroke="#1a4d8f" stroke-width="2.8" fill="none"><path d="M 1536.0 610.6 L 1564.0 638.6 M 1536.0 638.6 L 1564.0 610.6"/><circle cx="1550.0" cy="624.6" r="5" fill="#1a4d8f"/></g>
-<g stroke="#1a4d8f" stroke-width="2.8" fill="none"><path d="M 1536.0 1311.0 L 1564.0 1339.0 M 1536.0 1339.0 L 1564.0 1311.0"/><circle cx="1550.0" cy="1325.0" r="5" fill="#1a4d8f"/></g>
-<g font-family="sans-serif" font-size="30" font-weight="600">
-  <text x="1458.0" y="1299.0" fill="#1a1a1a">D1</text>
-  <text x="1602.0" y="1299.0" fill="#1a1a1a">D2</text>
-  <text x="1570.0" y="630.6" fill="#1a1a1a">E</text>
-  <text x="1606.0" y="612.6" fill="#1a1a1a">C</text>
-  <text x="1568.0" y="668.6" fill="#1a4d8f">O′</text>
-  <text x="1568.0" y="1291.0" fill="#1a4d8f">O</text>
+<g font-family="sans-serif" fill="#1a1a1a">
+  <text x="170.0" y="96" font-size="52" font-weight="600">深衣 V4 · 矩领（EC 交叉版）· 基底＝V1B（四块布双长，无裳）</text>
+  <text x="170.0" y="150" font-size="30" fill="#6f6f6f">V1B 四块布双长：内侧块×2（经向 2×衣身长）＋外侧块×2（经向 2×接袖长）· 幅宽 500 · 共用折线 · 前中开口 x=0（DD′→摆，不缝合）· 领口 PP′D′D：NECK_W 160／PD 70／LL_W 30／COLLAR_W 30</text>
+  <text x="170.0" y="200" font-size="30" fill="#6f6f6f">通袖 2000 ＝ 4 幅 × 500 ｜ 衣身长 770（对折后）｜ 接袖长 195（袖口高；袖底 y=575）｜ 衣身宽 500（袖底以下单侧）｜ 领条长 1708.0</text>
+  <text x="170.0" y="244" font-size="30" fill="#6f6f6f">缝份：中缝 10 ／ 袖口 20 ／ 侧缝 10 ／ 下摆 20 ／ 袖底缝 10 ／ 对折 0 ⇒ 成衣通袖 1900 × 衣长 770（毛样长度向外加 20）</text>
+  <text x="170.0" y="288.0" font-size="30" fill="#6f6f6f">EC 矩领：P(±80, 770) → D(±72.8, 700.4) → DD′ 封口 ｜ E=(0, 730.4) ｜ C=(±30, 700.4) ｜ 45° EC 交叉（右带压左带）｜ 领条 1708.3 × 30</text>
 </g>
-<g id="GRAIN" stroke="#6f6f6f" stroke-width="2.2" fill="none" opacity="0.9">
-  <path d="M 800.0 630.0 L 800.0 480.0" marker-start="url(#arr)" marker-end="url(#arr)"/>
-  <path d="M 1300.0 630.0 L 1300.0 480.0" marker-start="url(#arr)" marker-end="url(#arr)"/>
-  <path d="M 1800.0 630.0 L 1800.0 480.0" marker-start="url(#arr)" marker-end="url(#arr)"/>
-  <path d="M 2300.0 630.0 L 2300.0 480.0" marker-start="url(#arr)" marker-end="url(#arr)"/>
+<g font-family="sans-serif" font-size="30" fill="#6f6f6f">
+  <text x="170.0" y="2100.0">┄ 拼幅缝：中缝 x=0（通高）、内外缝 x=±500（只在外侧块那一段）｜ ┈ 对折线＝肩线 y=770（四块共用）｜ — 前中开口 x=0 从 DD′ 到下摆不缝合</text>
+  <text x="170.0" y="2146.0">— 领口 P→D→D′→P′（新领口）；— 绿／黑 领条带＝EC 交叉版（右带压左带）；— 点：P/P′/D/D′/E/C/O′/O/D1/D2</text>
+  <text x="170.0" y="2192.0">╌ 净样＝成衣边：中缝 10、袖口 20、侧缝 10、下摆 20、袖底缝 10 ｜ 圆角毛样 R0.0／净样 R0.0</text>
+  <text x="170.0" y="2238.0">接袖长 195＝肩线→袖底（折后袖口高）；衣身宽 500＝袖底以下单侧半宽（袖底及以上仍 500）</text>
 </g>
-<g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none">
-  <path d="M 550.0 2085.0 L 550.0 2280.0 L 2550.0 2280.0"/>
-  <path d="M 2550.0 2280.0 L 2550.0 2085.0"/>
-  <path d="M 550.0 2085.0 L 1470.0 2085.0"/>
-  <path d="M 1630.0 2085.0 L 2550.0 2085.0"/>
-  <path d="M 1050.0 2085.0 L 1050.0 2280.0" stroke-width="1.8"/>
-  <path d="M 1550.0 2085.0 L 1550.0 2280.0" stroke-width="1.8"/>
-  <path d="M 2050.0 2085.0 L 2050.0 2280.0" stroke-width="1.8"/>
-  <path d="M 1180.0 2280.0 L 1050.0 2855.0 L 2050.0 2855.0 L 1920.0 2280.0"/>
+<g id="FLAT" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linejoin="round">
+  <path d="M 700.00 3125.00 L 700.00 2930.00 L 2700.00 2930.00 L 2700.00 3125.00 L 2200.00 3125.00 L 2200.00 3700.00 L 1200.00 3700.00 L 1200.00 3125.00 Z"/>
 </g>
-<g id="NECK_FLAT" stroke="#b3241c" stroke-width="3.6" fill="none">
-  <path d="M 1470.0 2085.0 L 1477.2 2154.6"/>
-  <path d="M 1630.0 2085.0 L 1622.8 2154.6"/>
+<g id="NECK_FLAT" stroke="#1a1a1a" stroke-width="2.6" fill="none" stroke-dasharray="16 10">
+  <path d="M 1620.0 2930.0 L 1627.2 2999.6"/>
+  <path d="M 1780.0 2930.0 L 1772.8 2999.6"/>
 </g>
 <g id="CENTER" stroke="#1a1a1a" fill="none">
-  <path d="M 1477.2 2154.6 L 1622.8 2154.6" stroke-width="3.6"/>
-  <path d="M 1550.0 2085.0 L 1550.0 2855.0" stroke-width="1.8" stroke-dasharray="26 14"/>
+  <path d="M 1627.2 2999.6 L 1772.8 2999.6" stroke-width="2.6" stroke-dasharray="16 10"/>
+  <path d="M 1700.0 2930.0 L 1700.0 3700.0" stroke-width="1.8" stroke-dasharray="26 14"/>
 </g>
 <g id="COLLAR_BAND_FLAT" fill="none">
-  <path d="M 1499.8 2081.9 L 1504.3 2124.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1504.3 2124.6 L 1550.0 2124.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1550.0 2124.6 L 1580.0 2154.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1580.0 2154.6 L 1580.0 2855.0" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1477.2 2154.6 L 1504.3 2124.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1600.2 2081.9 L 1595.7 2124.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1595.7 2124.6 L 1550.0 2124.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1550.0 2124.6 L 1520.0 2154.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1520.0 2154.6 L 1520.0 2855.0" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1622.8 2154.6 L 1595.7 2124.6" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1497.0 2055.0 L 1603.0 2055.0" stroke-dasharray="14 10" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1470.0 2085.0 L 1497.0 2055.0" stroke-dasharray="14 10" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
-  <path d="M 1630.0 2085.0 L 1603.0 2055.0" stroke-dasharray="14 10" stroke="#1d6b3a" stroke-width="2.2" fill="none"/>
+  <path d="M 1649.8 2926.9 L 1654.3 2969.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1654.3 2969.6 L 1700.0 2969.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1700.0 2969.6 L 1730.0 2999.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1730.0 2999.6 L 1730.0 3700.0" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1627.2 2999.6 L 1654.3 2969.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1750.2 2926.9 L 1745.7 2969.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1745.7 2969.6 L 1700.0 2969.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1700.0 2969.6 L 1670.0 2999.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1670.0 2999.6 L 1670.0 3700.0" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1772.8 2999.6 L 1745.7 2969.6" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1647.0 2900.0 L 1753.0 2900.0" stroke-dasharray="14 10" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1620.0 2930.0 L 1647.0 2900.0" stroke-dasharray="14 10" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+  <path d="M 1780.0 2930.0 L 1753.0 2900.0" stroke-dasharray="14 10" stroke="#1a1a1a" stroke-width="2.2" fill="none"/>
+</g>
+<g font-family="sans-serif" fill="#1a1a1a">
+  <text x="170.0" y="2902.0" font-size="52" font-weight="600">③ 成衣平铺：EC 矩领 · V1B 基底（四块布双长）</text>
+  <text x="170.0" y="3780.0" font-size="30" fill="#6f6f6f">平铺高 770 ｜ 通袖 2000 ｜ 接袖长 195（袖底 y=575）｜ 衣身宽 500 ｜ 领口宽 160 ｜ 领条宽 30 ｜ PD 70</text>
 </g>
 <g id="CUT" stroke="#1a1a1a" stroke-width="3" fill="none">
-  <path d="M 150.0 3155.0 L 1858.3 3155.0 L 1858.3 3185.0 L 150.0 3185.0 Z"/>
+  <path d="M 170.00 4240.00 L 1878.29 4240.00 L 1878.29 4180.00 L 170.00 4180.00 Z" stroke-dasharray="14 9" stroke-width="1.6"/>
+  <path d="M 1888.29 4240.00 L 1888.29 4180.00 L 160.00 4180.00 L 160.00 4240.00 Z"/>
+  <path d="M 170.0 4210.0 L 1878.3 4210.0" stroke-dasharray="30 8 6 8"/>
+</g>
+<g font-family="sans-serif" fill="#1a1a1a">
+  <text x="170.0" y="4210.0" font-size="34" font-weight="600">④ 领条 ×1 ｜ 1708 × 裁宽 60（成品 30，沿点划线对折）｜ EC 矩领用（collar.py 统一算法）</text>
 </g>
 <g id="SCALE" stroke="#1a1a1a" stroke-width="2.4" fill="none">
-  <path d="M 150.0 3385.0 L 150.0 3355.0"/>
-  <path d="M 250.0 3385.0 L 250.0 3369.0"/>
-  <path d="M 350.0 3385.0 L 350.0 3369.0"/>
-  <path d="M 450.0 3385.0 L 450.0 3369.0"/>
-  <path d="M 550.0 3385.0 L 550.0 3369.0"/>
-  <path d="M 650.0 3385.0 L 650.0 3355.0"/>
-  <path d="M 750.0 3385.0 L 750.0 3369.0"/>
-  <path d="M 850.0 3385.0 L 850.0 3369.0"/>
-  <path d="M 950.0 3385.0 L 950.0 3369.0"/>
-  <path d="M 1050.0 3385.0 L 1050.0 3369.0"/>
-  <path d="M 1150.0 3385.0 L 1150.0 3355.0"/>
-  <path d="M 150.0 3385.0 L 1150.0 3385.0"/>
+  <path d="M 170.0 4440.0 L 170.0 4410.0"/>
+  <path d="M 270.0 4440.0 L 270.0 4424.0"/>
+  <path d="M 370.0 4440.0 L 370.0 4424.0"/>
+  <path d="M 470.0 4440.0 L 470.0 4424.0"/>
+  <path d="M 570.0 4440.0 L 570.0 4424.0"/>
+  <path d="M 670.0 4440.0 L 670.0 4410.0"/>
+  <path d="M 770.0 4440.0 L 770.0 4424.0"/>
+  <path d="M 870.0 4440.0 L 870.0 4424.0"/>
+  <path d="M 970.0 4440.0 L 970.0 4424.0"/>
+  <path d="M 1070.0 4440.0 L 1070.0 4424.0"/>
+  <path d="M 1170.0 4440.0 L 1170.0 4410.0"/>
+  <path d="M 170.0 4440.0 L 1170.0 4440.0"/>
 </g>
-<defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#6f6f6f" stroke-width="1.6"/></marker></defs>
+<text x="170.0" y="4486.0" font-family="sans-serif" font-size="26" fill="#1a1a1a">100mm 校验标尺（打印后实测，误差应 ≤0.5mm）</text>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#6f6f6f" stroke-width="1.4"/></marker></defs>
 </svg>

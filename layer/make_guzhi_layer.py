@@ -123,7 +123,7 @@ def _flat_top(mode, res):
     ch = float(res["CLOTH_H"])
     if mode == "V1":
         return 330.0 + ch + 430.0 + 190.0
-    if mode == "V1B":
+    if mode in ("V1B", "V4"):
         return 500.0 + ch + 640.0 + 250.0
     if mode == "V1C":
         return 500.0 + ch + 640.0 + 400.0
@@ -152,10 +152,9 @@ def _mirror(g):
 
 def _flat_polygon(mode, res):
     """整衣平铺剪影（与 build 的 FLAT / JIELAN 轮廓同形）。坐标 y 向上。"""
-    if mode == "V1":
-        return box(-float(res["HALF_S"]), 0.0, float(res["HALF_S"]), float(res["Y_FOLD"]))
-    if mode in ("V1B", "V1C"):
-        hs = float(res["HALF_S"]); yarm = float(res["Y_ARM"]); top = float(res["L_BODY"])
+    if mode in ("V1", "V1B", "V1C", "V4"):
+        # 2026-12-20：V1 与 V4 同用 flat_cmds 轮廓；V4 最终改 V1B 基底（四块布双长、无裳），与 V1B 同值。
+        hs = float(res["HALF_S"]); yarm = float(res["Y_ARM"]); top = float(res["Y_FOLD"])
         w = float(res["BODY_W"]); fw = float(res["FAB_W"]); br = float(res["BODY_R"])
         cmds = bodywide.flat_cmds(hs, yarm, top, w, fw, br)
         body = Polygon(bodywide.sample(cmds, 24)).buffer(0)
@@ -164,7 +163,7 @@ def _flat_polygon(mode, res):
             jl = Polygon([(-w, 0.0), (w, 0.0), (w, -jh), (-w, -jh)])
             return unary_union([body, jl]).buffer(0)
         return body
-    # V2 / V3 / V4 / V4B: 上衣矩形 + 下裳梯形（与 build 的 FLAT 同轮廓）
+    # V2 / V3 / V4B: 上衣矩形 + 下裳梯形（与 build 的 FLAT 同轮廓）
     hs = float(res["HALF_S"]); yw = float(res["Y_WAIST"]); yf = float(res["Y_FOLD"])
     ww = float(res["WAIST_HALF"]); hh = float(res["HEM_HALF"])
     top = box(-hs, yw, hs, yf)

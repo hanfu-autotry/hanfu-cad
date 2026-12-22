@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2714" height="1419" viewBox="0 0 4378 2290">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<polyline points="250 1535 750 1535 750 2120 1750 2120 1750 1535 2250 1535 2250 1125 1750 1125 1750 540 750 540 750 1125 250 1125" stroke="#111111" stroke-width="7.01" fill="none" stroke-linejoin="round"/>
+<polyline points="2570 2100 4278.29 2100 4278.29 2070 2570 2070" stroke="#111111" stroke-width="7.01" fill="none" stroke-linejoin="round"/>
+<line x1="1250.0" y1="2100.0" x2="1250.0" y2="560.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="750.0" y1="1525.0" x2="750.0" y2="1135.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="1750.0" y1="1525.0" x2="1750.0" y2="1135.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="750.0" y1="1525.0" x2="250.0" y2="1525.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="750.0" y1="1135.0" x2="250.0" y2="1135.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="1750.0" y1="1525.0" x2="2250.0" y2="1525.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="1750.0" y1="1135.0" x2="2250.0" y2="1135.0" stroke="#1a4d8f" stroke-width="3.77" fill="none" stroke-dasharray="26 10"/>
+<line x1="250.0" y1="1330.0" x2="1170.0" y2="1330.0" stroke="#b85400" stroke-width="5.93" fill="none" stroke-dasharray="46 16 10 16"/>
+<line x1="1330.0" y1="1330.0" x2="2250.0" y2="1330.0" stroke="#b85400" stroke-width="5.93" fill="none" stroke-dasharray="46 16 10 16"/>
+<line x1="1330.0" y1="1330.0" x2="1322.8" y2="1399.6" stroke="#b3241c" stroke-width="7.01" fill="none"/>
+<line x1="1170.0" y1="1330.0" x2="1177.2" y2="1399.6" stroke="#b3241c" stroke-width="7.01" fill="none"/>
+<line x1="1177.2" y1="1399.6" x2="1322.8" y2="1399.6" stroke="#b3241c" stroke-width="7.01" fill="none"/>
+<line x1="1250.0" y1="1399.6" x2="1250.0" y2="2100.0" stroke="#b3241c" stroke-width="7.01" fill="none"/>
+<line x1="500.0" y1="1415.0" x2="500.0" y2="1245.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
+<line x1="1000.0" y1="1980.0" x2="1000.0" y2="680.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
+<line x1="1500.0" y1="1980.0" x2="1500.0" y2="680.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
+<line x1="2000.0" y1="1415.0" x2="2000.0" y2="1245.0" stroke="#8a8a8a" stroke-width="2.96" fill="none"/>
+<g font-family="sans-serif" fill="#111111">
+<text x="60" y="70" font-size="42" font-weight="600">古制 · V4 矩领（EC 交叉版）· 基底＝V1B 四块布双长 · 整衣铺开一片</text>
+<text x="60" y="130" font-size="26" fill="#444444">V4 矩领（EC 交叉版）· 基底＝V1B（四块布双长，无裳）：通袖 2000 ＝ 4 幅 × 500 ｜ 衣身长 770 ｜ 接袖长 195（袖底 y=575）｜ 衣身宽 500</text>
+<text x="60" y="174" font-size="26" fill="#444444">四块共用折线肩线 y=770；内侧块×2 经向 1540＝2×衣身长；外侧块×2 经向 390＝2×接袖长；无裳、无腰线</text>
+<text x="60" y="218" font-size="26" fill="#444444">上下对折（肩线折出，不另裁前后片）。缝份：幅缝 10／袖口 20／下摆 20／袖底缝 10／对折 0 ⇒ 成衣通袖 1900 × 衣长 770</text>
+<text x="60" y="262" font-size="26" fill="#444444">EC 矩领：新领口 PP′D′D（P=±80,770；D=±72.8,700.4；PD=70；DD′ 封口）</text>
+<text x="60" y="306" font-size="26" fill="#444444">领口宽 160 ／ 领宽 LL_W 30 ／ COLLAR_W 30 ／ 领条长 1708.3；E=(0,730.4)、C=(±30,700.4)、EC 45° 交叉（右带压左带）</text>
+<text x="60" y="350" font-size="26" fill="#444444">前中开口 x=0：从 DD′(y=700.4) 到新下摆 y=0 不缝合；D1/D2 在 x=±30 下摆垂足</text>
+<text x="60" y="394" font-size="26" fill="#444444">接袖长＝肩线→袖底（折后袖口高）；衣身宽＝袖底以下单侧半宽（毛样）；圆角毛样 R0.0</text>
+<text x="60" y="438" font-size="26" fill="#444444">净样见 NET_净样 层（内侧 2 幅＋外侧 2 幅＋领条）；单位 mm；本作无裳</text>
+<text x="2570" y="2056" font-size="28">领条 ×1（另裁）</text>
+</g>
+</svg>

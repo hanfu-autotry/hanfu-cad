@@ -65,7 +65,7 @@
 | V1C | build_v1c.py | 深衣_V1C_分层图 |
 | V2 | build_shenyi.py | 深衣_V2_分层图 |
 | V3 | build_v3.py | 深衣_V3_分层图 |
-| V4 | build_v4.py（ec） | 深衣_V4_分层图 |
+| V4 | build_v4.py（ec；2026-12-20 起 V1B 四块布双长基底，无裳） | 深衣_V4_分层图 |
 | V4B | build_v4b.py（2026-12-19 暂行：build_shenyi.py 独立副本） | 深衣_V4B_分层图 |
 | V4C | build_v4c.py | 深衣_V4C_分层图（原 make_v4c_layer.py） |
 
@@ -82,7 +82,7 @@
 
 - V1/V1B/V3：左右前片按 P′→O / P→O 的 V 口一分为二，V 口留白露后片；V1C 还有下方接襕，左右各随内/外襟（不分深色），V 口＋中缝下部切开，领条内缘沿接襕端边延长 JL_H 后转竖直到新下摆。
 - V2：V 弦止于腰线 O，腰线以下中缝竖直；内/外襟在腰线以下各含半边下裳。
-- V1B/V1C 的平铺轮廓要走 bodywide.flat_cmds（BODY_W 收窄＋圆角）24 段采样；V1C 拼上 JL_H 高的接襕矩形。
+- V1/V1B/V1C/V4 的平铺轮廓要走 bodywide.flat_cmds（BODY_W 收窄＋圆角）24 段采样；V1C 拼上 JL_H 高的接襕矩形。（2026-12-20 V1 去掉外侧布、加 SLEEVE_W＋BODY_W；V4 改 V1B 四块布双长基底、无裳，也并入这一口径。V4 的 EC 矩领层几何保持 `_v4_ec_collar` 原样，前中开口仍留。）
 - 颜色、lineart `viewBox` y0 取景、图例/说明/（除 V1C 外的）大号「内襟」「外襟」层名，和 V4C 同源。V1C 的 build 在接襕上方有原说明文字，层名会撞字，所以 V1C 不放大号层名（图例里有）。
 
 
