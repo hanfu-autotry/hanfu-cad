@@ -2,7 +2,8 @@
 """tuyang 内核：分层图 SVG 解析、按布面映射合成、导出 SVG/PNG。
 
 口径（2026-12-21 用户定）：
-  * 底图＝layer/ 现成的分层图 SVG（成衣平铺·净版）；层序、遮挡、线稿、标注、图例原样保留。
+  * 底图＝layer/ 现成的分层图 SVG（成衣平铺·净版）；显示口径见 clean_svg_text
+    （2026-12-24 起保留衣身黑色实线，其余线稿/文字仍去）。
   * 清单按「布」列（不是层）：每块布可指定纯色或任意图片；布的图样铺在布面（布面坐标，mm），
     cover 基准＝该布毛样（含缝份）。
   * 布→分层图：每块布有若干 occurrence =（层 key，布面仿射 cloth(u,v)→页面 page(px,py)）。
@@ -20,6 +21,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import time
 import uuid
 
 from PIL import Image, ImageChops, ImageDraw
@@ -379,15 +381,18 @@ def paint_image(st, occ, cloth, W, H, scale, vbx, vby, box=None):
                          fillcolor=(255, 255, 255))
 
 
-# ── 无填充 SVG（只保留标题/图例/说明的 overlay）＋ Edge 渲染 ─────────────
-# 2026-12-21 用户定（显示口径）：不显示黑白线稿线条（整组平铺线稿/点位/尺寸），
-# 衣身内文字全去（内/外襟大字、点位字母、尺寸/说明）；只保留页面标题、底部图例与说明。
-# 预览 PNG 与导出 PNG/SVG 一致（所见即所得）。
-# 默认 4 个分层图的标题、副标题、100mm 标尺与衣身线稿同层：只留标题（含“分层图（成衣平铺”的顶层 text），
-# 副标题（讲黑实/黑虚线型）与标尺组（SCALE）去掉。
+# ── 显示口径（2026-12-24 用户改定）：保留黑色实线 ─────────────────────
+# 只留「衣身黑实线」：stroke 近黑、没有 stroke-dasharray 的描边 path
+# （外露轮廓 / 拼缝 / 领条边 / 襟缘线…）。
+# 仍去掉：黑虚线 / 灰线、衣身内文字（内/外襟大字、点位字母、尺寸说明）、
+# 点位圆圈、V4C 剪口 ×（MARK_FLAT）、100mm 标尺（SCALE，含唐圆领的无 id 标尺组）。
+# 预览 PNG、导出 PNG、导出 SVG 都按此（core.clean_svg_text）。
 _TAG_RE = re.compile(r'<!--.*?-->|<![^>]*>|<\?[^>]*?>|</?[A-Za-z][^>]*>', re.S)
 _KEEP_TOP_IDS = ("LAYER_TITLE", "LAYER_LEGEND", "LAYER_NOTES")
 _TITLE_NEEDLE = "分层图（成衣平铺"
+_ATTR_RE = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
+_LINE_BLACK_MAX = 0x40          # #1a1a1a / #111111 / #000000 算黑；#6f6f6f、#8a8a8a 不算
+_LINE_SKIP_ID_NEEDLES = ("SCALE", "MARK")   # 标尺 / 剪口× 不是衣身线
 
 
 def _split_top_children(text):
@@ -449,9 +454,283 @@ def _keep_top(raw, keep_fills=False):
     return False
 
 
+def _is_black_stroke(c):
+    """stroke 颜色是否算黑（hex / black）。"""
+    c = (c or "").strip().lower()
+    if c == "black":
+        return True
+    if c.startswith("#"):
+        h = c[1:]
+        if len(h) == 3:
+            h = "".join(ch * 2 for ch in h)
+        if len(h) == 6:
+            try:
+                return max(int(h[i:i + 2], 16) for i in (0, 2, 4)) <= _LINE_BLACK_MAX
+            except ValueError:
+                return False
+    return False
+
+
+def _d_bbox(d):
+    """path d 的数字粗外接框（本仓 layer SVG 用绝对 M/L/C，成对取数即可）。"""
+    nums = [float(v) for v in re.findall(r'-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?', d or "")]
+    if len(nums) < 2:
+        return None
+    xs, ys = nums[0::2], nums[1::2]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _fills_bbox(parsed):
+    """所有层填充的合外接框（用来挡掉唐圆领那个没有 id 的 100mm 标尺组）。"""
+    xs, ys = [], []
+    for ly in parsed.get("layers") or []:
+        for path in ly.get("paths") or []:
+            for ring in path:
+                for pt in ring:
+                    if len(pt) >= 2:
+                        xs.append(pt[0])
+                        ys.append(pt[1])
+    if not xs:
+        return None
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _bbox_hit(a, b):
+    return bool(a and b and a[0] <= b[2] and a[2] >= b[0] and a[1] <= b[3] and a[3] >= b[1])
+
+
+def _iter_frag_children(body):
+    """任意 SVG 片段内的顶层子元素原文（line-art 过滤递归用）。"""
+    out = []
+    stack = []
+    start = None
+    for tm in _TAG_RE.finditer(body):
+        tag = tm.group(0)
+        if tag.startswith(("<!--", "<!", "<?")):
+            continue
+        if tag.startswith("</"):
+            if stack:
+                stack.pop()
+                if not stack and start is not None:
+                    out.append(body[start:tm.end()])
+                    start = None
+            continue
+        if not stack:
+            start = tm.start()
+        if tag.rstrip().endswith("/>"):
+            if not stack:
+                out.append(tag)
+                start = None
+        else:
+            nm = re.match(r'<([A-Za-z][\w:.-]*)', tag)
+            stack.append(nm.group(1).lower() if nm else "")
+    return out
+
+
+
+
+def _poly_points(d):
+    nums = re.findall(r'-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?', d or "")
+    return [(float(nums[i]), float(nums[i + 1])) for i in range(0, len(nums) - 1, 2)]
+
+
+def _seg_cross(p1, p2, q1, q2):
+    """线段 p1p2 与 q1q2 的交点 (t, u, x, y)；不相交返回 None。"""
+    x1, y1 = p1
+    x2, y2 = p2
+    x3, y3 = q1
+    x4, y4 = q2
+    den = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
+    if abs(den) < 1e-12:
+        return None
+    t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / den
+    u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / den
+    if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
+        return (t, u, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
+    return None
+
+
+def _path_d_attr(pathraw):
+    mm = re.search(r'\bd="([^"]*)"', pathraw)
+    return mm.group(1) if mm else ""
+
+
+def _v_y_group(raw, st):
+    """古制 V 领（FSEAM / CENTER 组）→ Y 边缘线（2026-12-24 用户定）。
+
+    古制不显示 V 口两条实线；显示领条内缘的 16 10 虚线，但人不能透视——被上层
+    领条遮住的那段不画：内襟领条内缘线只画到与外襟内缘线的交点，外襟内缘线
+    一直到底（外襟压内襟）。两条合起来是 Y。组里没有 V 实线返回 None（照旧过滤）。
+    """
+    open_end = raw.find(">") + 1
+    close = raw.rfind("</g>")
+    if close < 0:
+        return None
+    kids = [k for k in _iter_frag_children(raw[open_end:close])
+            if k.lstrip().startswith("<path")]
+    solid = []
+    dashed = []
+    for k in kids:
+        at = dict(_ATTR_RE.findall(k[:k.find(">") + 1]))
+        dash = at.get("stroke-dasharray", st.get("stroke-dasharray") or "").strip().lower()
+        pts = _poly_points(at.get("d", ""))
+        if not dash or dash == "none":
+            solid.append(k)
+        elif len(pts) >= 2 and abs(pts[0][0] - pts[-1][0]) > 1e-6:
+            dashed.append(k)
+    if not solid or len(dashed) != 2:
+        return None
+    # 起点 x 小的那条是内襟领条内缘（V1: 1149.8→1229.8；外襟: 1250.2→1170.2）
+    dashed.sort(key=lambda k: _poly_points(_path_d_attr(k))[0][0])
+    inner_k, outer_k = dashed
+    ipts = _poly_points(_path_d_attr(inner_k))
+    opts = _poly_points(_path_d_attr(outer_k))
+    cut = None
+    for i in range(len(ipts) - 1):
+        for j in range(len(opts) - 1):
+            c = _seg_cross(ipts[i], ipts[i + 1], opts[j], opts[j + 1])
+            if c:
+                cut = (i, c[2], c[3])
+                break
+        if cut:
+            break
+    if cut is None:
+        return None
+    i, ix, iy = cut
+    kept = ipts[:i + 1] + [(ix, iy)]
+    newd = "M " + " L ".join("%.2f %.2f" % p for p in kept)
+    inner_new = re.sub(r'\bd="[^"]*"', 'd="%s"' % newd, inner_k, count=1)
+    return raw[:open_end] + "\n" + inner_new + "\n" + outer_k + "\n</g>"
+
+
+def _line_art_fragment(raw, inherited=None, bbox=None):
+    """一个顶层子元素 → 只留衣身黑实线的过滤后原文；不留返回 None。"""
+    m = re.match(r'<([A-Za-z][\w:.-]*)\b([^>]*)>', raw, re.S)
+    if not m:
+        return None
+    name = m.group(1).lower()
+    if name not in ("g", "path", "line", "polyline", "polygon"):
+        return None
+    at = dict(_ATTR_RE.findall(m.group(0)))
+    st = dict(inherited or {})
+    for k in ("stroke", "stroke-dasharray"):
+        if k in at:
+            st[k] = at[k]
+    idv = at.get("id", "")
+    if idv and any(n in idv.upper() for n in _LINE_SKIP_ID_NEEDLES):
+        return None
+    if name == "g":
+        if idv == "NECKCUT_FLAT":
+            # V4C 的 V 形斜缝＝原生前片↔续衽的拼缝（灰虚线），原样保留（用户 2026-12-24 定）
+            return raw
+        if idv in ("FSEAM", "CENTER"):
+            yy = _v_y_group(raw, st)
+            if yy is not None:
+                return yy
+        close = raw.rfind("</g>")
+        if close < 0:
+            return None
+        kept = []
+        for child in _iter_frag_children(raw[m.end():close]):
+            f = _line_art_fragment(child, st, bbox)
+            if f:
+                kept.append(f)
+        if not kept:
+            return None
+        return raw[:m.end()] + "\n" + "\n".join(kept) + "\n</g>"
+    if not _is_black_stroke(st.get("stroke")):
+        return None
+    dash = (st.get("stroke-dasharray") or "").strip().lower()
+    if dash and dash != "none":
+        return None
+    d = at.get("d")
+    if d is not None and bbox is not None and not _bbox_hit(_d_bbox(d), bbox):
+        return None
+    return raw
+
+
+
+
+def _layer_rings(ly):
+    rings = []
+    for path in ly.get("paths") or []:
+        for ring in path:
+            rings.append(ring)
+    return rings
+
+
+def _pt_seg_dist2(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    if dx == 0 and dy == 0:
+        return (px - ax) ** 2 + (py - ay) ** 2
+    t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)
+    if t < 0.0:
+        t = 0.0
+    elif t > 1.0:
+        t = 1.0
+    qx, qy = ax + dx * t, ay + dy * t
+    return (px - qx) ** 2 + (py - qy) ** 2
+
+
+def _xuren_seam_d(parsed):
+    """默认系列里「原生前片 ↔ 续衽」的拼缝（中缝/斜缝）＝两层多边形的共享边界。
+
+    用户口径（2026-12-24）：中缝/斜缝的定义就是原生前片与续衽的拼缝，按定义算，不看标注文字。
+    有续衽的 3 个（明制高交领 / 唐圆领 / 竖领浅交襟）从层几何求边界交集；无续衽的返回 ""。
+    """
+    c = _pcache(parsed)
+    if "xuren_seam_d" in c:
+        return c["xuren_seam_d"]
+    if 'id="NECKCUT_FLAT"' in (parsed.get("text") or ""):
+        c["xuren_seam_d"] = ""      # V4C：这两条拼缝线已是 NECKCUT_FLAT 黑/灰虚线，不重复画
+        return ""
+    layers = {ly["key"]: ly for ly in parsed.get("layers") or []}
+    segs = []
+    seen = set()
+    eps2 = 0.25 ** 2
+    for a, b in (("inner", "inner_xuren"), ("outer", "outer_xuren")):
+        la, lb = layers.get(a), layers.get(b)
+        if not la or not lb:
+            continue
+        ra, rb = _layer_rings(la), _layer_rings(lb)
+        bsegs = []
+        for ring in rb:
+            for i in range(len(ring)):
+                bsegs.append((ring[i], ring[(i + 1) % len(ring)]))
+        for ring in ra:
+            for i in range(len(ring)):
+                p = ring[i]
+                q = ring[(i + 1) % len(ring)]
+                mx, my = (p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0
+                hit = False
+                for s0, s1 in bsegs:
+                    if _pt_seg_dist2(mx, my, s0[0], s0[1], s1[0], s1[1]) <= eps2:
+                        hit = True
+                        break
+                if hit:
+                    k = (round(p[0], 2), round(p[1], 2), round(q[0], 2), round(q[1], 2))
+                    k2 = (k[2], k[3], k[0], k[1])
+                    if k in seen or k2 in seen:
+                        continue
+                    seen.add(k)
+                    segs.append("M %.2f %.2f L %.2f %.2f" % (p[0], p[1], q[0], q[1]))
+    d = " ".join(segs)
+    c["xuren_seam_d"] = d
+    return d
+
+
+def _xuren_seam_svg(parsed):
+    d = _xuren_seam_d(parsed)
+    if not d:
+        return ""
+    return ('<g id="TUYANG_XUREN_SEAM" stroke="#1a1a1a" stroke-width="1.8" fill="none" '
+            'stroke-linecap="round" stroke-dasharray="16 10"><path d="%s"/></g>' % d)
+
+
 def clean_svg_text(parsed, keep_fills=False, fills_replacement=None):
-    """显示口径过滤：只留标题/图例/说明 [+ 层填充或替换块]，去掉线稿、衣身内文字、内/外襟标注。"""
+    """显示口径过滤：标题/图例/说明 ＋ 衣身黑实线 [+ 层填充或替换块]；文字仍全去。"""
     head, children, tail = _split_top_children(parsed["text"])
+    line_bbox = _fills_bbox(parsed)
     parts = [head]
     for _, _, raw in children:
         tag, idv = _elem_id(raw)
@@ -463,12 +742,19 @@ def clean_svg_text(parsed, keep_fills=False, fills_replacement=None):
             continue
         if _keep_top(raw, keep_fills=keep_fills):
             parts.append("\n" + raw + "\n")
+            continue
+        line = _line_art_fragment(raw, None, line_bbox)
+        if line:
+            parts.append("\n" + line + "\n")
+    seam = _xuren_seam_svg(parsed)
+    if seam:
+        parts.append("\n" + seam + "\n")
     parts.append(tail)
     return "".join(parts)
 
 
 def nofill_svg(parsed):
-    """overlay 用：只留标题/图例/说明（白底线稿/文字 overlay），不含填充。"""
+    """overlay 用：标题/图例/说明 ＋ 衣身黑实线（白底 overlay），不含填充。"""
     return clean_svg_text(parsed, keep_fills=False)
 
 
@@ -486,13 +772,24 @@ def edge_render_svg(svg_text, out_png, W, H, bg="FFFFFFFF"):
         fh.write('<!doctype html><meta charset="utf-8">'
                  '<style>html,body{margin:0;padding:0;background:#fff}svg{display:block}</style>' + src)
     tmp_png = "%s.%d.tmp.png" % (out_png, os.getpid())
-    prof = os.path.join(tempfile.gettempdir(), "tuyang_edge_profile")
+    # 2026-12-24：共用 user-data-dir 会被残留的 Edge 进程占用——Edge 立刻 exit 0 但不出截图
+    # （Image.open 报 FileNotFoundError）。改成每进程一个 profile，并在没截图时重试。
+    prof = os.path.join(tempfile.gettempdir(), "tuyang_edge_profile_%d" % os.getpid())
     with _EDGE_LOCK:
-        subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                        "--user-data-dir=" + prof, "--default-background-color=" + bg,
-                        "--screenshot=" + os.path.abspath(tmp_png),
-                        "--window-size=%d,%d" % (W, H), "file:///" + tmp.replace("\\", "/")],
-                       check=True, capture_output=True, timeout=180, **_hidden_kw())
+        cp = None
+        for _attempt in range(3):
+            cp = subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                                 "--user-data-dir=" + prof, "--default-background-color=" + bg,
+                                 "--screenshot=" + os.path.abspath(tmp_png),
+                                 "--window-size=%d,%d" % (W, H), "file:///" + tmp.replace("\\", "/")],
+                                check=False, capture_output=True, timeout=180, **_hidden_kw())
+            if os.path.exists(tmp_png):
+                break
+            time.sleep(0.5)
+        if not os.path.exists(tmp_png):
+            raise RuntimeError("Edge 无头没有产出截图（rc=%r）：%s" % (
+                getattr(cp, "returncode", None),
+                (getattr(cp, "stderr", b"") or b"")[-300:]))
     try:
         os.remove(tmp)
     except OSError:
@@ -679,6 +976,188 @@ def _apply_overlay(canvas, mode_key, parsed, W, H, reuse_larger):
     return canvas
 
 
+def _layer_map(parsed):
+    c = _pcache(parsed)
+    lm = c.get("layer_map")
+    if lm is None:
+        lm = {ly["key"]: ly for ly in parsed["layers"]}
+        c["layer_map"] = lm
+    return lm
+
+
+def _mode_index(parsed, mode):
+    """mode 的 occurrence 索引（按原布序/occ 序）：layer→[...]、cloth id→[...]。
+
+    全 compose 与脏区 compose 共用；建一次后每帧按层 O(1) 取，不再扫 层×布×occ。
+    """
+    c = _pcache(parsed)
+    ent = c.get("mode_index")
+    if ent is not None and ent[0] is mode:
+        return ent[1]
+    by_layer, by_cloth = {}, {}
+    for cloth in mode["cloths"]:
+        for oi, occ in enumerate(cloth["occurrences"]):
+            item = (cloth, oi, occ)
+            by_layer.setdefault(occ["layer"], []).append(item)
+            by_cloth.setdefault(cloth["id"], []).append(item)
+    idx = (by_layer, by_cloth)
+    c["mode_index"] = (mode, idx)
+    return idx
+
+
+def _ensure_layer_mask(lmasks, ly, W, H, scale, vbx, vby):
+    """取（或建）层的 (bbox, 裁切蒙版)；全 compose 与局部 compose 共用同一份。"""
+    lent = lmasks.get(ly["key"])
+    if lent is None:
+        full = layer_mask(ly, W, H, scale, vbx, vby)
+        lbb = full.getbbox()
+        lent = (lbb, full.crop(lbb)) if lbb else (None, None)
+        lmasks[ly["key"]] = lent
+    return lent
+
+
+def _combo_mask(bundle, cloth, oi, occ, lbb, lmask, W, H, scale, vbx, vby):
+    """布轮廓 ∩ 层蒙版（裁到交叠 bbox）的缓存；全/局部 compose 共用。"""
+    combos = bundle["comb"]
+    okey = (occ["layer"], cloth["id"], oi)
+    got = combos.get(okey)
+    if got is None:
+        om, obb = occ_mask_crop(cloth["outline"], occ["affine"], W, H, scale, vbx, vby)
+        got = (None, None)
+        if om is not None:
+            ix0 = max(obb[0], lbb[0])
+            iy0 = max(obb[1], lbb[1])
+            ix1 = min(obb[2], lbb[2])
+            iy1 = min(obb[3], lbb[3])
+            if ix1 > ix0 and iy1 > iy0:
+                oc = om.crop((ix0 - obb[0], iy0 - obb[1], ix1 - obb[0], iy1 - obb[1]))
+                lc = lmask.crop((ix0 - lbb[0], iy0 - lbb[1], ix1 - lbb[0], iy1 - lbb[1]))
+                m = ImageChops.darker(lc, oc)
+                mb = m.getbbox()
+                if mb:
+                    got = (m.crop(mb), (ix0 + mb[0], iy0 + mb[1], ix0 + mb[2], iy0 + mb[3]))
+        combos[okey] = got
+    return got
+
+
+def _paint_for(paints, cid, oi, st, occ, cloth, W, H, scale, vbx, vby, mbb):
+    """图片布在 mbb 的投影（按图片状态签名缓存；拖动时只重算当前布）。"""
+    sig = (st.get("img"), st.get("cu"), st.get("cv"), st.get("wmm"), st.get("hmm"),
+           st.get("rot"), bool(st.get("flip")))
+    pkey = (cid, oi)
+    cp = paints.get(pkey)
+    if cp is not None and cp[0] == sig and cp[2] == mbb:
+        return cp[1]
+    paint = paint_image(st, occ, cloth, W, H, scale, vbx, vby, box=mbb)
+    paints[pkey] = (sig, paint, mbb)
+    return paint
+
+
+def cloth_dirty_box(parsed, mode, cloth_id, scale):
+    """一块布状态改动时受影响区域的并集 bbox（页面像素）；不可见返回 None。
+
+    布轮廓∩层蒙版只由几何决定、与图片状态无关：移/转/缩/换图/清除，受影响范围都是它，
+    所以不用维护新旧两份 bbox。O(该布 occurrence 数)，不扫别的布/层。
+    """
+    W = max(1, int(round(parsed["vbw"] * scale)))
+    H = max(1, int(round(parsed["vbh"] * scale)))
+    vbx, vby = parsed["vbx"], parsed["vby"]
+    bundle = _mask_bundle(parsed, W, H, scale, vbx, vby)
+    _by_layer, by_cloth = _mode_index(parsed, mode)
+    items = by_cloth.get(cloth_id)
+    if not items:
+        return None
+    lmap = _layer_map(parsed)
+    lmasks = bundle["layer"]
+    x0 = y0 = 10 ** 9
+    x1 = y1 = -1
+    for cloth, oi, occ in items:
+        ly = lmap.get(occ["layer"])
+        if ly is None:
+            continue
+        lbb, lmask = _ensure_layer_mask(lmasks, ly, W, H, scale, vbx, vby)
+        if not lbb:
+            continue
+        _mc, mbb = _combo_mask(bundle, cloth, oi, occ, lbb, lmask, W, H, scale, vbx, vby)
+        if not mbb:
+            continue
+        if mbb[0] < x0: x0 = mbb[0]
+        if mbb[1] < y0: y0 = mbb[1]
+        if mbb[2] > x1: x1 = mbb[2]
+        if mbb[3] > y1: y1 = mbb[3]
+    if x1 < x0:
+        return None
+    return (x0, y0, x1, y1)
+
+
+def compose_region(mode_key, parsed, mode, cloth_states, scale, box,
+                   overlay=True, overlay_reuse=False):
+    """只重算 box=(x0,y0,x1,y1) 内的像素（与 compose 同层序/同布序/同蒙版，逐像素一致）。
+
+    每层 tile 只建 box∩层 bbox 这么大，只碰该层里与 box 相交的 occurrence（_mode_index）。
+    这是「脏区增量」的 core 半边：GUI 只把返回的小图贴回当前帧＋PhotoImage 的同一块。
+    """
+    W = max(1, int(round(parsed["vbw"] * scale)))
+    H = max(1, int(round(parsed["vbh"] * scale)))
+    x0 = max(0, int(box[0])); y0 = max(0, int(box[1]))
+    x1 = min(W, int(box[2])); y1 = min(H, int(box[3]))
+    if x1 <= x0 or y1 <= y0:
+        return Image.new("RGB", (0, 0))
+    vbx, vby = parsed["vbx"], parsed["vby"]
+    bundle = _mask_bundle(parsed, W, H, scale, vbx, vby)
+    lmasks = bundle["layer"]
+    by_layer, _by_cloth = _mode_index(parsed, mode)
+    canvas = Image.new("RGB", (x1 - x0, y1 - y0), (255, 255, 255))
+    for ly in parsed["layers"]:
+        lk = ly["key"]
+        lbb, lmask = _ensure_layer_mask(lmasks, ly, W, H, scale, vbx, vby)
+        if not lbb:
+            continue
+        ix0 = max(x0, lbb[0]); iy0 = max(y0, lbb[1])
+        ix1 = min(x1, lbb[2]); iy1 = min(y1, lbb[3])
+        if ix1 <= ix0 or iy1 <= iy0:
+            continue
+        tile = Image.new("RGB", (ix1 - ix0, iy1 - iy0), hex2rgb(ly["color"]))
+        for cloth, oi, occ in by_layer.get(lk, ()):
+            st = cloth_states.get(cloth["id"])
+            if not st:
+                continue
+            has_img = st.get("img") is not None
+            has_col = bool(st.get("color"))
+            if not has_img and not has_col:
+                continue
+            mc, mbb = _combo_mask(bundle, cloth, oi, occ, lbb, lmask, W, H, scale, vbx, vby)
+            if not mbb:
+                continue
+            jx0 = max(ix0, mbb[0]); jy0 = max(iy0, mbb[1])
+            jx1 = min(ix1, mbb[2]); jy1 = min(iy1, mbb[3])
+            if jx1 <= jx0 or jy1 <= jy0:
+                continue
+            if jx0 == mbb[0] and jy0 == mbb[1] and jx1 == mbb[2] and jy1 == mbb[3]:
+                m = mc
+            else:
+                m = mc.crop((jx0 - mbb[0], jy0 - mbb[1], jx1 - mbb[0], jy1 - mbb[1]))
+            if has_img:
+                paint = _paint_for(bundle["paint"], cloth["id"], oi, st, occ, cloth,
+                                   W, H, scale, vbx, vby, mbb)
+                if m is mc:
+                    p = paint
+                else:
+                    p = paint.crop((jx0 - mbb[0], jy0 - mbb[1], jx1 - mbb[0], jy1 - mbb[1]))
+                tile.paste(p, (jx0 - ix0, jy0 - iy0), m)
+            elif has_col:
+                tile.paste(hex2rgb(st["color"]),
+                           (jx0 - ix0, jy0 - iy0, jx1 - ix0, jy1 - iy0), m)
+        if ix0 == lbb[0] and iy0 == lbb[1] and ix1 == lbb[2] and iy1 == lbb[3]:
+            lm = lmask
+        else:
+            lm = lmask.crop((ix0 - lbb[0], iy0 - lbb[1], ix1 - lbb[0], iy1 - lbb[1]))
+        canvas.paste(tile, (ix0 - x0, iy0 - y0), lm)
+    if overlay:
+        ovr = _overlay_im(mode_key, parsed, W, H, reuse_larger=overlay_reuse)
+        canvas = ImageChops.multiply(canvas, ovr.crop((x0, y0, x1, y1)))
+    return canvas
+
 def compose(mode_key, parsed, mode, cloth_states, scale, overlay=True, overlay_reuse=False):
     """按 层序 bottom→top、层内按布 合成整张页面图（PIL RGB）。
 
@@ -691,23 +1170,16 @@ def compose(mode_key, parsed, mode, cloth_states, scale, overlay=True, overlay_r
     vbx, vby = parsed["vbx"], parsed["vby"]
     bundle = _mask_bundle(parsed, W, H, scale, vbx, vby)
     lmasks = bundle["layer"]
-    combos = bundle["comb"]
-    paints = bundle["paint"]
+    by_layer, _by_cloth = _mode_index(parsed, mode)
     canvas = Image.new("RGB", (W, H), (255, 255, 255))
     for ly in parsed["layers"]:
         lk = ly["key"]
-        lent = lmasks.get(lk)
-        if lent is None:
-            full = layer_mask(ly, W, H, scale, vbx, vby)
-            lbb = full.getbbox()
-            lent = (lbb, full.crop(lbb)) if lbb else (None, None)
-            lmasks[lk] = lent
-        lbb, lmask = lent
+        lbb, lmask = _ensure_layer_mask(lmasks, ly, W, H, scale, vbx, vby)
         if not lbb:
             continue
         lx0, ly0, lx1, ly1 = lbb
         tile = Image.new("RGB", (lx1 - lx0, ly1 - ly0), hex2rgb(ly["color"]))
-        for cloth in mode["cloths"]:
+        for cloth, oi, occ in by_layer.get(lk, ()):
             st = cloth_states.get(cloth["id"])
             if not st:
                 continue
@@ -715,54 +1187,19 @@ def compose(mode_key, parsed, mode, cloth_states, scale, overlay=True, overlay_r
             has_col = bool(st.get("color"))
             if not has_img and not has_col:
                 continue
-            cid = cloth["id"]
-            for oi, occ in enumerate(cloth["occurrences"]):
-                if occ["layer"] != lk:
-                    continue
-                okey = (lk, cid, oi)
-                got = combos.get(okey)
-                if got is None:
-                    om, obb = occ_mask_crop(cloth["outline"], occ["affine"],
-                                            W, H, scale, vbx, vby)
-                    got = (None, None)
-                    if om is not None:
-                        ix0 = max(obb[0], lx0)
-                        iy0 = max(obb[1], ly0)
-                        ix1 = min(obb[2], lx1)
-                        iy1 = min(obb[3], ly1)
-                        if ix1 > ix0 and iy1 > iy0:
-                            oc = om.crop((ix0 - obb[0], iy0 - obb[1],
-                                          ix1 - obb[0], iy1 - obb[1]))
-                            lc = lmask.crop((ix0 - lx0, iy0 - ly0,
-                                             ix1 - lx0, iy1 - ly0))
-                            m = ImageChops.darker(lc, oc)
-                            mb = m.getbbox()
-                            if mb:
-                                got = (m.crop(mb),
-                                       (ix0 + mb[0], iy0 + mb[1],
-                                        ix0 + mb[2], iy0 + mb[3]))
-                    combos[okey] = got
-                mc, mbb = got
-                if not mbb:
-                    continue
-                mx0, my0, mx1, my1 = mbb
-                dx, dy = mx0 - lx0, my0 - ly0
-                if has_img:
-                    # 拖动中只动当前布：其余布的图片投影按状态签名缓存，不重复 transform
-                    sig = (st.get("img"), st.get("cu"), st.get("cv"),
-                           st.get("wmm"), st.get("hmm"), st.get("rot"),
-                           bool(st.get("flip")))
-                    pkey = (cid, oi)
-                    cp = paints.get(pkey)
-                    if cp is not None and cp[0] == sig and cp[2] == mbb:
-                        paint = cp[1]
-                    else:
-                        paint = paint_image(st, occ, cloth, W, H, scale, vbx, vby, box=mbb)
-                        paints[pkey] = (sig, paint, mbb)
-                    tile.paste(paint, (dx, dy), mc)
-                elif has_col:
-                    tile.paste(hex2rgb(st["color"]),
-                               (dx, dy, dx + (mx1 - mx0), dy + (my1 - my0)), mc)
+            mc, mbb = _combo_mask(bundle, cloth, oi, occ, lbb, lmask,
+                                  W, H, scale, vbx, vby)
+            if not mbb:
+                continue
+            mx0, my0, mx1, my1 = mbb
+            dx, dy = mx0 - lx0, my0 - ly0
+            if has_img:
+                paint = _paint_for(bundle["paint"], cloth["id"], oi, st, occ, cloth,
+                                   W, H, scale, vbx, vby, mbb)
+                tile.paste(paint, (dx, dy), mc)
+            elif has_col:
+                tile.paste(hex2rgb(st["color"]),
+                           (dx, dy, dx + (mx1 - mx0), dy + (my1 - my0)), mc)
         canvas.paste(tile, (lx0, ly0), lmask)
     if overlay:
         canvas = _apply_overlay(canvas, mode_key, parsed, W, H, overlay_reuse)
@@ -792,7 +1229,7 @@ def outline_path_d(outline, affine):
 
 
 def export_svg(mode_key, parsed, mode, cloth_states):
-    """按显示口径导出 SVG：线稿/衣身内文字/内外襟大字去掉，只留标题/图例/说明；LAYER_FILLS 换成按布填充。"""
+    """按显示口径导出 SVG：标题/图例/说明 ＋ 衣身黑实线；LAYER_FILLS 换成按布填充。"""
     s, e = parsed["fills_span"]
     defs, groups = [], []
     for ly in parsed["layers"]:

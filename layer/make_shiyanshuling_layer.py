@@ -84,11 +84,21 @@ def main():
         inner_xuren = _cmds_poly(xu[1]["cmds"], 48)   # 镜像续衽（x>0，内襟）
     else:
         outer_xuren = inner_xuren = None
-    # 领子三块平面区域（同 collar_regions）：0 左前襟→内，1 后片→最深绿，2 右前襟→外
+    # 领子填色三块（2026-12-24 用户改：只改填色区域，不改 geo/flat_only 线条）：
+    #   内襟领条（较深绿）＝A→左领口弧→B→C→E→A（末端 E→A）；
+    #   外襟领条（浅绿）＝A→右领口弧→G→F→D→A（末端 D→A）；
+    #   即两块前领条的内侧端点 D/E 对调；B–G–F–C 的后片领条段（最深绿）不动。
     _rg = geo.collar_regions()["regions"]
-    collar_inner = _cmds_poly(_rg[0]["cmds"], 48)
+    _cp = geo.collar_points()
+    _Dpt, _Ept = list(_cp["B"]), list(_cp["Bp"])
+    _rin = json.loads(json.dumps(_rg[0]["cmds"]))
+    _rout = json.loads(json.dumps(_rg[2]["cmds"]))
+    assert math.dist(_rin[-3][1], _Dpt) < 1e-9 and math.dist(_rout[-3][1], _Ept) < 1e-9
+    _rin[-3][1] = list(_Ept)        # 内襟填色末端：D→A 改为 E→A
+    _rout[-3][1] = list(_Dpt)       # 外襟填色末端：E→A 改为 D→A
+    collar_inner = _cmds_poly(_rin, 48)
     collar_back = _cmds_poly(_rg[1]["cmds"], 48)
-    collar_outer = _cmds_poly(_rg[2]["cmds"], 48)
+    collar_outer = _cmds_poly(_rout, 48)
     # 门襟缘边（贴着门襟边、向外翻折的那条）：按 flat_only 同款几何围出
     _w = float(geo.knob("PLACKET_W"))
     _fa = geo.placket_facing_arc(_w)
@@ -155,7 +165,8 @@ def main():
         "外襟原生（浅红）→ [外襟续衽较深红] → 外襟领条/缘边（浅绿）；方括号＝有续衽时才有，上层盖住下层。",
         xur_line,
         "裁片映射：衣身右半（y<L）→外襟 ｜ 衣身左半（y<L）→内襟 ｜ 两半 y>L→后片 ｜ 续衽右/左→外襟/内襟 ｜ 门襟缘边随门襟。",
-        "领条三块三档绿：后片领条段最深绿（随后片最底），内襟领条段较深绿（被压），外襟领条段浅绿（压最上）。门襟缘边随所在襟：内襟较深绿、外襟浅绿；均不算独立层。",
+                "领条填色三块（前两片 D/E 端点对调）：后片段最深绿 B–G–F–C；内襟段较深绿 A→弧→B→C→E→A（末 EA）；外襟段浅绿 A→弧→G→F→D→A（末 DA）。",
+        "门襟缘边随所在襟：内襟较深绿、外襟浅绿（不算独立层）；后片领条段仍最底，其余色块不动。",
         "线型：外露轮廓/外襟/前襟边/领圈/门襟缘边黑实线；内襟镜像、后片被遮线与中缝黑虚线。",
         "后片半宽 %g（全宽 %g）｜ 衣长 %g ｜ ARC_R %g ｜ 领条宽 %g ｜ 门襟缘边宽 %g mm。" % (
             max(x for x, _ in half), max(x for x, _ in half) * 2.0, L,

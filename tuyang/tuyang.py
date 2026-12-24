@@ -222,6 +222,7 @@ class App:
         self.photo = None
         self._drag = None
         self._last_compose = 0.0
+        self._inc = None               # 脏区增量：当前帧对应的 parsed/mode/scale/overlay
         self._pick = None
         self._color_panel = None
         # 旋钮联动
@@ -800,21 +801,23 @@ class App:
         parsed = self.parsed
         mode = self.mode
         slug = mode["slug"]
-        t0 = time.time()
         W, H = self._view_px_size(parsed)
         status, _path, _svg = core.overlay_status(slug, parsed, W, H, reuse_larger=False)
         if status == "exact":
             img = core.compose(slug, parsed, mode, self.states, self.scale, overlay=True)
             self._view_overlay_exact = True
+            ov_kind = "exact"
         else:
             st2, _, _ = core.overlay_status(slug, parsed, W, H, reuse_larger=True)
             if st2 == "larger":
                 # 临时用更大缓存缩图的 overlay，后台补精确分辨率
                 img = core.compose(slug, parsed, mode, self.states, self.scale,
                                    overlay=True, overlay_reuse=True)
+                ov_kind = "reuse"
             else:
                 # 精确 overlay 还没渲：先出无标题/图例的即时帧，后台渲完再补精确帧
                 img = core.compose(slug, parsed, mode, self.states, self.scale, overlay=False)
+                ov_kind = "none"
             self._view_overlay_exact = False
             h = core._pcache(parsed).get("overlay_hash")
             if (slug, h, W, H) not in self._ov_failed:
@@ -827,14 +830,58 @@ class App:
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
         self.canvas.config(scrollregion=(0, 0, img.size[0], img.size[1]))
-        _ = t0
+        # 之后布状态只改脏区：记录这帧是哪个 parsed/mode/scale、用的哪种 overlay
+        self._inc = dict(parsed=parsed, mode=mode, scale=self.scale, W=W, H=H,
+                         overlay=ov_kind)
+
+    def _update_regions(self, cids):
+        """布状态改动后只重算这些布的可见 bbox，贴回 _cur_pil 与 PhotoImage 的同一块。
+
+        成功（含该布不可见＝无需改）返回 True；没有可用增量帧返回 False，调用方走 _compose()。
+        成本 ∝ 脏区面积 × 与脏区相交的层/布，不随整页面积、总布数增长。
+        """
+        inc = self._inc
+        if (inc is None or inc["parsed"] is not self.parsed or inc["mode"] is not self.mode
+                or inc["scale"] != self.scale or self.photo is None):
+            return False
+        W, H = self._cur_pil.size
+        if (W, H) != (inc["W"], inc["H"]):
+            return False
+        box = None
+        for cid in cids:
+            b = core.cloth_dirty_box(self.parsed, self.mode, cid, self.scale)
+            if b is None:
+                continue
+            if box is None:
+                box = b
+            else:
+                box = (min(box[0], b[0]), min(box[1], b[1]),
+                       max(box[2], b[2]), max(box[3], b[3]))
+        if box is None:
+            return True
+        kind = inc["overlay"]
+        region = core.compose_region(self.mode["slug"], self.parsed, self.mode, self.states,
+                                     self.scale, box, overlay=(kind != "none"),
+                                     overlay_reuse=(kind == "reuse"))
+        self._cur_pil.paste(region, (box[0], box[1]))
+        # Tk PhotoImage 原地 copy 一小块；canvas 上的 image item 仍是同一个 photo。
+        from PIL import ImageTk
+        tmp = ImageTk.PhotoImage(region)
+        self.photo.tk.call(self.photo, "copy", tmp, "-from", 0, 0,
+                           box[2] - box[0], box[3] - box[1], "-to", box[0], box[1])
+        return True
 
     def _recompose_fast(self):
-        """拖动/缩放中降分辨率快速重绘（不触发 Edge 渲染；overlay 只用已有缓存）。"""
+        """拖动/缩放/旋转中：只重算当前布的脏区并局部刷新（全分辨率，逐像素一致）。
+
+        增量帧不可用时退回旧的低分辨率整页快速帧（并作废 _inc）。
+        """
         now = time.time()
         if now - getattr(self, "_fast_last", 0.0) < 0.022:
             return
         self._fast_last = now
+        if self.selected and self._update_regions([self.selected]):
+            return
         parsed = self.parsed
         mode = self.mode
         slug = mode["slug"]
@@ -853,6 +900,7 @@ class App:
         self.photo = ImageTk.PhotoImage(disp)
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+        self._inc = None
 
     # ── 布状态操作 ───────────────────────────────────────────────────
     def ensure_state(self, cid):
@@ -869,7 +917,8 @@ class App:
         c, st = self.ensure_state(cid)
         st["img"] = None
         st["color"] = color
-        self._compose()
+        if not self._update_regions([cid]):
+            self._compose()
 
     def set_image(self, cid, img):
         c, st = self.ensure_state(cid)
@@ -877,7 +926,8 @@ class App:
         st["img"] = img
         st["cu"], st["cv"], st["wmm"], st["hmm"], st["rot"], st["flip"] = \
             core.default_placement(c, img)
-        self._compose()
+        if not self._update_regions([cid]):
+            self._compose()
         self.refresh_hint()
 
     def act_reset_orientation(self):
@@ -891,7 +941,8 @@ class App:
             return
         st["cu"], st["cv"], st["wmm"], st["hmm"], st["rot"], st["flip"] = \
             core.default_placement(c, st["img"])
-        self._compose()
+        if not self._update_regions([self.selected]):
+            self._compose()
         self.refresh_hint()
 
     PALETTE = (
@@ -1205,8 +1256,10 @@ class App:
     def act_clear(self):
         if not self.selected:
             return
-        self.states.pop(self.selected, None)
-        self._compose()
+        cid = self.selected
+        self.states.pop(cid, None)
+        if not self._update_regions([cid]):
+            self._compose()
         self.refresh_hint()
 
     def act_clear_all(self):
@@ -1464,6 +1517,36 @@ def selftest(knobs=False):
         with open(svgp, "w", encoding="utf-8") as fh:
             fh.write(svg)
         print("selftest OK:", mk, img.size, "->", png)
+    # 脏区增量自检：compose_region 只重算 box，结果必须与整页 compose 同一块逐字节一致
+    for mk in list(modes.MODES.keys()):
+        mode = modes.get(mk)
+        parsed = load_mode(mk)
+        states = _states_for(mode, tile)
+        sc = 1150.0 / parsed["vbw"]
+        full = core.compose(mode["slug"], parsed, mode, states, sc, overlay=True)
+        n = 0
+        for c in mode["cloths"]:
+            box = core.cloth_dirty_box(parsed, mode, c["id"], sc)
+            if not box:
+                continue
+            reg = core.compose_region(mode["slug"], parsed, mode, states, sc, box,
+                                      overlay=True)
+            if reg.tobytes() != full.crop(box).tobytes():
+                raise AssertionError("脏区增量不一致：%s %s" % (mk, c["id"]))
+            n += 1
+        # 改一块有图的布（位移+旋转）后再验一次：状态签名变了也要逐字节一致
+        for c in mode["cloths"]:
+            if states[c["id"]].get("img") is not None:
+                states[c["id"]]["cu"] += 2.0
+                states[c["id"]]["rot"] += 0.05
+                box = core.cloth_dirty_box(parsed, mode, c["id"], sc)
+                reg = core.compose_region(mode["slug"], parsed, mode, states, sc, box,
+                                          overlay=True)
+                full2 = core.compose(mode["slug"], parsed, mode, states, sc, overlay=True)
+                if reg.tobytes() != full2.crop(box).tobytes():
+                    raise AssertionError("脏区增量不一致（改动后）：%s %s" % (mk, c["id"]))
+                break
+        print("selftest inc OK:", mk, n, "boxes")
     if knobs:
         for mk in list(modes.MODES.keys()):
             ov = KNOB_SMOKE[mk]
